@@ -94,10 +94,12 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
     ok(/ИИ/.test(foot) && /на связи/.test(foot), 'footer: ' + foot.trim());
     if (FAKE) {
       await fetch(FAKE + '/__mode', { method: 'POST', body: JSON.stringify({ mode: 'absent' }) });
-      await page.evaluate(() => { __RP.G.what = 'Кресло барбера'; __RP.go(1); __RP.go(2); });
+      // a goal nobody has read yet (the server keeps answers between runs): «Кресло барбера» + a fresh word
+      await page.evaluate(w => { __RP.G.what = w; __RP.go(1); __RP.go(2); }, 'Кресло барбера ' + ['вишнёвое', 'дубовое', 'кожаное', 'синее', 'складное', 'высокое'][Date.now() % 6] + ' ' + ['малое', 'большое', 'новое', 'старое'][Math.floor(Date.now() / 7) % 4]);
       await page.waitForFunction(() => /недоступен/.test(document.getElementById('rpAi').textContent), null, { timeout: 30000 });
       const pend = await page.evaluate(() => ({ p: !!(__RP.lastPl && __RP.lastPl.pending), t: document.getElementById('p2Title').textContent, s: document.getElementById('p2Sub').textContent }));
-      ok(pend.p && /ИИ читает цель/.test(pend.t) && /недоступн/.test(pend.s), `the model is gone → a goal in own words waits, no route from a guess: «${pend.t}» · ${pend.s.slice(0, 60)}`);
+      const mapOff = await page.evaluate(() => getComputedStyle(document.querySelector('#p2 .stage-wrap')).display === 'none');
+      ok(pend.p && mapOff && /прочитает ИИ/.test(pend.t) && /недоступн/.test(pend.s), `the model is gone → a goal in own words waits, no route and no old map: «${pend.t}» · ${pend.s.slice(0, 60)}`);
       await fetch(FAKE + '/__mode', { method: 'POST', body: JSON.stringify({ mode: 'good' }) });
       // noise is not a goal: the model says so, the screen asks to clarify instead of planning
       await page.evaluate(() => __RP.go(1));
@@ -121,7 +123,8 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
   await page.click('#coSw [data-co="ceh"]');
   await page.waitForFunction(() => __RPO.mlInn === '7700000007');
   await page.evaluate(() => __RP.go(2));
-  await page.waitForFunction(() => document.getElementById('ctabar').classList.contains('on') && !document.getElementById('ctaB').disabled, null, { timeout: 15000 });
+  await page.waitForFunction(() => document.getElementById('ctabar').classList.contains('on') && !document.getElementById('ctaB').disabled, null, { timeout: 15000 })
+    .catch(async e => { console.log('    state:', JSON.stringify(await page.evaluate(() => ({ what: __RP.G.what, type: __RP.G.type, co: __RP.CO.id, page: __RP.ST.page, intro: __RP.ST.intro, pending: !!(__RP.lastPl && __RP.lastPl.pending), op: __RP.lastPl && __RP.lastPl.op, on: document.getElementById('ctabar').classList.contains('on'), dis: document.getElementById('ctaB').disabled, t: document.getElementById('ctaT').textContent, ai: __RP.AI.state })))); throw e; });
   await page.click('#ctaB');
   await page.waitForFunction(() => __RPO.app && ['approved', 'route_offered', 'manual_review'].includes(__RPO.app.status), null, { timeout: 15000 });
   const st1 = await page.evaluate(() => [__RPO.app.status, __RPO.app.route_key, __RP.chosen().key, __RPO.app.number]);

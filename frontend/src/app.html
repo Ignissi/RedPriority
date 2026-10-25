@@ -367,6 +367,13 @@
     padding: 9px 11px; border-radius: 10px; background: #1c1d22; border: 1px solid var(--line-3); box-shadow: 0 10px 30px rgba(0,0,0,.5); font: 400 12.5px/1.45 var(--f-b); color: var(--fg); letter-spacing: 0; text-transform: none; white-space: normal; pointer-events: none; }
   .pchip.pchip-s.low { border-style: dashed; }
   #pchipsW.warn { color: #f0b429; }
+  #pchipsW.reading { color: var(--red); font-weight: 700; font-size: 15px; text-shadow: 0 0 18px rgba(239,49,36,.35); }
+  .dots { font-style: normal; }
+  .dots b { font-weight: inherit; animation: dotb 1.2s infinite both; }
+  .dots b:nth-child(2) { animation-delay: .2s; } .dots b:nth-child(3) { animation-delay: .4s; }
+  @keyframes dotb { 0%, 80%, 100% { opacity: .2; } 40% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .dots b { animation: none; } }
+  #p2.pending .stage-wrap, #p2.pending .tenw, #p2.pending .xline, #p2.pending #why, #p2.pending #whyNote, #p2.pending #lateNote, #p2.pending #routes { display: none; }
   .pchip.pchip-k { font-size: 12px; }
   .pchip.pchip-k b { font-weight: 600; color: var(--mut); margin-right: 4px; }
   #pchipsW .lnk { font-size: 11px; }
@@ -840,7 +847,7 @@
     <div class="wrap">
       <div class="p1-grid">
         <div>
-          <div class="demo-co jury"><span class="label">Для жюри · переключить демо-компанию</span><span class="jury-note">Клиент компанию не выбирает: банк знает её по счёту или находит по ИНН. У RedEngine нет типов цели: ИИ раскладывает цель на 6 свойств (наивный Байес, 74 размеченные цели МСБ), 6 операторов ищут путь по порядку — новая цель становится новой комбинацией свойств, нового сценария в коде не нужно.</span>
+          <div class="demo-co jury"><span class="label">Для жюри · переключить демо-компанию</span><span class="jury-note">Клиент компанию не выбирает: банк знает её по счёту или находит по ИНН. У RedEngine нет типов цели: языковая модель раскладывает цель на 6 свойств по смыслу (без списков слов), 6 ходов RedEngine ищут путь по порядку — новая цель становится новой комбинацией свойств, нового сценария в коде не нужно.</span>
             <div class="seg2" id="coSw" role="group" aria-label="Демо-компания">
               <button type="button" data-co="ceh" aria-pressed="true">Цех № 7<small>мебель · станок</small></button>
               <button type="button" data-co="zerno" aria-pressed="false">Кофейня «Зерно»<small>вторая точка</small></button>
@@ -1302,6 +1309,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
                    down: 'Модель сейчас недоступна — стенд показывает это честно, без подмены.', error: 'Ответ модели не прошёл проверку — непроверенные шаги RedEngine не берёт.',
                    loading: 'Модель ещё загружается на стенде — ход появится, как только она ответит.', ok: '', wait: '' };
   const STATION_TXT = {}, GOAL_AI = {}, NEXT_AI = {};
+  const aiReading = () => ['wait', 'ok', 'loading'].includes(AI.state);   // the model is there and will answer
+  const READING = 'ИИ читает вашу цель<i class="dots"><b>.</b><b>.</b><b>.</b></i>';
   const goalKey = () => CO.id + '|' + G.type + '|' + String(G.what || '').trim().toLowerCase();
   // the goal as the engine sees it: the client's corrections · what the language model understood · the demo label; nothing else
   function GP() {
@@ -2508,10 +2517,10 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   function syncProps() {
     propChips($('pchips1'));
     const g = GP(), ai = g.ai, w = $('pchipsW');
-    w.classList.toggle('warn', g.invalid);
+    w.classList.toggle('warn', g.invalid); w.classList.toggle('reading', !g.invalid && g.pending);
     // one status line, only when there is something to say: the model reads · did not understand · the goal belongs to another tile
     w.innerHTML = g.invalid ? `ИИ не понял цель: ${esc(ai.clarify || 'напишите, что покупаете и для чего')}`
-      : g.pending ? (['wait', 'ok', 'loading'].includes(AI.state) ? 'ИИ читает цель…' : esc(AI_SAY[AI.state] || 'Цель своими словами читает языковая модель на стенде.'))
+      : g.pending ? (aiReading() ? READING : esc(AI_SAY[AI.state] || 'Цель своими словами читает языковая модель на стенде.') + ' Здесь работают три демо-цели.')
       : ai && ai.fits === false && ai.type_hint && ai.type_hint !== G.type && CLASS[ai.type_hint] ? `Похоже, это «${esc(CLASS[ai.type_hint].label)}» — <button type="button" class="lnk" id="pSwitch">переключить</button>`
       : '';
     w.hidden = !w.innerHTML;
@@ -2655,12 +2664,16 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   let lastPl = null;
   function renderRoute(animate = true) {
     const pl = plan(); lastPl = pl;
-    if (pl.pending) {   // the language model reads the goal: the page says so and waits — no route from a guess
-      const g = GP();
-      $('p2Eye').textContent = g.invalid ? 'Нужно уточнить цель' : 'ИИ читает цель';
-      $('p2Title').innerHTML = g.invalid ? `«${esc(G.what)}» — <em>уточните цель</em>` : `${esc(G.what)} — <em>ИИ читает цель…</em>`;
-      $('p2Sub').textContent = g.invalid ? (g.ai.clarify || 'ИИ не понял, что нужно бизнесу. Напишите иначе — что покупаете и для чего.') : AI_SAY[AI.state] || 'Как только языковая модель прочитает цель, RedEngine проложит путь — обычно это несколько секунд.';
+    $('p2').classList.toggle('pending', !!pl.pending);
+    if (pl.pending) {   // the language model reads the goal: the page says so and waits — no route from a guess, no map of the old goal
+      const g = GP(), rd = aiReading();
+      $('p2Eye').textContent = g.invalid ? 'Нужно уточнить цель' : rd ? 'ИИ читает цель' : 'Цель своими словами';
+      $('p2Title').innerHTML = g.invalid ? `«${esc(G.what)}» — <em>уточните цель</em>` : rd ? `${esc(G.what)} — <em>${READING}</em>` : `${esc(G.what)} — <em>её прочитает ИИ на стенде</em>`;
+      $('p2Sub').textContent = g.invalid ? (g.ai.clarify || 'ИИ не понял, что нужно бизнесу. Напишите иначе — что покупаете и для чего.')
+        : rd ? 'Как только языковая модель прочитает цель, RedEngine проложит путь — обычно это несколько секунд.'
+        : (AI_SAY[AI.state] || 'Языковой модели сейчас нет.') + ' Свою цель RedEngine строит только после того, как её прочитает ИИ. Здесь работают три демо-цели.';
       ['cmp', 'xfer', 'engp', 'lgGhost', 'why3'].forEach(id => { if ($(id)) $(id).hidden = true; });
+      syncCat(); $('sWhat').textContent = G.what; $('sAmt').textContent = mln(G.amount); $('sDead').textContent = 'к ' + fmtL(G.deadline); $('sLim').textContent = limWords();
       $('routes').innerHTML = ''; syncProps(); renderCta(); return;
     }
     setGraph();
@@ -2989,7 +3002,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       if (m && MODE === 'xfer') { $('ctaT').textContent = `Пересадка: ${XFER.short} → ${G.what}`; $('ctaS').textContent = `первый шаг ${XFER.express ? 'завтра' : fmtL(XFER.days1)} · из кармана ${th(XFER.pocket)}/мес · ${loanW()} ${mln(G.amount)} ${XFER.cross ? 'одобрен условно' : '— этап 2, при пороге'}`; b.disabled = false; b.innerHTML = 'Начать с пересадки <span class="arr">→</span>'; b.onclick = choosePath; }
       else if (m && MODE === 'split') { $('ctaT').textContent = SPLIT.kind === 'cycle' ? `Линия ${mln(SPLIT.now)} · ${SPLIT.n} ${plural(SPLIT.n, 'оборот', 'оборота', 'оборотов')} за полгода` : SPLIT.kind === 'stage' ? `${SPLIT.fallback ? 'Этап 1' : 'Очередь 1'} — ${mln(SPLIT.now)}${SPLIT.full ? `, ${SPLIT.fallback ? 'этап 2' : 'очередь 2'} — ${chipW(SPLIT.d2)}` : ''}` : `${mln(SPLIT.now)} сегодня + остальное по частям`; $('ctaS').textContent = routeName(m); b.disabled = false; b.innerHTML = 'Начать <span class="arr">→</span>'; b.onclick = choosePath; }
       else if (m) { $('ctaT').textContent = routeName(m); $('ctaS').textContent = m.ids.includes('bg') && !m.loans.length ? `гарантия ${fmtL(m.days)} · комиссия ${th(m.cost)} разово · деньги из оборота не выводятся` : `цель ${fmtL(m.days)} · ${m.selfPay ? 'из кармана ' + th(m.pocket) : th(m.pay)}/мес · условное решение`; b.disabled = false; b.innerHTML = 'Выбрать этот путь <span class="arr">→</span>'; b.onclick = choosePath; }
-      else if (lastPl.pending) { $('ctaT').textContent = lastPl.invalid ? 'Уточните цель' : 'ИИ читает цель…'; $('ctaS').textContent = lastPl.invalid ? 'напишите, что покупаете и для чего' : 'маршрут появится через несколько секунд'; b.disabled = !lastPl.invalid; b.textContent = 'Изменить цель'; b.onclick = () => go(1); }
+      else if (lastPl.pending) { const rd = !lastPl.invalid && aiReading(); $('ctaT').textContent = lastPl.invalid ? 'Уточните цель' : rd ? 'ИИ читает цель…' : 'Свою цель читает ИИ на стенде'; $('ctaS').textContent = lastPl.invalid ? 'напишите, что покупаете и для чего' : rd ? 'маршрут появится через несколько секунд' : 'здесь — три демо-цели'; b.disabled = rd; b.textContent = 'Изменить цель'; b.onclick = () => go(1); }
       else { $('ctaT').textContent = 'Измените сумму или срок'; $('ctaS').textContent = 'и маршрут загорится'; b.disabled = false; b.textContent = 'Изменить цель'; b.onclick = () => go(1); }
     } else if (ST.page === 3 && chosen()) {
       on = true; const m = chosen(), left = m.all.filter(id => !ST.done.has(id)).length;

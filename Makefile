@@ -3,8 +3,11 @@ PY      ?= python3.11
 VENV    ?= .venv
 BIN      = $(VENV)/bin
 URL     ?= http://localhost:8000
+IMG     ?= redpriority:1.3.2
+-include .env
+LLM_MODEL := $(strip $(LLM_MODEL))
 
-.PHONY: setup train train-gpu bake frontend docs test e2e e2e-local eval-llm audit consistency golden run up up-gpu down logs reset
+.PHONY: setup train train-gpu bake frontend docs test e2e e2e-local eval-llm audit consistency golden run up up-gpu down logs reset check test-docker e2e-docker postman eval-llm-docker
 
 setup:            ## venv with the locked dependencies + pytest
 	$(PY) -m venv $(VENV) && $(BIN)/pip install -r requirements-dev.txt
@@ -53,6 +56,24 @@ golden:           ## re-derive the engine tables and the parity cases from the s
 
 run:              ## API + screen on SQLite, no Docker
 	$(BIN)/uvicorn app.api.main:app --reload --port 8000
+
+check:            ## quick check of a running stand, nothing to install but Docker: health · the model · Python tests · browser e2e · Postman
+	@echo "→ здоровье стенда" && curl -fsS $(URL)/health && echo
+	@echo "→ языковая модель" && curl -fsS $(URL)/api/ai/status && echo
+	$(MAKE) test-docker e2e-docker postman
+	@echo "✓ стенд проверен"
+
+test-docker:      ## the Python tests (parity, API, LLM contract, models) inside the app image — no local Python needed
+	docker run --rm -v "$(CURDIR)":/srv -w /srv --user root $(IMG) sh -c "pip install -q pytest==8.3.4 && python -m pytest -q -p no:cacheprovider"
+
+e2e-docker:       ## the browser end-to-end in the official Playwright image, against the running stand and its real model
+	docker run --rm --network host -v "$(CURDIR)":/w -w /w mcr.microsoft.com/playwright:v1.49.1-jammy sh -c "npm i --no-audit --no-fund --silent && node tests/e2e/online.e2e.js $(URL)"
+
+postman:          ## the Postman collection (37 requests, 40 checks) with newman, against the running stand
+	docker run --rm --network host -v "$(CURDIR)/docs":/etc/newman postman/newman run postman_collection.json --env-var base=$(URL)
+
+eval-llm-docker:  ## the real model on the labelled goals from the app image; LIMIT=40 for a quick look → artifacts/llm_eval.json
+	docker run --rm --network host -v "$(CURDIR)":/srv -w /srv --user root -e LLM_URL=http://localhost:$${LLM_PORT:-8080}/v1 $(if $(LLM_MODEL),-e LLM_MODEL=$(LLM_MODEL)) $(IMG) python -m tools.eval_llm $(if $(LIMIT),--limit $(LIMIT)) --workers 2
 
 up:               ## the whole stand in Docker: PostgreSQL + app + the language model (CPU)
 	docker compose up --build -d && echo "→ $(URL)  ·  Swagger $(URL)/docs"
