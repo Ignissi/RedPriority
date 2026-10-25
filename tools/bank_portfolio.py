@@ -37,13 +37,18 @@ NAMES = {"manufacturing": ["ООО «ТехПласт»", "ИП Ковалёв �
 TYPES = ["equipment", "working", "expand", "tender", "gap"]
 
 
-def goals_by(okved: str, tile: str) -> list[str]:
+KEYS6 = [p["k"] for p in T["PROP"]]
+
+
+def goals_by(okved: str, tile: str) -> list[tuple]:
+    """Goals of this trade and tile with their labelled six properties — the reading the language model gives on the stand
+    (make eval-llm measures how close it is); the synthetic portfolio is planned without calling the model 240 times."""
     out = []
     for line in (ROOT / "tests/golden/llm_goals.tsv").read_text(encoding="utf-8").splitlines():
         if line and not line.startswith("#"):
             o, t, w, _ = line.split("\t")
             if o == okved and t == tile:
-                out.append(w)
+                out.append((w, dict(zip(KEYS6, _.split()))))
     return out
 
 
@@ -57,7 +62,7 @@ def run(n: int = 240, seed: int = 2031) -> dict:
         okv, rev = c["okved"], float(c["revenue_month"])
         gtype = str(rng.choice(TYPES, p=[0.3, 0.28, 0.17, 0.1, 0.15]))
         whats = goals_by(okv, gtype) or goals_by(okv, "equipment")
-        what = str(rng.choice(whats))
+        what, props = whats[int(rng.integers(len(whats)))]
         amount = float(np.clip(round(rev * math.exp(rng.normal(0.6, 0.8)), -5), 1e5, 6e7))
         deadline = int(rng.choice([14, 30, 45, 60, 90]))
         max_pay = float(round(rev * 0.15, -3)) if rng.random() < 0.4 else None
@@ -65,12 +70,13 @@ def run(n: int = 240, seed: int = 2031) -> dict:
         words = (T["STATIONS"].get(demo) or {}).get(gtype) if demo else None
         ml = sc.bundle(c)
         e = RedEngine(Company(f"syn{i}", rev, int(c["tenure_months"]), bool(c["is_client"]), False, c["receivables_share"] < 0.1),
-                      Goal(gtype, what, amount, deadline, max_pay), State(), ml, words)
+                      Goal(gtype, what, amount, deadline, max_pay), State(), ml, words, props)
         d = e.plan()
         direct_p = e.appr("credit", amount, e.st0(), 36)
         pd_ = sc.score(c, {"type": gtype, "amount": amount})["pd"]
         rows.append({"okved": okv, "name": NAMES[okv][i % len(NAMES[okv])], "what": what, "amount": amount, "op": d["op"], "partial": bool(d["partial"]),
-                     "red": d["red"], "direct_p": direct_p, "pd": pd_})
+                     "red": d["red"], "direct_p": direct_p, "pd": pd_,
+                     "covered": amount - ((d.get("split") or {}).get("left") or 0) if d["partial"] else amount})
     return summarize(rows, n)
 
 
@@ -87,10 +93,14 @@ def summarize(rows: list[dict], n: int) -> dict:
         for s in r["red"]["steps"]:
             drop[STEP_TITLE.get(s["id"], s["id"])] += alive * (1 - s["p"]); alive *= s["p"]
     tot = sum(drop.values()) or 1
-    pipe = [0.0] * 8
-    for r in routed:
-        w = int(r["red"]["days"] // 7)
-        if w < 8: pipe[w] += r["amount"] * r["red"]["P"] / 1e6
+    # the red conveyor: money the bank disburses on routes that «directly» it would not have — by month, × the route's chance;
+    # the first money on its day, the rest when the route reaches the goal (stage 1 of a partial plan included)
+    pipe = [0.0] * 6
+    for r in fail:
+        red, P = r["red"], r["red"]["P"]
+        first = min(r["covered"], red.get("firstSum") or 0)
+        pipe[min(5, int((red.get("firstDay") or red["days"]) // 30))] += first * P / 1e6
+        pipe[min(5, int(red["days"] // 30))] += (r["covered"] - first) * P / 1e6
     mean = lambda xs: sum(xs) / len(xs) if xs else 0
     sample = sorted(fail, key=lambda r: -r["red"]["P"])[:5]
     return {

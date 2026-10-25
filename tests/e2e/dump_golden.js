@@ -17,6 +17,7 @@ const fs = require('fs');
       { op: 'demand', what: 'Предзапись постоянных клиенток', short: 'Предзапись', why: 'Запись на месяц вперёд подтверждает спрос до покупки.', fit: ['orders'] },
     ];
     const AI_PROPS = { form: 'asset', split: 'none', repeat: 'once', effect: 'rev', lag: '1', pledge: 'self' };
+    const CUSTOM_PROPS = { form: 'asset', split: 'stages', repeat: 'once', effect: 'save', lag: '3', pledge: 'self' };   // how the model read «Печки», no named steps
     const WHY = { equipment: [null, 'replace', 'orders'], working: [null, 'bigorder', 'bulk'], expand: [null, 'queue', 'delivery'], tender: [null, 'adv'], gap: [null, 'salary'] };
     for (const co of ['ceh', 'zerno', 'polka']) for (const type of ['equipment', 'working', 'expand', 'tender', 'gap'])
       for (const amount of [800000, 1500000, 3000000, 5000000, 8000000, 12000000, 20000000, 35000000])
@@ -24,14 +25,15 @@ const fs = require('fs');
           for (const v of [{}, { prio: 'speed' }, { client: false }, { noCol: true, noLease: true }, { stmt: true, client: false }, { custom: true }, { ai: true }]) {
             if ((v.prio || v.client === false || v.noCol || v.custom || v.ai) && (deadline !== 45 || why)) continue;   // keep the grid tight
             R.setCo(co); const C = R.COMPANIES[co];
-            // custom: a goal in the client's own words and no language model — no named steps, so no transfer (never a made-up one);
+            // custom: a goal in the client's own words the model has read, but named no steps — so no transfer (never a made-up one);
             // ai: the same kind of goal with the language model's answer
             Object.assign(R.G, { type, what: v.ai ? 'Маникюрный стол' : v.custom ? 'Печки' : C.whats[type][0], amount, deadline, maxPay, why, client: v.client ?? true, stmt: !!v.stmt, noCol: !!v.noCol, noLease: !!v.noLease, over: {} });
             Object.assign(R.ST, { prio: v.prio || 'balance', pin: null, gain: null, refused: false, xi: 0, op: null });
             if (v.ai) { R.STATION_TXT[R.goalKey()] = { rows: AI_ROWS, model: 'test' }; R.GOAL_AI[R.goalKey()] = { props: AI_PROPS, model: 'test' }; }
+            if (v.custom) R.GOAL_AI[R.goalKey()] = { props: CUSTOM_PROPS, model: 'test' };
             const pl = R.plan(); const tr = Object.fromEntries(R.trace().map(r => [r.op, r.st]));
             const row = { co, type, what: R.G.what, amount, deadline, maxPay, why, client: R.G.client, stmt: R.G.stmt, noCol: R.G.noCol, noLease: R.G.noLease, prio: R.ST.prio,
-              ...(v.ai ? { words: AI_ROWS, aiProps: AI_PROPS } : {}),
+              ...(v.ai ? { words: AI_ROWS, aiProps: AI_PROPS } : v.custom ? { aiProps: CUSTOM_PROPS } : {}),
               op: pl.op, own: pl.own, mode: pl.mode, partial: !!pl.partial, key: pl.red ? pl.red.key : null, days: pl.red ? pl.red.days : null, P: pl.red ? +pl.red.P.toFixed(6) : null, trace: tr };
             out.push(row);
             // the client's own pick: every live alternative must give the same forced route on both sides

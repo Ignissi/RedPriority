@@ -22,7 +22,7 @@ from ..conveyor.seed import seed
 from ..conveyor.states import STATUS
 from ..db.models import Application, Company, User
 from ..db.session import AIStore, SessionLocal, get_db, init_db
-from ..engine.goal_nb import PROP, T, classify
+from ..engine.goal_nb import T
 from ..ml.runtime import scorer
 from . import schemas as S
 from .security import check_password, client_principal, hash_password, make_token, staff_principal
@@ -42,7 +42,26 @@ async def lifespan(_app):
     yield
 
 
+def require_llm():
+    """The language model is a required part of RedPriority: without it a goal in the client's own words is not understood
+    and no transfer step is named. So the stand refuses to start without it — loudly, before the first visitor."""
+    if not settings.LLM_REQUIRED:
+        return
+    import time
+    t_end = time.time() + settings.LLM_START_WAIT
+    st = llm.status(fresh=True)
+    while st["state"] != "ok" and time.time() < t_end:
+        print(f"[RedPriority] жду языковую модель ({st['state']}: {st.get('reason', '')}) — {settings.LLM_URL or 'LLM_URL не задан'}", flush=True)
+        time.sleep(10)
+        st = llm.status(fresh=True)
+    if st["state"] != "ok":
+        raise RuntimeError("Языковая модель недоступна: стенд RedPriority без неё не запускается. Проверьте сервис llm "
+                           "(docker compose logs llm) или LLM_URL / LLM_MODEL в .env.")
+    print(f"[RedPriority] языковая модель на связи: {st['model']}", flush=True)
+
+
 def startup():
+    require_llm()
     init_db()
     with SessionLocal() as db:
         for login, name, role in STAFF:
@@ -60,7 +79,7 @@ def startup():
     llm.warm([(svc.ai_company(inn), svc.norm_goal({"type": t, "what": what, "amount": 1e6})) for inn, t, first, what in sorted(demo, key=lambda x: not x[2])])
 
 
-app = FastAPI(title="RedPriority API", version="1.0.0", openapi_tags=TAGS, lifespan=lifespan,
+app = FastAPI(title="RedPriority API", version="1.3.0", openapi_tags=TAGS, lifespan=lifespan,
               description="Умный кредитный кабинет предпринимателя. Все данные синтетические, внешние сервисы — симуляторы.")
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
@@ -144,32 +163,14 @@ def mock_fns(inn: str): return C.fns(inn)
 # ------------------------------------------------------------------ engine
 @app.post("/api/goal/parse", tags=["engine"])
 def goal_parse(body: S.ParseIn):
-    """A goal in free text → type, what, sum, deadline (read by the language model; when it is not reachable — by simple rules,
-    and the answer says so), plus the six properties from the word model. The model only reads the client's numbers out."""
-    parsed, ai = {}, None
-    if body.text:
-        a = llm.parse_goal(body.text) if llm.configured() else {"state": "off"}
-        if a.get("state") == "ok":
-            parsed = {k: a[k] for k in ("type", "what", "amount", "deadline_days")} | {"engine": a["model"]}
-        else:
-            parsed = _rule_parse(body.text) | {"engine": "правила — ИИ недоступен"}
-        ai = {k: a.get(k) for k in ("state", "model", "reason") if a.get(k)}
-    t = parsed.get("type") or body.type; what = parsed.get("what") or body.what
-    nb = classify(t, body.why, what)
-    return {"parsed": parsed, "llm": ai, "type": t, "what": what,
-            "props": {p["k"]: {"value": nb[p["k"]]["v"], "p": round(nb[p["k"]]["p"], 3), "title": p["n"]} for p in PROP}}
-
-
-def _rule_parse(t: str) -> dict:
-    s = t.lower()
-    m = re.search(r"(\d+[.,]?\d*)\s*(млн|миллион|тыс|т\.)?", s)
-    amount = None
-    if m:
-        v = float(m.group(1).replace(",", ".")); u = m.group(2) or ""
-        amount = v * (1e6 if u.startswith("млн") or u.startswith("милл") else 1e3 if u.startswith("т") else 1)
-    typ = ("tender" if re.search(r"тендер|контракт|гаранти", s) else "gap" if re.search(r"зарплат|налог|разрыв|аренд", s)
-           else "working" if re.search(r"товар|сырь|сезон|закупк|партия|плит", s) else "expand" if re.search(r"точк|ремонт|помещен|филиал|магазин", s) else "equipment")
-    return {"type": typ, "amount": amount, "what": t.strip()[:60]}
+    """A goal in free text → type, what, sum, deadline — read by the language model (it only reads the client's own numbers).
+    No model, no reading: 503, said plainly — there is no rule-based stand-in."""
+    if not body.text:
+        raise HTTPException(422, "Нужен текст цели")
+    a = llm.parse_goal(body.text) if llm.configured() else {"state": "off"}
+    if a.get("state") != "ok":
+        raise HTTPException(503, "Языковая модель недоступна — цель свободным текстом читает только она")
+    return {"parsed": {k: a[k] for k in ("type", "what", "amount", "deadline_days")}, "model": a["model"]}
 
 
 @app.get("/api/ai/status", tags=["ai"])
@@ -353,7 +354,7 @@ SUMMARY = {
     "company_steps": "M2: шансы и сроки каждого шага маршрута для компании",
     "company_model": "Модели компании для RedEngine: M2 шаги · M1 формулой · M3 эффект шага и число похожих",
     "mock_egrul": "Симулятор ЕГРЮЛ/ЕГРИП", "mock_bki": "Симулятор бюро кредитных историй", "mock_fns": "Симулятор ФНС «Прозрачный бизнес»",
-    "goal_parse": "Цель свободным текстом → тип, сумма, срок (ИИ читает) + шесть свойств",
+    "goal_parse": "Цель свободным текстом → тип, что, сумма, срок (читает только ИИ)",
     "ai_status": "ИИ: доступен ли", "ai_goal": "ИИ понимает цель: шесть свойств и плитка — словами",
     "ai_steps": "ИИ называет шаги пересадки и следующие цели — словами, без чисел",
     "api_score": "Скоринг: PD, одобрение напрямую, SHAP, шаги", "api_plan": "RedEngine: путь RedPriority и вердикт шести ходов",

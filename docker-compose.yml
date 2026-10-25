@@ -1,9 +1,10 @@
 # docker compose up --build        → http://localhost:8000 (screen) · /docs (Swagger) · the language model in «llm»
 #   first start downloads the model (Qwen3-4B-Instruct-2507, Q4_K_M, ~2.5 GB, Apache-2.0) into the volume «llm-models»;
-#   until it is loaded the screen says «ИИ загружается» — nothing is replaced by a template.
+#   the app starts only when the model answers (healthcheck) — without the language model the stand does not start.
 # GPU and a bigger model:  docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
 #   with LLM_HF=<repo-GGUF>:<quant> LLM_MODEL=<name> in .env (see README «Языковая модель»)
-# a model already running on the host (LM Studio, Ollama, vLLM):  LLM_URL=http://host.docker.internal:1234/v1 docker compose up app db
+# a model already running on the host (LM Studio, Ollama, vLLM):  LLM_URL=http://host.docker.internal:1234/v1 docker compose up --no-deps app db
+#   (the app itself checks the model on start and refuses to start without it)
 # docker compose --profile train run --rm trainer            → retrain the models into ./artifacts (CPU)
 # docker compose --profile train-gpu run --rm trainer-gpu    → the same on an NVIDIA GPU (needs nvidia-container-toolkit)
 name: redpriority
@@ -26,10 +27,12 @@ services:
 
   app:
     build: .
-    image: redpriority:1.2.0
+    image: redpriority:1.3.0
     depends_on:
       db:
         condition: service_healthy
+      llm:
+        condition: service_healthy          # no language model — no stand: the app does not start without it
     environment:
       DATABASE_URL: postgresql+psycopg://rp:rp@db:5432/redpriority
       APP_SECRET: ${APP_SECRET:-change-me-before-a-public-stand}
@@ -44,6 +47,8 @@ services:
       LLM_MODEL: ${LLM_MODEL:-qwen3-4b-instruct-2507}
       LLM_LABEL: ${LLM_LABEL:-}
       LLM_TIMEOUT: ${LLM_TIMEOUT:-120}
+      LLM_REQUIRED: ${LLM_REQUIRED:-1}         # the app checks the model answers before it opens
+      LLM_START_WAIT: ${LLM_START_WAIT:-1800}  # …and waits for it this long (first download of the weights)
     extra_hosts:
       - "host.docker.internal:host-gateway"   # LLM_URL may point to a model running on the host
     ports:
@@ -61,6 +66,12 @@ services:
       - llm-models:/models
     ports:
       - "${LLM_PORT:-8080}:8080"
+    healthcheck:                            # healthy only when the weights are loaded and the server answers
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 360                          # first start downloads the model: up to an hour
+      start_period: 30s
     restart: unless-stopped
 
   trainer:

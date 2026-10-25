@@ -4,7 +4,7 @@ VENV    ?= .venv
 BIN      = $(VENV)/bin
 URL     ?= http://localhost:8000
 
-.PHONY: setup train train-gpu bake frontend docs test e2e e2e-local eval-llm audit golden run up up-gpu down logs reset
+.PHONY: setup train train-gpu bake frontend docs test e2e e2e-local eval-llm audit consistency golden run up up-gpu down logs reset
 
 setup:            ## venv with the locked dependencies + pytest
 	$(PY) -m venv $(VENV) && $(BIN)/pip install -r requirements-dev.txt
@@ -38,6 +38,9 @@ e2e-local:        ## the same on SQLite with a test-only fake language model (ch
 
 eval-llm:         ## the real language model on 300 labelled goals of small businesses (needs LLM_URL; see README)
 	$(BIN)/python -m tools.eval_llm
+
+consistency:      ## every combination of the screen's settings for the three demo businesses gives one coherent answer (~25 min; --quick ~10)
+	node tests/e2e/consistency.e2e.js frontend/index.html
 
 audit:            ## every button, field and slider on every page: does it change the screen? (~10 min) + 1 800 new inputs
 	node tests/e2e/audit.e2e.js $(URL)

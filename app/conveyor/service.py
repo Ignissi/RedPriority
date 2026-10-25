@@ -21,7 +21,7 @@ from .. import settings
 from ..db.models import Application, Check, Company, Event, RouteStep
 from ..db.session import session
 from .. import llm
-from ..engine.goal_nb import T, goal_props
+from ..engine.goal_nb import GoalNotUnderstood, T, demo_label
 from ..engine.redengine import Company as ECompany, Goal as EGoal, RedEngine, State as EState
 from ..ml.runtime import scorer
 from . import companies as C
@@ -94,7 +94,7 @@ def _ai_used(inn: str, g: dict, ai: dict | None) -> dict:
     """The language model's answers the screen used for this goal — the server takes the same ones (cache first)."""
     out = {"goal": None, "steps": None}
     ai = ai or {}
-    if ai.get("goal"):
+    if ai.get("goal") or demo_label(g["type"], g["what"]) is None:   # a goal in the client's own words is always read by the model
         a = llm.cached("goal", inn, g["type"], g["what"]) or llm.understand_goal(ai_company(inn), g)
         out["goal"] = a if a.get("state") == "ok" else None
     if ai.get("steps"):
@@ -121,10 +121,15 @@ def plan(inn: str, goal: dict, state: dict | None = None, ml: dict | None = None
     the screen used ({'goal': bool, 'steps': bool}); the server reads the same answers from its store."""
     g, state = norm_goal(goal), state or {}
     used = _ai_used(inn, g, state.get("ai"))
-    eng = _engine(inn, g, state, ml, stmt, client, used)
+    if used["goal"] and used["goal"].get("valid") is False and not demo_label(g["type"], g["what"]):
+        raise HTTPException(422, "ИИ не понял цель: " + (used["goal"].get("clarify") or "напишите, что покупаете и для чего"))
+    try:
+        eng = _engine(inn, g, state, ml, stmt, client, used)
+    except GoalNotUnderstood:
+        raise HTTPException(503, "Языковая модель ещё не прочитала цель — без неё RedEngine не строит путь для цели своими словами")
     out = eng.plan()
-    out["props"] = {k: v for k, v in eng.gp.items() if not k.startswith("_")}
-    out["ai"] = {"goal": None if not used["goal"] else {k: used["goal"].get(k) for k in ("model", "version", "at", "props", "type_hint", "reading")},
+    out["props"] = dict(eng.gp)
+    out["ai"] = {"goal": None if not used["goal"] else {k: used["goal"].get(k) for k in ("model", "version", "at", "props", "type_hint", "reading", "valid", "fits", "category", "clarify")},
                  "steps": None if not used["steps"] else {k: used["steps"].get(k) for k in ("model", "version", "at", "rows", "next")},
                  "words": eng.station_words()[0]}
     return out

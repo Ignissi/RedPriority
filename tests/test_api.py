@@ -6,6 +6,7 @@ os.environ.setdefault("DATABASE_URL", "sqlite:///./test_redpriority.db")
 os.environ["PIPELINE_DELAY_MS"] = "10"
 os.environ["AUTO_VERIFY_SECONDS"] = "0"
 os.environ.setdefault("SEED_DEMO", "1")
+os.environ.setdefault("LLM_REQUIRED", "0")   # the API flows are tested without a model; the model's contract — in test_llm.py
 
 import pytest
 from fastapi.testclient import TestClient
@@ -92,7 +93,10 @@ def test_manual_review_and_info_request(c):
 
 def test_policy_pause(c):
     h = tok(c, "7700000099")
-    a = c.post("/api/applications", headers=h, json={"goal": {"type": "equipment", "what": "Ноутбуки", "amount": 800000, "deadline": 30}}).json()
+    # a goal in the client's own words is never planned without the language model — no word classifier stands in for it
+    r = c.post("/api/applications", headers=h, json={"goal": {"type": "equipment", "what": "Ноутбуки", "amount": 800000, "deadline": 30}})
+    assert r.status_code == 503 and "Языковая модель" in r.json()["detail"]
+    a = c.post("/api/applications", headers=h, json={"goal": {"type": "equipment", "what": "Кассы и стеллажи", "amount": 800000, "deadline": 30}}).json()
     c.post(f"/api/applications/{a['id']}/submit", headers=h, json={})
     a = wait(c, h, a["id"], {"policy_stop", "approved", "route_offered", "manual_review"})
     assert a["status"] == "policy_stop" and a["status_title"] == "Маршрут на паузе"

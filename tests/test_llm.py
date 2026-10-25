@@ -12,7 +12,8 @@ from app import llm, settings
 from app.conveyor import service as svc
 
 GOOD_GOAL = {"type": "equipment", "props": {"form": "asset", "split": "none", "repeat": "once", "effect": "rev", "lag": "1", "pledge": "self"},
-             "reading": "Стол мастера маникюра — вещь, которая сразу приносит выручку салону"}
+             "reading": "Стол мастера маникюра — вещь, которая сразу приносит выручку салону",
+             "valid": True, "fits": True, "category": "оборудование салона", "clarify": ""}
 GOOD_STEPS = {"actions": [
     {"op": "bottleneck", "what": "Второе рабочее место мастера", "short": "Второе место", "why": "Мастер не простаивает в часы пик, клиентов больше на 30%",
      "cond": "есть второй мастер", "unknown": "сколько записей в день сейчас", "fit": ["orders", "speed"]},

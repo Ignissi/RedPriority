@@ -191,7 +191,7 @@
   // ------------------------------------------------------------------ the language model: understands the goal, names the steps
   // Two answers per goal (company · tile · words): the six properties and the tile by meaning; the candidate steps and the next
   // goals. Words only — RedEngine sizes and checks every step. The server keeps the answers, so the application and the bank
-  // read the same ones. Not reachable → the screen says «нужен ИИ»; nothing is replaced behind the client's back.
+  // read the same ones. Not reachable → a goal in the client's own words waits and the screen says why; nothing is replaced behind the client's back.
   O.aiWait = {}; O.switched = {};
   const aiUsed = () => { const k = R.goalKey(); return { goal: !!R.GOAL_AI[k], steps: !!R.STATION_TXT[k] }; };
   const aiBody = () => ({ inn: innNow(), type: R.G.type, what: String(R.G.what || '').slice(0, 60), why: R.G.why || null });
@@ -210,7 +210,7 @@
       try {
         const d = await api('/api/ai/' + task, { method: 'POST', body });
         if (d.state !== 'ok') { fail = d; return; }
-        if (task === 'goal') R.GOAL_AI[key] = { props: d.props, type_hint: d.type_hint, reading: d.reading, model: d.model };
+        if (task === 'goal') R.GOAL_AI[key] = { props: d.props, type_hint: d.type_hint, reading: d.reading, model: d.model, valid: d.valid !== false, fits: d.fits !== false, category: d.category || '', clarify: d.clarify || '' };
         else { R.STATION_TXT[key] = { rows: d.rows, model: d.model }; R.NEXT_AI[key] = { rows: d.next || [], model: d.model }; }
         R.AI.model = d.model;
       } catch (e) { fail = { state: 'down', reason: e.message }; }
@@ -221,14 +221,15 @@
     if (!fail) {
       const g = R.GOAL_AI[key], n = (R.STATION_TXT[key] && R.STATION_TXT[key].rows.length) || 0;
       if (g && maybeSwitchType(g)) return;
-      if (R.ST.page === 2 && R.ST.intro) R.toast(`ИИ прочитал «${R.G.what}»${n ? ` и назвал ${n} ${n === 1 ? 'шаг' : n < 5 ? 'шага' : 'шагов'}` : ''} — RedEngine пересчитал маршрут`);
+      if (g && g.valid === false) R.toast(`ИИ не понял «${R.G.what}» как цель бизнеса — уточните, что покупаете и для чего`);
+      else if (R.ST.page === 2 && R.ST.intro) R.toast(`ИИ прочитал «${R.G.what}»${n ? ` и назвал ${n} ${n === 1 ? 'шаг' : n < 5 ? 'шага' : 'шагов'}` : ''} — RedEngine пересчитал маршрут`);
     }
     rerender();
   }
   // the tile the client did not choose himself follows the model's reading — once per goal, out loud
   function maybeSwitchType(g) {
     const G = R.G, w = String(G.what || '').trim().toLowerCase();
-    if (!g.type_hint || g.type_hint === G.type || (G.touched && G.touched.type) || O.switched[w] || !R.customWhat()) return false;
+    if (g.valid === false || !g.type_hint || g.type_hint === G.type || (G.touched && G.touched.type) || O.switched[w] || !R.customWhat()) return false;
     O.switched[w] = true;
     Object.assign(G, { type: g.type_hint, why: null, over: {} });
     R.syncGoalForm(); rerender();

@@ -51,10 +51,15 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
         for (const amount of [600000, 2500000, 6000000, 15000000, 60000000])
           for (const client of [true, false])
             for (const prio of ['balance', 'speed', 'cost'])
-              for (const [maxPay, w] of [[null, what[type][0]], [60000, what[type][0]], [null, 'Печки'], ...(aiOn ? [[null, AIW]] : [])]) {   // demo goal · own words, no model · own words, the model's answer
+              for (const [maxPay, w] of [[null, what[type][0]], [60000, what[type][0]], [null, 'Печки'], ...(aiOn ? [[null, AIW]] : [])]) {   // demo goal · own words read by the model, no named steps · own words with the model's steps
                 Object.assign(__RP.G, { type, what: w, amount, deadline: 45, maxPay, client, stmt: false, noCol: false, noLease: false, why: null, over: {} });
                 Object.assign(__RP.ST, { prio, op: null, xi: 0, pin: null, refused: false, gain: null });
-                const k = __RP.goalKey(), ai = { goal: !!__RP.GOAL_AI[k], steps: !!__RP.STATION_TXT[k] };
+                let k = __RP.goalKey();
+                if (w === 'Печки' && !__RP.GOAL_AI[k]) {   // own words: the screen does not plan them until the model has read the goal
+                  const g = await post('/api/ai/goal', { inn, type, what: w });
+                  if (g.state === 'ok') __RP.GOAL_AI[k] = { props: g.props, model: g.model, valid: g.valid !== false };
+                }
+                const ai = { goal: !!__RP.GOAL_AI[k], steps: !!__RP.STATION_TXT[k] };
                 const pl = __RP.plan();
                 const r = await post('/api/plan', { inn, goal: { type, what: w, amount, deadline: 45, maxPay }, state: { prio, ai }, client });
                 const d = r.decision;
@@ -91,10 +96,17 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
       await fetch(FAKE + '/__mode', { method: 'POST', body: JSON.stringify({ mode: 'absent' }) });
       await page.evaluate(() => { __RP.G.what = 'Кресло барбера'; __RP.go(1); __RP.go(2); });
       await page.waitForFunction(() => /недоступен/.test(document.getElementById('rpAi').textContent), null, { timeout: 30000 });
-      const tr = await page.evaluate(() => JSON.stringify(__RP.lastPl && __RP.lastPl.op));
-      const eng = await page.evaluate(() => [...document.querySelectorAll('#engp *')].map(e => e.textContent).join(' '));
-      ok(/нужен ИИ/.test(eng) || tr !== '"xfer"', 'the model is gone → the screen says «нужен ИИ», no made-up step');
+      const pend = await page.evaluate(() => ({ p: !!(__RP.lastPl && __RP.lastPl.pending), t: document.getElementById('p2Title').textContent, s: document.getElementById('p2Sub').textContent }));
+      ok(pend.p && /ИИ читает цель/.test(pend.t) && /недоступн/.test(pend.s), `the model is gone → a goal in own words waits, no route from a guess: «${pend.t}» · ${pend.s.slice(0, 60)}`);
       await fetch(FAKE + '/__mode', { method: 'POST', body: JSON.stringify({ mode: 'good' }) });
+      // noise is not a goal: the model says so, the screen asks to clarify instead of planning
+      await page.evaluate(() => __RP.go(1));
+      await page.fill('#gWhat', 'ыыыыы');
+      await page.waitForFunction(() => __RP.GOAL_AI[__RP.goalKey()], null, { timeout: 60000 });
+      await page.click('#goalForm button[type=submit]');
+      const inv = await page.evaluate(() => ({ page: __RP.ST.page, w: document.getElementById('pchipsW').textContent }));
+      ok(inv.page === 1 && /не понял/.test(inv.w), `noise → «${inv.w.trim()}», the client stays on the goal`);
+      await page.fill('#gWhat', 'Кресло барбера');
     }
   } else {
     await page.evaluate(() => { __RP.G.amount = 20000000; __RP.go(2); });

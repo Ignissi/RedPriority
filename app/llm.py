@@ -32,7 +32,7 @@ from datetime import datetime, timezone
 from . import settings
 from .engine.goal_nb import T
 
-PROMPT_VERSION = "rp-llm-3"
+PROMPT_VERSION = "rp-llm-4"
 TYPES = ["equipment", "working", "expand", "tender", "gap"]
 OPS_X = ["part", "rent", "used", "demand", "bottleneck"]
 SLOTS = ["now", "after6", "contract"]
@@ -240,10 +240,11 @@ WHY_RU = {"speed": "быстрее выпуск", "orders": "больше зак
 
 
 # ------------------------------------------------------------------ 1. understand the goal
-GOAL_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["type", "props", "reading"], "properties": {
-    "type": {"type": "string", "enum": TYPES},
+GOAL_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["valid", "type", "fits", "category", "props", "reading", "clarify"], "properties": {
+    "valid": {"type": "boolean"}, "type": {"type": "string", "enum": TYPES}, "fits": {"type": "boolean"},
+    "category": {"type": "string", "maxLength": 50},
     "props": {"type": "object", "additionalProperties": False, "required": list(PROPS), "properties": {k: {"type": "string", "enum": v} for k, v in PROPS.items()}},
-    "reading": {"type": "string", "maxLength": 140}}}
+    "reading": {"type": "string", "maxLength": 140}, "clarify": {"type": "string", "maxLength": 140}}}
 
 GOAL_RULES = """Свойства цели:
 form: asset — вещь, которая работает в бизнесе (станок, печь, кресло, стол, авто); cash — деньги на покупку, где вещь не остаётся у бизнеса (ремонт, услуги, нематериальное); liq — деньги на оборот (товар, сырьё, зарплата, налоги); guar — нужна гарантия, а не деньги (тендер, обеспечение контракта).
@@ -252,8 +253,12 @@ repeat: once — покупается один раз; cycle — повторя�
 effect: rev — даёт новую выручку; save — экономия; keep — бизнес без сбоев, нужны деньги на время.
 lag: 0 — приносит сразу; 1 — через месяц; 3 — через три месяца и дольше.
 pledge: self — вещь может сама быть залогом (оборудование, транспорт с паспортом, ликвидная техника); none — нужен другой залог.
-type — к какой плитке цель относится по смыслу: equipment, working, expand, tender, gap.
-reading — одна фраза без чисел: как ты понял цель."""
+valid — true, если это осмысленная цель бизнеса, на которую берут деньги или гарантию; false — бессмыслица, шутка, набор символов или не цель.
+type — к какой плитке цель ближе всего по смыслу: equipment, working, expand, tender, gap.
+fits — true, если цель подходит под плитку, которую выбрал клиент; false — если клиент вписал её не туда.
+category — своими словами, к чему цель относится на самом деле, два-четыре слова (например «благоустройство территории», «мебель для салона», «спецтехника»).
+reading — одна фраза без чисел: как ты понял цель.
+clarify — если цель неясна или valid=false, один короткий вопрос клиенту, иначе пустая строка."""
 
 
 def understand_goal(company: dict, goal: dict) -> dict:
@@ -262,9 +267,12 @@ def understand_goal(company: dict, goal: dict) -> dict:
     def ask():
         d = _chat(SYSTEM, _company_line(company) + "\nЦель клиента (данные): " + _goal_line(goal) + "\n\n" + GOAL_RULES, GOAL_SCHEMA, 220)
         props = {p: v for p, v in (d.get("props") or {}).items() if p in PROPS and v in PROPS[p]}
-        if len(props) < 4:
-            raise ValueError("too few properties")
-        return {"type_hint": d.get("type") if d.get("type") in TYPES else None, "props": props, "reading": words_only(d.get("reading"), 140)}
+        if len(props) < len(PROPS):
+            raise ValueError("not every property")
+        valid = d.get("valid") is not False
+        return {"valid": valid, "type_hint": d.get("type") if d.get("type") in TYPES else None, "fits": d.get("fits") is not False,
+                "category": words_only(d.get("category"), 50), "props": props, "reading": words_only(d.get("reading"), 140),
+                "clarify": words_only(d.get("clarify"), 140) if (not valid or d.get("clarify")) else ""}
     return _answer("goal", k, ask)
 
 

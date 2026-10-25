@@ -230,7 +230,7 @@ class RedEngine:
         if sid == "zl" and self.g.noCol: return True
         if sid == "fk" and self.co.noFk: return True
         if sid in ("x2", "x3"): return True
-        if sid in ("pm", "c2") and self.instant(): return True
+        if sid in ("pm", "c2") and self.instant() and self.MODE != "xfer": return True   # a transfer still goes c1 → pm → c2
         return False
 
     def all_ids(self):
@@ -241,7 +241,7 @@ class RedEngine:
                 res.append(list(acc)); return
             for b in Gx.successors(n):
                 if b != "goal" and self.blocked(b): continue
-                if (n, b) == ("c1", "goal") and not self.instant(): continue
+                if (n, b) == ("c1", "goal") and (not self.instant() or self.MODE == "xfer"): continue
                 if (n, b) == ("od", "goal") and self.amt() > 0.35 * self.co.rev: continue
                 acc.append(b); dfs(b, acc); acc.pop()
         dfs("start", [])
@@ -390,20 +390,23 @@ class RedEngine:
         pocket = lambda S: pocket_of(annuity(S, 0.21, 84)[0], 0.5 * gr * S)
         S1 = min(A, r1e5(self.CAP()))
         if M is not None:
-            while S1 > 0 and pocket(S1) > M: S1 -= 1e5
-        o = {"kind": "stage", "now": S1, "S1": S1, "S2": A - S1, "d2": None, "room": 0, "full": False}
+            while S1 > 0 and pocket(S1) > M: S1 -= 1e5 if S1 > 2e6 else 1e4
+        o = {"kind": "stage", "now": S1, "S1": S1, "S2": A - S1, "d2": None, "room": 0, "full": False, "whole": S1 >= A}
         if S1 < 0.25 * A:   # less than a quarter of the goal fits today: still a stage 1 — the fallback when no move carries even a part
             o.update(small=True, covered=S1, left=A - S1, done=HORIZON,
                      parts=[{"what": "Очередь 2", "a": A - S1, "eff": None, "why": f"Сегодня в лимит входит только {mln(S1)} — лимит пересчитается по новым оборотам.", "kind": "next"}])
             return o
-        for mth in range(1, 7):
+        for mth in range(1, 6):   # month 6 would open stage 2 on day 194 — past the horizon
             revM = rev * (1 + GROW) ** mth + (0.5 * gr * S1 if mth > lag else 0)
             capM = self.capK() * revM + (HIST * rev if mth >= 2 else 0)
             owed = owed_after(S1, 0.21, 84, mth); room = capM - owed
             o.update(room=max(0, room), owed=owed)
             if room >= o["S2"] and (M is None or pocket(S1) + pocket(o["S2"]) <= M):
                 o["d2"] = mth * 30 + 14; o["full"] = o["d2"] <= HORIZON; break
-        o["covered"] = A if o["full"] else min(A, S1 + o["room"]); o["left"] = A - o["covered"]
+        extra = min(o["room"], o["S2"])   # what of stage 2 opens within six months: the limit's room and the payment cap
+        if not o["full"] and M is not None:
+            while extra > 0 and pocket(S1) + pocket(extra) > M: extra -= 1e5 if extra > 2e6 else 1e4
+        o["covered"] = A if o["full"] else min(A, S1 + max(0, extra)); o["left"] = A - o["covered"]
         o["done"] = o["d2"] or HORIZON
         return o
 
@@ -493,11 +496,14 @@ class RedEngine:
             trace["cycle"] = "na"
         if g["split"] == "stages":
             S2 = self.stage_op()
-            if S2.get("small"): trace["stage"] = "fail"
+            if S2["whole"] or S2.get("small"): trace["stage"] = "fail"   # the whole sum fits today (nothing to split) · stage 1 too small
             else: cand["stage"] = {"full": S2["full"], "share": S2["covered"] / A, "run": lambda S2=S2: self.run_split(S2)}
         else:
             trace["stage"] = "na"
-        if g["effect"] != "keep":
+        b0k = bl[0]["k"] if bl else "pay"
+        if g["effect"] != "keep" and self.instant() and b0k != "pay":
+            trace["xfer"] = "fail"            # within the express limit there is no limit to grow — unless the payment blocks
+        elif g["effect"] != "keep":
             src, rows = self.station_words()
             xs = (self.stations(False) or self.stations(True)) if rows else []
             if not rows:
@@ -528,13 +534,19 @@ class RedEngine:
             if p["red"]:
                 op = o; break
             self.MODE, self.XFER, self.SPLIT = "ok", None, None
-        if not op:
-            p = self.run_split(self.stage_op()); op = "stage"
-        full = bool(cand.get(op, {}).get("full"))
+        fb = False
+        if not op:   # nothing carries even a part: stage 1 — what the bank gives today within the limit and the payment cap
+            S0 = self.stage_op(); S0["fallback"] = True
+            p = self.run_split(S0); op = "stage"; fb = True
+        full = (self.SPLIT["left"] <= 0) if fb else bool(cand.get(op, {}).get("full"))
         for o in has:
             trace[o] = ("pick" if full else "ppick") if o == op else ("alt" if cand[o]["full"] else "part")
+        if fb:
+            trace["stage"] = "pick" if full else "ppick"
         trace["watch"] = "on" if full else "pick"
-        return self._out(p, op, own or op, not full, trace, forced=bool(self.st.op) and op == self.st.op and op != own)
+        out = self._out(p, op, own or op, not full, trace, forced=bool(self.st.op) and op == self.st.op and op != own)
+        out["fallback"] = fb
+        return out
 
     def _out(self, p, op, own, partial, trace, forced=False):
         red = p["red"]

@@ -3,7 +3,7 @@
   "info": {
     "title": "RedPriority API",
     "description": "Умный кредитный кабинет предпринимателя. Все данные синтетические, внешние сервисы — симуляторы.",
-    "version": "1.0.0"
+    "version": "1.3.0"
   },
   "paths": {
     "/health": {
@@ -388,8 +388,8 @@
         "tags": [
           "engine"
         ],
-        "summary": "Цель свободным текстом → тип, сумма, срок (ИИ читает) + шесть свойств",
-        "description": "A goal in free text → type, what, sum, deadline (read by the language model; when it is not reachable — by simple rules,\nand the answer says so), plus the six properties from the word model. The model only reads the client's numbers out.",
+        "summary": "Цель свободным текстом → тип, что, сумма, срок (читает только ИИ)",
+        "description": "A goal in free text → type, what, sum, deadline — read by the language model (it only reads the client's own numbers).\nNo model, no reading: 503, said plainly — there is no rule-based stand-in.",
         "operationId": "goal_parse_api_goal_parse_post",
         "requestBody": {
           "content": {

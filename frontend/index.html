@@ -354,6 +354,17 @@
   .cmp.unreal .chance { align-content: start; padding-top: 18px; }
   @media (min-width: 861px) { .cmp.unreal .mrow { grid-template-columns: 196px minmax(0, 1fr) 64px; } }
   .pchips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ren, .ren-l { text-transform: none !important; letter-spacing: .02em; }   /* the brand is written RedEngine, never upper-cased */
+  .pfb-h { margin: 2px 0 8px; font: 400 12.5px/1.45 var(--f-b); color: var(--mut); }
+  .pchips.pchips-s { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+  .pchip.pchip-s { display: grid; grid-template-columns: 1fr auto; align-items: start; text-align: left; gap: 3px 8px; padding: 9px 12px; }
+  .pchip.pchip-s .pchip-t { font: 600 13px/1.3 var(--f-b); }
+  .pchip.pchip-s small { grid-column: 1; letter-spacing: 0; text-transform: none; font: 400 11px/1.3 var(--f-b); color: var(--dim); }
+  .pchip.pchip-s i { grid-row: 1; grid-column: 2; }
+  #pchipsW.warn { color: #f0b429; }
+  #pchipsW .lnk { font-size: 11px; }
+  .scat { font: 600 11.5px var(--f-b); color: var(--mut); border: 1px dashed var(--line-2); padding: 7px 12px; border-radius: 999px; white-space: nowrap; }
+  .scat b { color: var(--fg); font-weight: 600; }
   .pchip { display: inline-flex; align-items: baseline; gap: 6px; border: 1px solid var(--line-2); background: rgba(255,255,255,.02); color: var(--fg); font: 600 12.5px var(--f-b); padding: 5px 10px; border-radius: 10px; cursor: pointer; transition: border-color .2s, background .2s; }
   .pchip:hover { border-color: var(--line-3); }
   .pchip small { font: 600 9.5px var(--f-b); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
@@ -370,6 +381,7 @@
   #pmenu { position: absolute; z-index: 70; width: 260px; background: #121218; border: 1px solid var(--line-2); border-radius: 12px; padding: 6px; box-shadow: 0 20px 50px rgba(0,0,0,.55); display: none; }
   #pmenu.on { display: block; }
   #pmenu .q { font: 600 10.5px var(--f-b); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); padding: 6px 10px 4px; }
+  #pmenu .q small { display: block; letter-spacing: 0; text-transform: none; font: 400 11px var(--f-b); color: var(--mut); margin-top: 3px; }
   #pmenu button { display: flex; justify-content: space-between; align-items: baseline; width: 100%; gap: 12px; border: 0; background: transparent; color: var(--fg); font: 600 13px var(--f-b); padding: 8px 10px; border-radius: 8px; text-align: left; cursor: pointer; }
   #pmenu button:hover { background: var(--card-2); }
   #pmenu button[aria-pressed="true"] { background: var(--red-soft); color: #fff; }
@@ -472,7 +484,9 @@
   .fb output { font: 600 13px var(--f-b); color: var(--fg); }
   .gtiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .whyrow .label small { font: 500 11px var(--f-b); letter-spacing: 0; text-transform: none; color: var(--dim); margin-left: 6px; }
-  .whyrow .chip { padding: 7px 12px; font-size: 12.5px; }
+  .whyrow { border: 1px solid var(--line-2); border-radius: 14px; padding: 12px 14px; background: rgba(255,255,255,.025); }
+  .whyrow > .label { color: var(--fg); font-size: 12px; }
+  .whyrow .chip { padding: 9px 15px; font-size: 13.5px; }
   .demo-co { margin-top: 30px; display: grid; gap: 8px; }
   .demo-co.jury { margin: 0 0 26px; padding: 10px 14px 12px; border: 1px dashed var(--line-3); border-radius: 14px; background: rgba(255,255,255,.015); max-width: 560px; }
   .demo-co.jury .label { color: var(--dim); }
@@ -514,6 +528,7 @@
   .paylim .inp { width: 150px; font-size: 15px; padding: 9px 12px; }
   .payhint { margin: 6px 0 0; font-size: 12.5px; color: var(--mut); line-height: 1.4; }
   .payhint.warn { color: var(--red); }
+  .lateline { color: var(--red); }
 
   /* ---------- page 2: route ---------- */
   .sentence { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 26px; }
@@ -864,8 +879,9 @@
             </div>
           </div>
           <label class="fb"><span class="label">Что именно</span><input class="inp" id="gWhat" value="Станок ЧПУ" maxlength="40" autocomplete="off"></label>
-          <div class="fb pfb"><span class="label">Как RedEngine понял цель<small id="pchipsW">&nbsp;</small></span><div class="pchips" id="pchips1"></div></div>
-          <div class="fb whyrow"><span class="label">Ради чего<small>один тап, можно пропустить</small></span><div class="chips" id="gWhy"></div></div>
+          <div class="fb pfb"><span class="label"><span class="ren">RedEngine</span> уже понял вашу цель так<small id="pchipsW">&nbsp;</small></span>
+            <p class="pfb-h">Если имели в виду другое — нажмите на строку и уточните. От каждой строки зависит, какой путь подойдёт.</p><div class="pchips pchips-s" id="pchips1"></div></div>
+          <div class="fb whyrow"><span class="label">Ради чего это бизнесу<small>один тап — <span class="ren">RedEngine</span> учтёт, на что цель должна сработать</small></span><div class="chips" id="gWhy"></div></div>
           <div class="fb">
             <div class="row"><span class="label">Сумма</span><output id="gAmtWords">8 млн ₽</output></div>
             <input class="inp huge" id="gAmt" inputmode="numeric" value="8 000 000 ₽" autocomplete="off" aria-label="Сумма в рублях">
@@ -904,6 +920,7 @@
       <div class="sentence" id="sentence">
         <span class="s-l">Цель</span>
         <button type="button" class="spill" data-pop="what" aria-expanded="false"><span id="sWhat">Станок ЧПУ</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="m3 4.5 3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <span class="scat" id="sCat" title="Категория цели: что вы выбрали и как ИИ прочитал ваши слова">&nbsp;</span>
         <button type="button" class="spill" data-pop="amount" aria-expanded="false"><span id="sAmt">8 млн ₽</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="m3 4.5 3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
         <button type="button" class="spill" data-pop="deadline" aria-expanded="false"><span class="k">нужно</span><span id="sDead">к 1 декабря</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="m3 4.5 3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
         <button type="button" class="spill" data-pop="limits" aria-expanded="false"><span class="k">ограничения</span><span id="sLim">нет</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="m3 4.5 3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
@@ -924,7 +941,7 @@
           </div>
           <div class="cmp-route">
             <div class="engp" id="engp" hidden>
-              <div class="engp-h"><span class="label" id="engL">RedEngine</span><span class="engp-s" id="engS">&nbsp;</span></div>
+              <div class="engp-h"><span class="label ren-l" id="engL">RedEngine</span><span class="engp-s" id="engS">&nbsp;</span></div>
               <ol class="eline" id="engOps" aria-label="Шесть ходов RedEngine"></ol>
               <div class="estop" id="engMath"></div>
             </div>
@@ -1081,7 +1098,7 @@
       <p class="fine bksrc" id="bkSrc"></p>
       <div class="pb-grid">
         <div class="card" id="deal"></div>
-        <div class="card pipe"><h3>Красный конвейер: будущие выдачи по неделям</h3><svg id="pipe" viewBox="0 0 640 250" role="img" aria-label="Будущие выдачи"></svg><p class="fine" style="margin-top:8px" id="pipeS">Каждый клиент на маршруте — дата и сумма будущей выдачи, взвешенная шансом маршрута.</p></div>
+        <div class="card pipe"><h3>Красный конвейер: выдачи по маршрутам, которых «напрямую» не было</h3><svg id="pipe" viewBox="0 0 640 250" role="img" aria-label="Будущие выдачи"></svg><p class="fine" style="margin-top:8px" id="pipeS">По месяцам: первая выдача маршрута — в свой день, остальное — когда маршрут дошёл до цели; сумма × шанс маршрута. Красный столбик — этот клиент.</p></div>
       </div>
       <div class="pb-grid2">
         <div class="card funnel"><h3>Вторая жизнь заявки</h3><svg id="funnel" viewBox="0 0 560 230" role="img" aria-label="Воронка"></svg></div>
@@ -1129,6 +1146,7 @@
   const rub = v => Math.round(v).toLocaleString('ru-RU') + ' ₽';
   const th = v => Math.abs(v) < 1000 ? (Math.round(v / 10) * 10).toLocaleString('ru-RU') + ' ₽' : Math.round(v / 1000).toLocaleString('ru-RU') + ' тыс. ₽';      // v in rubles; under a thousand — in rubles, never «0 тыс.»
   const mln = v => v >= 1e6 ? (Math.round(v / 1e5) / 10).toLocaleString('ru-RU') + ' млн ₽' : Math.round(v / 1e4) * 10 + ' тыс. ₽';
+  const money = v => Math.abs(v) >= 1e6 ? mln(v) : th(v);   // a monthly payment: «20 млн ₽», not «20 000 тыс. ₽»
   const pct = p => Math.round(p * 100) + '%';
 
   // ================= company + goal =================
@@ -1254,54 +1272,14 @@ gap||аренда за три месяца|liq batches once keep 0 none
 gap|wait|ждём оплату от клиента|liq batches once keep 0 none
 gap|salary|зарплата до поступлений|liq batches once keep 0 none
 gap|supplier|оплата поставщику до отгрузки|liq batches once keep 0 none`;
-  // features: word stems (4 and 6 letters — «станок/станка», «плита/плиты» meet), the tile and the reason chip
-  const STOP = new Set(['для', 'под', 'или', 'без', 'это', 'над', 'при', 'нужно', 'нужен', 'нужна', 'хочу', 'надо']);
-  const words = s => String(s).toLowerCase().replace(/ё/g, 'е').split(/[^a-zа-я0-9]+/).filter(w => w.length >= 3 && !STOP.has(w));
-  const feats = (tile, why, text) => {
-    const f = [];
-    for (const w of words(text)) { f.push(['w:' + w.slice(0, 4), w]); if (w.length >= 7) f.push(['w:' + w.slice(0, 6), w]); }
-    if (tile) f.push(['t:' + tile, null]);
-    if (why) f.push(['y:' + why, null]);
-    return f;
-  };
-  const FW = { t: 0.55, y: 1.3, w: 1 };   // the words outweigh the tile: «плита на сезон» under «Оборудование» is still a purchase of stock
-  const FW_T0 = 1.6;                        // …but when none of the words is known, the tile speaks for the goal, not the corpus average
-  const NB = (() => {
-    const rows = CORPUS.trim().split('\n').map(l => { const [tile, why, text, lab] = l.split('|'); return { f: feats(tile, why, text).map(x => x[0]), y: lab.split(' ') }; });
-    const model = PROP.map((p, j) => {
-      const cls = {}; p.v.forEach(([v]) => { cls[v] = { n: 0, c: {}, tot: 0 }; });
-      for (const r of rows) { const c = cls[r.y[j]]; c.n++; for (const f of r.f) { c.c[f] = (c.c[f] || 0) + 1; c.tot++; } }
-      return cls;
-    });
-    const VOC = new Set(rows.flatMap(r => r.f));
-    return { model, V: VOC.size, VOC, N: rows.length };
+  // the hand labels of the three demo businesses' prepared goals — the only source besides the language model and the client:
+  // there is no word classifier; a goal in the client's own words waits for the language model
+  const normW = t => String(t || '').toLowerCase().split(/\s+/).filter(Boolean).join(' ');
+  const DEMO_LABEL = (() => {
+    const whats = new Set(Object.values(COMPANIES).flatMap(c => Object.values(c.whats).map(w => normW(w[0])))), m = {};
+    CORPUS.trim().split('\n').forEach(l => { const [t, y, w, lab] = l.split('|'); const k = t + '|' + normW(w); if (!y && whats.has(normW(w)) && !m[k]) m[k] = lab.split(' '); });
+    return m;
   })();
-  const nbCache = new Map();
-  function classify(tile, why, text) {
-    const key = tile + '|' + (why || '') + '|' + text;
-    if (nbCache.has(key)) return nbCache.get(key);
-    const known = feats(tile, why, text).filter(([f]) => NB.VOC.has(f));
-    const tw = known.some(([f]) => f[0] === 'w') ? FW.t : FW_T0;
-    const out = {};
-    PROP.forEach((p, j) => {
-      const cls = NB.model[j], lp = {}, contrib = {};
-      for (const [v, c] of Object.entries(cls)) {
-        lp[v] = Math.log((c.n + 1) / (NB.N + p.v.length)); contrib[v] = {};
-        for (const [f, w] of known) {
-          const l = (f[0] === 't' ? tw : FW[f[0]]) * Math.log(((c.c[f] || 0) + 0.5) / (c.tot + 0.5 * NB.V));
-          lp[v] += l; if (w) contrib[v][w] = (contrib[v][w] || 0) + l;
-        }
-      }
-      const mx = Math.max(...Object.values(lp)), z = Object.values(lp).reduce((a, x) => a + Math.exp(x - mx), 0);
-      const pr = Object.fromEntries(Object.entries(lp).map(([v, x]) => [v, Math.exp(x - mx) / z]));
-      const best = Object.keys(pr).sort((a, b) => pr[b] - pr[a]);
-      // evidence: the client's own words that pushed the winner over the runner-up
-      const by = best[1] ? Object.keys(contrib[best[0]]).map(w => [w, contrib[best[0]][w] - contrib[best[1]][w]]).filter(x => x[1] > 0.7).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]) : [];
-      out[p.k] = { v: best[0], p: pr[best[0]], pr, by };
-    });
-    nbCache.set(key, out);
-    return out;
-  }
   const GOAL_TYPES = new Proxy({}, { get: (_, k) => ({ what: CO.whats[k] ? CO.whats[k][0] : '', reach: CO.whats[k] ? CO.whats[k][1] : 'Цель достигнута' }) });
   const reachOf = () => G.what === CO.whats[G.type][0] ? CO.whats[G.type][1] : 'Цель достигнута';
   const payer = () => CO.whats[G.type][2], pg = () => CO.whats[G.type][3];
@@ -1317,14 +1295,16 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
                    loading: 'Модель ещё загружается на стенде — ход появится, как только она ответит.', ok: '', wait: '' };
   const STATION_TXT = {}, GOAL_AI = {}, NEXT_AI = {};
   const goalKey = () => CO.id + '|' + G.type + '|' + String(G.what || '').trim().toLowerCase();
-  // the goal as the engine sees it: every value the client corrected wins, then the language model, then the word model
-  function GP() {   // three layers: what the client corrected · what the language model understood · the word model on 74 goals
-    const nb = classify(G.type, G.why, G.what), ai = GOAL_AI[goalKey()] || null, r = { nb, ai, src: {} };
-    for (const p of PROP) {
-      const a = ai && ai.props ? ai.props[p.k] : null;
-      r[p.k] = G.over[p.k] ?? a ?? nb[p.k].v;
-      r.src[p.k] = G.over[p.k] ? 'вы' : a ? 'ИИ' : 'модель';
-    }
+  // the goal as the engine sees it: the client's corrections · what the language model understood · the demo label; nothing else
+  function GP() {
+    const ai = GOAL_AI[goalKey()] || null, lab = DEMO_LABEL[G.type + '|' + normW(G.what)] || null, r = { ai, src: {}, demo: !!lab };
+    PROP.forEach((p, j) => {
+      const a = ai && ai.props ? ai.props[p.k] : null, d = lab ? lab[j] : null;
+      r[p.k] = G.over[p.k] ?? a ?? d ?? null;
+      r.src[p.k] = G.over[p.k] ? 'вы' : a ? 'ИИ' : d ? 'демо' : null;
+    });
+    r.pending = PROP.some(p => r[p.k] == null);           // a goal in the client's own words the model has not read yet
+    r.invalid = !!(ai && ai.valid === false);             // the model read it: it is not something a business finances
     return r;
   }
   const GAIN = { rev: { asset: 0.04, liq: 0.06, cash: 0.025, guar: 0.05 }, save: { asset: 0.02, liq: 0.02, cash: 0.015, guar: 0.02 } };
@@ -1406,8 +1386,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
           title: 'Подключить овердрафт', get todo() { return `Подтвердите лимит в Альфа-Бизнес одной кнопкой. Решение за минуту — обороты за ${tenureM()} мес. уже у банка.`; },
           docs: [['Выписка по счёту за 6 месяцев', 1, 'уже в банке']],
           money: A => odAmt(A), cost: A => odAmt(A) * (0.24 * 2 / 12 + 0.01),
-          gives: A => `+${mln(odAmt(A))} на счёт — хватит на аванс 10%`,
-          get why() { return [[`Стабильные обороты ${tenureM()} мес.`, 0.21], ['Нет просрочек', 0.09], ['Компании 2 года', -0.04]]; } },
+          gives: A => `+${mln(odAmt(A))} на счёт — хватит на аванс 10%`, },
     fk: { kind: 'fin', days: 3, p: 0.80, eff: 2, label: 'Факторинг',
           title: 'Факторинг дебиторки', todo: 'Передайте банку счета крупных покупателей — деньги по ним придут сразу, без ожидания оплаты 60 дней.',
           docs: [['Договоры с покупателями', 0], ['Акты и накладные за квартал', 0]],
@@ -1538,7 +1517,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     if (id === 'zl' && G.noCol) return 'вы выбрали без залога';
     if (id === 'fk' && CO.noFk) return 'нет дебиторки';
     if (id === 'x2' || id === 'x3') return 'другая пересадка';
-    if ((id === 'pm' || id === 'c2') && isInstant()) return 'не нужно — сумма в пределах лимита';
+    if ((id === 'pm' || id === 'c2') && isInstant() && MODE !== 'xfer') return 'не нужно — сумма в пределах лимита';
     return null;
   }
   function allIds() {
@@ -1547,7 +1526,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       if (id === 'goal') { res.push(acc.slice()); return; }
       for (const e of OUT[id] || []) {
         if (e.b !== 'goal' && blockedNode(e.b)) continue;
-        if (e.id === 'c1-goal' && !isInstant()) continue;   // the express line exists only within the express limit
+        if (e.id === 'c1-goal' && (!isInstant() || MODE === 'xfer')) continue;   // the express line exists only within the express limit
         if (e.id === 'od-goal' && amt() > 0.35 * CO.rev) continue;   // a cash gap within the overdraft limit closes with the overdraft alone
         acc.push(e.b); dfs(e.b, acc); acc.pop();
       }
@@ -1630,7 +1609,16 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   let TRACE = [];
   const OPS = { direct: 'Напрямую', compose: 'Собрать', cycle: 'По оборотам', stage: 'Очередями', xfer: 'Пересадка', watch: 'Сопровождение' };
   const OP_Q = { direct: 'вся сумма одним решением банка', compose: 'срок, выручка самой цели, лизинг, деньги без кредита', cycle: 'одна линия, много партий', stage: 'часть сейчас, часть когда лимит дорастёт', xfer: 'шаг, который поднимает лимит до цели', watch: 'RedEngine ведёт маршрут до конца и пересчитывает лимит каждый месяц' };
-  const pv = (k, v) => { const p = PROP.find(x => x.k === k); v = v ?? GP()[k]; return (p.v.find(x => x[0] === v) || ['', v])[1]; };
+  const pv = (k, v) => { const p = PROP.find(x => x.k === k); v = v ?? GP()[k]; return (p.v.find(x => x[0] === v) || ['', v || '…'])[1]; };
+  // the same six properties said as a client says them, and what each one decides on the route
+  const SAY = { form: { asset: 'Вещь, которая будет работать в бизнесе', cash: 'Работы или покупка, которая не станет имуществом', guar: 'Нужны не деньги, а гарантия банка', liq: 'Деньги на оборот: товар, сырьё, зарплата' },
+                split: { none: 'Нужна только целиком', stages: 'Можно по очереди — каждая часть полезна сама', batches: 'Покупается партиями' },
+                repeat: { once: 'Нужна один раз', cycle: 'Понадобится снова каждый оборот' },
+                effect: { rev: 'Принесёт новую выручку', save: 'Сэкономит деньги', keep: 'Нужна, чтобы бизнес работал без сбоев' },
+                lag: { '0': 'Начнёт приносить сразу', '1': 'Начнёт приносить через месяц', '3': 'Начнёт приносить через три месяца' },
+                pledge: { self: 'Сама может быть залогом', none: 'Залогом быть не может' } };
+  const DECIDES = { form: 'кредит, лизинг или гарантия', split: 'можно ли идти очередями', repeat: 'нужна ли линия по оборотам', effect: 'подходит ли пересадка', lag: 'когда начнёт платить за себя', pledge: 'лизинг и нужен ли залог' };
+  const sayOf = (k, v) => { v = v ?? GP()[k]; return (SAY[k] || {})[v] || pv(k, v); };
   const capOf = ids => ids.includes('bg') ? 2 * CAP() : ids.includes('ls') ? 1.5 * CAP() : CAP();   // a guarantee and a self-pledged lease carry more than cash
   const capWords = () => `${capK().toLocaleString('ru-RU', { maximumFractionDigits: 1 })} × выручка ${mln(CO.rev)}/мес` + (G.client ? ` (из них +${tenureBonus()}% — ${tenureM()} мес. с Альфой)` : '');
   const owedAfter = (P, rate, n, k) => { const r = rate / 12, pay = annuity(P, rate, n).pay; return P * Math.pow(1 + r, k) - pay * (Math.pow(1 + r, k) - 1) / r; };
@@ -1684,19 +1672,21 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     const A = G.amount, rev = CO.rev, M = G.maxPay, gr = gainRate(), lag = lagM();
     const pocket = S => pocketOf(annuity(S, 0.21, 84).pay, 0.5 * gr * S);
     let S1 = Math.min(A, round1e5(CAP()));
-    if (M != null) while (S1 > 0 && pocket(S1) > M) S1 -= 1e5;
-    const out = { kind: 'stage', now: S1, S1, S2: A - S1, lag, gr, pocket1: pocket(S1), d2: null, room: 0, owed: S1, capAt: CAP(), full: false, free: 0, rev: 0 };
+    if (M != null) while (S1 > 0 && pocket(S1) > M) S1 -= S1 > 2e6 ? 1e5 : 1e4;
+    const out = { kind: 'stage', now: S1, S1, S2: A - S1, whole: S1 >= A, lag, gr, pocket1: pocket(S1), d2: null, room: 0, owed: S1, capAt: CAP(), full: false, free: 0, rev: 0 };
     if (S1 < 0.25 * A) {   // less than a quarter of the goal fits today: still a stage 1 — the fallback when no move carries even a part
       Object.assign(out, { small: true, covered: S1, left: A - S1, done: HORIZON, parts: [{ what: 'Очередь 2', a: A - S1, eff: null, why: `Сегодня в лимит входит только ${mln(S1)} — лимит пересчитается по новым оборотам.`, kind: 'next' }] });
       return out;
     }
-    for (let mth = 1; mth <= 6; mth++) {
+    for (let mth = 1; mth <= 5; mth++) {   // month 6 would open stage 2 on day 194 — past the horizon
       const revM = rev * Math.pow(1 + GROW, mth) + (mth > lag ? 0.5 * gr * S1 : 0);
       const capM = capK() * revM + (mth >= 2 ? HIST * rev : 0), owed = owedAfter(S1, 0.21, 84, mth), room = capM - owed;
       Object.assign(out, { room: Math.max(0, room), owed, capAt: capM, revAt: revM });
       if (room >= out.S2 && (M == null || pocket(S1) + pocket(out.S2) <= M)) { out.d2 = mth * 30 + 14; out.full = out.d2 <= HORIZON; break; }
     }
-    out.covered = out.full ? A : Math.min(A, S1 + out.room); out.left = A - out.covered;
+    let extra = Math.min(out.room, out.S2);   // what of stage 2 opens within six months: the limit's room, and the client's payment cap
+    if (!out.full && M != null) while (extra > 0 && pocket(S1) + pocket(extra) > M) extra -= extra > 2e6 ? 1e5 : 1e4;
+    out.covered = out.full ? A : Math.min(A, S1 + Math.max(0, extra)); out.left = A - out.covered;
     out.parts = out.full ? [{ what: 'Очередь 2', a: out.S2, eff: out.d2, why: `Лимит дорос: свободно ${mln(out.room)} при долге по очереди 1 ${mln(out.owed)}.`, kind: 'rev' }]
       : [{ what: 'Очередь 2', a: out.S2, eff: null, why: `За полгода лимит освобождает ${mln(out.room)} из ${mln(out.S2)} — пересмотр через квартал.`, kind: 'next' }];
     out.done = out.d2 || HORIZON;
@@ -1710,6 +1700,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   }
   function plan() {
     MODE = 'ok'; XFER = null; SPLIT = null; TRACE = []; clampPay();
+    { const g0 = GP(); if (g0.pending || g0.invalid) return { pending: true, invalid: g0.invalid, op: null, red: null, all: [], rawAll: [], usable: [], ok: [], cands: {}, xs: null, mode: 'ok' }; }
     // one row per operator: what it checked and with which numbers; cap — the caption under its station;
     // vd — its own verdict under the station; why — the same verdict as a sentence on the station's card
     const T = (op, st, short, math, gate, cap, vd, why) => { const r = { op, name: OPS[op], st, short, math: math || '', gate: gate || '', cap: cap || short, vd: vd || '', why: why || '' }; TRACE.push(r); return r; };
@@ -1776,14 +1767,17 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       const S2 = stageOp();
       const math = S2.small ? `Очередь 1 в лимит и платёж — только ${mln(S2.S1)}: меньше четверти цели, такая очередь ничего не даёт.`
         : `Очередь 1 — <span class="f">${mln(S2.S1)}</span> (лимит ${mln(CAP())}${M != null ? `, из кармана ${th(S2.pocket1)} ≤ ${th(M)}` : ''}). ${S2.lag ? `Через ${S2.lag} мес.` : 'Сразу'} она приносит, банк считает половину: +${th(0.5 * S2.gr * S2.S1)}/мес к выручке. ${S2.full ? `К ${whenW(S2.d2).replace(/^к /, '')}` : 'За полгода'} лимит ${mln(S2.capAt)} − долг по очереди 1 ${mln(S2.owed)} = <span class="f">${mln(S2.room)} ${S2.full ? '≥' : '<'} очередь 2 ${mln(S2.S2)}</span>.`;
-      if (S2.small) T('stage', 'fail', `очередь 1 — только ${mln(S2.S1)}`, math, '', `очередь 1 — ${mS(S2.S1)}`, 'очередь мала → дальше', `Первая очередь в лимит — ${mln(S2.S1)}: меньше четверти цели, сама по себе она не заработает. ${on('xfer')}`);
+      if (S2.whole) T('stage', 'fail', 'цель входит в лимит целиком — очередь одна', `Очередь 1 — вся сумма ${mln(A)}: делить её не на что. Мешает не лимит, а ${b0.k === 'pay' ? 'платёж' : b0.k === 'time' ? 'срок' : 'условие пути'} — это решают другие ходы.`, '', 'очередь одна', 'делить не на что → дальше', `«${G.what}» целиком входит в лимит сегодня — очереди не нужны. ${on('xfer')}`);
+      else if (S2.small) T('stage', 'fail', `очередь 1 — только ${mln(S2.S1)}`, math, '', `очередь 1 — ${mS(S2.S1)}`, 'очередь мала → дальше', `Первая очередь в лимит — ${mln(S2.S1)}: меньше четверти цели, сама по себе она не заработает. ${on('xfer')}`);
       else cand.stage = { full: S2.full, share: S2.covered / A, run: () => runSplit(S2), s1: `очередь 1 — ${mln(S2.S1)} в работе`,
         row: T('stage', '', S2.full ? `${mln(S2.S1)} сейчас + ${mln(S2.S2)} ${chipW(S2.d2)}` : `этап 1: очередь 1 — ${mln(S2.S1)}`, math, '', S2.full ? `${mS(S2.S1)} + ${mS(S2.S2)}` : `${mS(S2.S1)} сейчас`) };
     } else T('stage', 'na', g.split === 'batches' ? 'цель идёт партиями, а не очередями' : 'цель работает только целиком',
       `Очередями — когда каждая часть полезна сама (ремонт по зонам, оборудование по одному). У этой цели: «${pv('split')}» — половина «${esc(G.what)}» не работает. Если можно по частям — поправьте свойство на карточке хода.`, 'Делимость',
       `делимость: ${pv('split').toLowerCase()}`, g.split === 'batches' ? 'партиями, не очередями → мимо' : 'не делится → мимо', g.split === 'batches' ? `«${G.what}» делится на партии одного и того же, а не на очереди, полезные по отдельности, — очередями не про неё, проезжаем мимо.` : `«${G.what}» работает только целиком — очередями не про неё, проезжаем мимо.`);
     // ---- 5 TRANSFER: a step that grows the revenue, so the limit grows to the goal — the final stop stays the same
-    if (g.effect !== 'keep') {
+    // within the express limit a transfer has nothing to grow — unless the payment is what blocks: then its revenue pays the goal
+    if (g.effect !== 'keep' && isInstant() && b0.k !== 'pay') T('xfer', 'fail', 'сумма в экспресс-лимите — растить лимит незачем', `${mln(A)} в пределах экспресс-лимита ${mln(limitOf())}: пересадка растит лимит, а он уже есть. Мешает ${b0.k === 'pay' ? 'платёж' : b0.k === 'time' ? 'срок' : 'условие пути'}.`, '', 'лимит уже есть', 'лимит есть → дальше', `Сумма в экспресс-лимите — растить лимит незачем. ${on('watch')}`);
+    else if (g.effect !== 'keep') {
       const sw = stationWords();
       let xs = sw.rows.length ? stationsFor(false) : []; if (sw.rows.length && !xs.length) xs = stationsFor(true);
       if (!sw.rows.length) {
@@ -1809,8 +1803,19 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     const tries = [...new Set([ST.op && cand[ST.op] ? ST.op : null, own, ...has.filter(o => cand[o].full), ...byShare].filter(Boolean))];
     let p = null, op = null;
     for (const o of tries) { p = cand[o].run(); if (p.red) { op = o; break; } MODE = 'ok'; XFER = null; SPLIT = null; }
-    if (!op) { p = runSplit(stageOp()); op = 'stage'; }   // nothing carries even a part: stage 1 within today's limit
-    const full = !!(cand[op] && cand[op].full), s1 = cand[op] && cand[op].s1 || 'первый шаг уже в работе';
+    let fb = false;
+    if (!op) {   // nothing carries even a part: stage 1 — what the bank gives today within the limit and the payment cap
+      const S0 = stageOp(); S0.fallback = true; S0.parts.forEach(x => { if (x.what === 'Очередь 2') x.what = 'Этап 2'; });
+      p = runSplit(S0); op = 'stage'; fb = true;
+    }
+    const full = fb ? SPLIT.left <= 0 : !!(cand[op] && cand[op].full), s1 = fb ? `этап 1 — ${mln(SPLIT.now)} в лимит сегодня` : cand[op] && cand[op].s1 || 'первый шаг уже в работе';
+    if (fb) {   // the stage station speaks for the fallback: it is red, and it says why — not «не подходит»
+      const row = TRACE.find(r => r.op === 'stage'), S0 = SPLIT;
+      Object.assign(row, { st: full ? 'pick' : 'ppick', short: `этап 1 — ${mln(S0.now)} сегодня`, cap: `этап 1 — ${mS(S0.now)} сегодня`, gate: '',
+        vd: full ? 'красный · ведём' : 'красный · этап 1',
+        math: `Целиком ${G.deadline <= 30 ? 'к вашему сроку ' : ''}не ведёт ни один ход: ${TRACE.filter(r => r.op !== 'stage' && r.op !== 'watch').map(r => `${OPS[r.op].toLowerCase()} — ${r.short}`).join('; ')}. RedEngine открывает то, что банк даёт сегодня в лимит${M != null ? ' и ваш платёж' : ''}: <span class="f">${mln(S0.now)}</span>${S0.left > 0 ? `, остальное — ${mln(S0.left)} — этап 2 при пересчёте лимита по новым оборотам` : `, остальное — ${mln(S0.S2)} — ${whenW(S0.d2)}, когда лимит дорастёт`}.`,
+        why: `Целиком ни один ход не ведёт, поэтому RedEngine начинает с того, что банк даёт сегодня: ${mln(S0.now)}. Цель сохранена: ${S0.left > 0 ? 'этап 2 откроется при пересчёте лимита' : 'остальное — когда лимит дорастёт'}.` });
+    }
     for (const o of has) cand[o].row.st = o === op ? (full ? 'pick' : 'ppick') : cand[o].full ? 'alt' : 'part';
     // ---- 6 ESCORT: always on. When only stage 1 fits the horizon it names the review date — never a year, never a percent of the goal
     if (full) T('watch', 'on', 'лимит пересчитывается каждый месяц', 'RedEngine ведёт маршрут до конца: сорвётся шаг — перестроит путь, запасной уже посчитан; вырастут обороты — предложит условия лучше.', '', 'пересчёт каждый месяц',
@@ -1820,7 +1825,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       T('watch', 'pick', `этап 2 — пересчёт ${fmtS(REVIEW)}`, `За полгода — этап 1: ${s1}. Дальше полугода не планируем: ${d} RedEngine пересчитает лимит по новым оборотам и откроет этап 2. Завтра — «${esc(first)}».`, '', `пересчёт ${fmtS(REVIEW)}`,
         'ведёт к этапу 2', `${d[0].toUpperCase() + d.slice(1)} RedEngine пересчитает лимит по новым оборотам и откроет этап 2. Цель сохранена — на карте она та же.`);
     }
-    Object.assign(p, { op, own: own || op, forced: !!ST.op && op === ST.op && op !== own, partial: !full, s1, directWhy: pl.directWhy,
+    Object.assign(p, { op, own: own || op, forced: !!ST.op && op === ST.op && op !== own, partial: !full, s1, directWhy: pl.directWhy, fallback: fb,
       cands: Object.fromEntries(has.map(o => [o, { full: cand[o].full, share: cand[o].share, s1: cand[o].s1 }])) });
     return p;
   }
@@ -1968,6 +1973,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   const pages = { 1: $('p1'), 2: $('p2'), 3: $('p3'), 4: $('p4'), B: $('pB') };
   function go(p) {
     closePop();
+    if ((p === 3 || p === 4) && GP().pending) { toast('ИИ ещё читает цель — маршрут появится через несколько секунд'); return; }
     ST.page = p;
     Object.entries(pages).forEach(([k, n]) => n.classList.toggle('on', String(k) === String(p)));
     if (p !== 'B') { ST.lastClient = p; ST.lens = 'client'; }
@@ -2004,7 +2010,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     const a = [];
     if (G.noCol) a.push('без залога');
     if (G.noLease) a.push('без лизинга');
-    if (G.maxPay) a.push('платёж до ' + th(G.maxPay));
+    if (G.maxPay) a.push('платёж до ' + money(G.maxPay));
     return a.length ? a.join(', ') : 'нет';
   }
   // the small α mark: on for Alfa clients; a new client earns it on the "open an account" step
@@ -2117,6 +2123,12 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   $('gNoLease').addEventListener('change', e => { G.noLease = e.target.checked; $('gLimWords').textContent = limWords(); });
   function payHint(el, v) {   // the floor is visible before the client hits it; a lower number is lifted to it, out loud
     const f = payFloor(); el.classList.toggle('warn', v != null && v < f);
+    if (v != null && v >= f) {   // a payment cap above the floor does not move the route — the bank's limit does; say it
+      const cap = CAP();
+      el.textContent = G.amount > cap ? `Платёж до ${money(v)} в месяц маршрут не ограничивает. Путь задаёт лимит банка: при выручке ${mln(CO.rev)} в месяц банк даёт в долг до ${mln(cap)}, а цель — ${mln(G.amount)}. Поэтому RedEngine растит выручку или ведёт этапами; готовность платить больше лимит не поднимает.`
+        : `Платёж до ${money(v)} в месяц маршрут не ограничивает — RedEngine учтёт его, если путь упрётся в платёж.`;
+      return;
+    }
     el.textContent = v != null && v < f ? `Меньше ${th(f)} в месяц к цели ${mln(G.amount)} не построить: даже на самом долгом сроке и с выручкой самой цели десятая часть платежа идёт из кармана. Считаем от ${th(f)}.` : `Минимум для этой цели — ${th(f)} в месяц. Пусто — без лимита.`;
   }
   const readPay = raw => { const t = String(raw).trim(); if (!t) return null; const v = parseRub(t); return Number.isFinite(v) ? Math.max(v, payFloor()) : null; };
@@ -2125,6 +2137,9 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   $('goalForm').addEventListener('submit', e => {
     e.preventDefault();
     G.what = ($('gWhat').value.trim() || GOAL_TYPES[G.type].what);
+    { const g0 = GP();
+      if (g0.invalid) { syncProps(); toast('ИИ не понял цель — уточните «Что именно»'); $('gWhat').focus(); return; }
+      if (g0.pending && !['wait', 'ok', 'loading'].includes(AI.state)) { syncProps(); toast('Цель своими словами читает языковая модель на стенде. Здесь — три демо-цели.'); return; } }
     ST.intro = false; ST.refused = false; ST.chosen = null; ST.done = new Set(); ST.signed = false; ST.pin = null; ST.gain = null; ST.xi = 0; ST.op = null; ST.preferSelf = false; engSel = null;
     ST.unlocked = 2;
     go(2);
@@ -2153,9 +2168,10 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   const P = id => ({ x: POS[id][0], y: POS[id][1] });
   const curve = (a, b) => { const dx = (b.x - a.x) * 0.5; return `M ${a.x} ${a.y} C ${a.x + dx} ${a.y}, ${b.x - dx} ${b.y}, ${b.x} ${b.y}`; };
   let edgeEl = {}, nodeEl = {};
+  let builtSig = '';
   function build() {
     gEdges.innerHTML = ''; gRed.innerHTML = ''; gNodes.innerHTML = ''; edgeEl = {}; nodeEl = {};
-    builtMode = graphMode();
+    builtMode = graphMode(); builtSig = EDGES.map(e => e.id).join(' ');
     for (const e of EDGES) edgeEl[e.id] = el('path', { d: EDGE_D[e.id] || curve(P(e.a), P(e.b)), class: 'edge' }, gEdges);
     // the ghost: the straight line «the whole sum at once» — the engine counts it first, it stays grey over the graph
     const s0 = P('start'), g0 = P('goal');
@@ -2223,7 +2239,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       edgeEl[e.id].classList.toggle('blocked', s === 'blocked' && !alt); edgeEl[e.id].classList.toggle('late', s === 'late');
       edgeEl[e.id].classList.toggle('alt', alt); if (alt) edgeEl[e.id].style.display = has ? '' : 'none';
     }
-    if (edgeEl['c1-goal']) edgeEl['c1-goal'].style.opacity = isInstant() ? '' : '0';
+    if (edgeEl['c1-goal']) edgeEl['c1-goal'].style.opacity = isInstant() && MODE !== 'xfer' ? '' : '0';
     for (const id of Object.keys(S).filter(k => nodeEl[k])) { const s = best[id] || 'blocked'; nodeEl[id].g.classList.toggle('blocked', s === 'blocked'); nodeEl[id].g.classList.toggle('late', s === 'late'); }
   }
   function prepDraw(p) { const L = p.getTotalLength(); p.style.transition = 'none'; p.style.strokeDasharray = L; p.style.strokeDashoffset = L; return L; }
@@ -2339,7 +2355,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   function revFor(op) {
     const save = CO, gap = r => { CO = { ...save, rev: r }; const o = op(); return o.left == null ? Infinity : o.left; };
     try {
-      let lo = save.rev, hi = save.rev * 3;
+      let lo = save.rev, hi = save.rev * 3;   // a big goal for a small business: look further, up to fifty times today's turnover
+      while (gap(hi) > 0 && hi < save.rev * 50) { lo = hi; hi *= 2; }
       if (gap(hi) > 0) return null;
       for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (gap(mid) > 0) lo = mid; else hi = mid; }
       let r = Math.ceil(hi / 1e5) * 1e5;
@@ -2349,8 +2366,9 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   }
   function goalAlive(S_) {
     const A = G.amount, r = revFor({ cycle: cycleOp, stage: stageOp, liq: liqOp }[S_.kind]);
-    const when = r ? `обороты через Альфу дорастут до ${mln(r)} в месяц — сейчас ${mln(CO.rev)}` : `лимит по новым оборотам освободит ещё ${mln(S_.left)}`;
-    return `<b>Цель · ${mln(A)} — жива.</b><span class="traj"><span class="on"><small>Этап 1 · открыт сейчас</small><b>${mln(A - S_.left)}</b></span><span><small>Этап 2 · уже рассчитан</small><b>${mln(S_.left)}</b></span></span>`
+    const when = r ? `обороты через Альфу дорастут до ${mln(r)} в месяц — сейчас ${mln(CO.rev)}` : `обороты вырастут настолько, что лимит банка покроет ещё ${mln(S_.left)} — RedEngine считает это по каждому месяцу выручки`;
+    const c1 = A - S_.left, nowAll = mln(c1) === mln(S_.now);
+    return `<b>Цель · ${mln(A)} — жива.</b><span class="traj"><span class="on"><small>${nowAll ? 'Этап 1 · открыт сейчас' : `Этап 1 · за полгода, сейчас ${mln(S_.now)}`}</small><b>${mln(c1)}</b></span><span><small>Этап 2 · уже рассчитан</small><b>${mln(S_.left)}</b></span></span>`
       + `Этап 2 откроется, когда ${when}. RedEngine сверяет это каждый месяц: условие выполнится раньше — этап 2 откроется раньше, не дожидаясь пересмотра ${fmtL(REVIEW)}. `
       + `<b>Это та же заявка:</b> история, документы и пройденные шаги продолжаются — заново ничего подавать не нужно.`;
   }
@@ -2365,8 +2383,9 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       const S_ = SPLIT, m = pl.red, k = S_.kind, first = m ? fmtL(m.firstDay) : 'завтра';
       const stops = (arr) => arr.forEach((x, i) => { $('xw' + (i + 1)).textContent = x[0]; $('xb' + (i + 1)).textContent = x[1]; $('xs' + (i + 1)).innerHTML = x[2]; });
       const leftTxt = S_.left > 0 ? `этап 2 — пересчёт ${fmtL(REVIEW)}: лимит пересчитается по новым оборотам` : '';
-      $('p2Eye').textContent = 'Все пути ведут к цели · ' + { cycle: 'одна линия — много партий', stage: 'сначала очередь 1, потом очередь 2', liq: 'закрываем по частям' }[k];
-      $('p2Title').innerHTML = `${esc(G.what)}, ${mln(A).replace(' ₽', '')} — <em>проведём ${{ cycle: 'по оборотам', stage: 'очередями', liq: 'по частям' }[k]}</em>`;
+      const fb = !!S_.fallback, Q = n => (fb ? 'Этап ' : 'Очередь ') + n, q = n => Q(n).toLowerCase();
+      $('p2Eye').textContent = 'Все пути ведут к цели · ' + (fb ? 'целиком сегодня не ведёт ни один ход · начинаем с этапа 1' : { cycle: 'одна линия — много партий', stage: 'сначала очередь 1, потом очередь 2', liq: 'закрываем по частям' }[k]);
+      $('p2Title').innerHTML = `${esc(G.what)}, ${mln(A).replace(' ₽', '')} — <em>${fb ? 'начнём с этапа 1' : 'проведём ' + { cycle: 'по оборотам', stage: 'очередями', liq: 'по частям' }[k]}</em>`;
       if (k === 'cycle') {
         const last = S_.parts.filter(x => x.kind === 'rev').slice(-1)[0], p2 = S_.parts.find(x => x.kind === 'rev');
         $('p2Sub').innerHTML = `<b>Линия ${mln(S_.L).replace(/ /g, '&nbsp;')} — возобновляемая:</b> продали партию — выручка вернула линию, она открылась снова. ${S_.n} ${plural(S_.n, 'оборот', 'оборота', 'оборотов')} по 30 дней${S_.left > 0 ? ` — ${mln(S_.covered)} за полгода` : ` — ${mln(A)} целиком ${whenW(S_.done)}`}. Из кармана — только проценты, ≈&nbsp;${th(S_.interest)} в месяц.`;
@@ -2388,21 +2407,22 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       }
       if (k === 'stage') {
         const up = 0.5 * S_.gr * S_.S1;
-        $('p2Sub').innerHTML = `<b>Очередь 1 — ${mln(S_.S1).replace(/ /g, '&nbsp;')} сейчас${S_.full ? `, очередь 2 — ${mln(S_.S2).replace(/ /g, '&nbsp;')} ${whenW(S_.d2)}` : ''}.</b> Очередь 1 начинает приносить${S_.lag ? ` через ${S_.lag} мес.` : ' сразу'}, долг по ней тает, выручка растёт — и лимит дорастает до очереди 2. Новой заявки не нужно.`;
+        $('p2Sub').innerHTML = `<b>${Q(1)} — ${mln(S_.S1).replace(/ /g, '&nbsp;')} сейчас${S_.full ? `, ${q(2)} — ${mln(S_.S2).replace(/ /g, '&nbsp;')} ${whenW(S_.d2)}` : ''}.</b>${fb ? ' Целиком к цели сегодня не ведёт ни один ход — начинаем с того, что банк даёт в лимит.' : ''} Очередь 1 начинает приносить${S_.lag ? ` через ${S_.lag} мес.` : ' сразу'}, долг по ней тает, выручка растёт — и лимит дорастает до очереди 2. Новой заявки не нужно.`;
         stops([
-          [first, `Очередь 1 — ${mln(S_.S1)}`, esc(m ? routeName(m) : '')],
-          [S_.lag ? `через ${dn(S_.lag * 30)}` : 'сразу', 'Очередь 1 работает', `+${th(up)}/мес к выручке — банк считает половину вашей оценки`],
-          S_.full ? [whenW(S_.d2 - 14), `Лимит дорос до ${mln(S_.room)}`, `долг по очереди 1 — ${mln(S_.owed)} · обороты идут через Альфу`] : ['за полгода', `Лимит освобождает ${mln(S_.room)}`, `из ${mln(S_.S2)} на очередь 2`],
-          S_.full ? [whenW(S_.d2), `Очередь 2 — ${mln(S_.S2)}`, `«${esc(G.what)}» целиком · условия зафиксированы <em>сегодня</em>`] : ['за полгода', `Этап 1 — ${mln(S_.covered)}`, leftTxt],
+          [first, `${Q(1)} — ${mln(S_.S1)}`, esc(m ? routeName(m) : '')],
+          [S_.lag ? `через ${dn(S_.lag * 30)}` : 'сразу', `${Q(1)} работает`, up >= 1000 ? `+${th(up)}/мес к выручке — банк считает половину вашей оценки` : 'выручку банк по ней не засчитывает — лимит растёт с оборотами и по мере того, как тает долг'],
+          S_.full ? [whenW(S_.d2 - 14), `Лимит дорос до ${mln(S_.room)}`, `долг по ${q(1).replace('очередь', 'очереди')} — ${mln(S_.owed)} · обороты идут через Альфу`]
+            : S_.room >= 1e4 ? ['за полгода', `Лимит освобождает ${mln(S_.room)}`, `из ${mln(S_.S2)} на ${q(2)}`] : ['за полгода', 'Лимит пересчитывается', `за полгода места под ${q(2)} не освобождается — пересчёт ${fmtL(REVIEW)} по новым оборотам`],
+          S_.full ? [whenW(S_.d2), `${Q(2)} — ${mln(S_.S2)}`, `«${esc(G.what)}» целиком · условия зафиксированы <em>сегодня</em>`] : ['за полгода', `Этап 1 — ${mln(S_.covered)}`, leftTxt],
         ]);
         $('xbarL').textContent = 'Лимит банка для вас';
         setBars(S_.S1, 0, S_.covered, A, A); $('xbGoal').dataset.l = mln(A);
         $('xbV').innerHTML = `<em>${mln(S_.S1)}</em> сейчас → ${S_.full ? mln(A) + ' ' + whenW(S_.d2) : mln(S_.covered) + ' за полгода'}`;
-        $('xbLeg').innerHTML = `<span><i style="background:rgba(255,255,255,.3)"></i><b>${mln(S_.S1)}</b> — очередь 1, лимит сейчас</span>`
-          + `<span><i style="background:var(--red)"></i><b>+${mln(S_.covered - S_.S1)}</b> — очередь 2: лимит дорастает сам</span>`
+        $('xbLeg').innerHTML = `<span><i style="background:rgba(255,255,255,.3)"></i><b>${mln(S_.S1)}</b> — ${q(1)}, лимит сейчас</span>`
+          + (S_.covered - S_.S1 >= 1e4 ? `<span><i style="background:var(--red)"></i><b>+${mln(S_.covered - S_.S1)}</b> — ${q(2)}: лимит дорастает сам</span>` : '')
           + (S_.left > 0 ? `<span><i style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.3)"></i><b>${mln(S_.left)}</b> — пересмотр ${fmtS(REVIEW)}</span>` : '');
-        $('xCond').innerHTML = S_.left > 0 ? goalAlive(S_) : `<b>Билет до цели — сегодня.</b> Очередь 1 — ${mln(S_.S1)} одобрена условно. Очередь 2 — ${mln(S_.S2)} на тех же условиях, как только лимит дорастёт: банк пересчитывает его каждый месяц сам.`;
-        $('xSave').innerHTML = `<b>Цель сохранена.</b> Бот напишет: <q>Очередь 1 работает — лимит ${mln(S_.S1)} → ${mln(S_.S1 + S_.room)}. Очередь 2 — скоро.</q>`;
+        $('xCond').innerHTML = S_.left > 0 ? goalAlive(S_) : `<b>Билет до цели — сегодня.</b> ${Q(1)} — ${mln(S_.S1)} одобрена условно. ${Q(2)} — ${mln(S_.S2)} на тех же условиях, как только лимит дорастёт: банк пересчитывает его каждый месяц сам.`;
+        $('xSave').innerHTML = `<b>Цель сохранена.</b> Бот напишет: <q>${Q(1)} работает — лимит ${mln(S_.S1)} → ${mln(S_.S1 + S_.room)}. ${Q(2)} — скоро.</q>`;
         return;
       }
       const mid = S_.parts.find(x => x.kind === 'rev') || S_.parts.filter(x => x.kind !== 'next')[1], p1 = S_.parts[0], p2 = mid && mid !== p1 ? mid : null;
@@ -2466,25 +2486,41 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   function propChips(box, compact) {
     const g = GP();
     box.innerHTML = PROP.map(p => {
-      const nb = g.nb[p.k], you = g.src[p.k] === 'вы', low = !you && nb.p < 0.65;
-      const ev = you ? 'вы' : nb.by.length ? '«' + nb.by.join('», «') + '»' : 'по типу цели';
-      return `<button type="button" class="pchip${you ? ' you' : ''}${low ? ' low' : ''}" data-k="${p.k}" title="${esc(p.q)} · ${you ? 'вы поправили' : g.src[p.k] === 'ИИ' ? 'ИИ понял по смыслу цели' : `модель по словам: ${pct(nb.p)}, ${ev}`}"><small>${esc(p.n)}</small>${esc(pv(p.k))}${compact ? '' : `<i>${you ? 'вы' : g.src[p.k] === 'ИИ' ? 'ИИ' : pct(nb.p)}</i>`}</button>`;
+      const you = g.src[p.k] === 'вы', none = g[p.k] == null;
+      return `<button type="button" class="pchip pchip-s${you ? ' you' : ''}${none ? ' low' : ''}" data-k="${p.k}" title="${esc(p.q)} — от этого зависит: ${esc(DECIDES[p.k])}. Нажмите, чтобы уточнить">`
+        + `<span class="pchip-t">${none ? '…' : esc(sayOf(p.k))}</span>${compact ? '' : `<small>влияет: ${esc(DECIDES[p.k])}</small>`}${none ? '' : `<i>${you ? 'вы' : g.src[p.k] === 'ИИ' ? 'ИИ' : 'демо'}</i>`}</button>`;
     }).join('');
     box.querySelectorAll('.pchip').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openPmenu(b); }));
   }
   function syncProps() {
     propChips($('pchips1'), false);
     if ($('pchips2')) propChips($('pchips2'), false);
-    const g = GP(), ev = [...new Set(PROP.flatMap(p => g.src[p.k] === 'модель' ? g.nb[p.k].by : []))].slice(0, 4), byAi = PROP.some(p => g.src[p.k] === 'ИИ');
-    $('pchipsW').textContent = byAi ? `ИИ понял по смыслу${AI.model ? ' · ' + AI.model : ''}` : AI.state === 'wait' ? 'ИИ читает цель… пока — модель по словам' : ev.length ? `модель по словам ${ev.map(w => '«' + w + '»').join(', ')}` : 'по типу цели — уточните «Что именно»';
+    const g = GP(), ai = g.ai, w = $('pchipsW');
+    w.classList.toggle('warn', g.invalid);
+    w.innerHTML = g.invalid ? `ИИ не понял цель: ${esc(ai.clarify || 'напишите, что покупаете и для чего')}`
+      : g.pending ? (['wait', 'ok', 'loading'].includes(AI.state) ? 'ИИ читает цель…' : esc(AI_SAY[AI.state] || 'цель своими словами читает языковая модель на стенде'))
+      : ai ? `ИИ: ${esc(ai.category || 'цель понята')}${AI.model ? ' · ' + esc(AI.model) : ''}${ai.fits === false && ai.type_hint && ai.type_hint !== G.type && CLASS[ai.type_hint] ? ` · похоже на «${esc(CLASS[ai.type_hint].label)}» — <button type="button" class="lnk" id="pSwitch">переключить</button>` : ''}`
+      : g.demo ? 'демо-цель · на стенде её читает ИИ' : '';
+    if ($('pSwitch')) $('pSwitch').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); switchType(ai.type_hint); });
+    if (typeof syncCat === 'function') syncCat();
+  }
+  function syncCat() {   // the category the client sees next to the goal: the tile, and what the model understood it to be
+    const e = $('sCat'); if (!e) return; const g = GP(), ai = g.ai;
+    e.innerHTML = `${esc(CLASS[G.type].label)}${ai && ai.category && !g.invalid ? ` · <b>ИИ: ${esc(ai.category)}</b>` : g.demo && !ai ? ' · демо-цель' : g.pending ? ' · ИИ читает…' : ''}`;
+  }
+  function switchType(t) {   // the model says the goal belongs to another tile: one click, the words stay
+    const what = G.what; G.type = t; G.why = null; G.over = {}; G.touched = { ...G.touched, type: true };
+    syncGoalForm(); G.what = what; if ($('gWhat')) $('gWhat').value = what;
+    if (ST.page === 2) renderRoute(true); else syncProps();
+    toast(`Категория: «${CLASS[t].label}»`);
   }
   const pmenu = document.createElement('div'); pmenu.id = 'pmenu'; pmenu.setAttribute('role', 'menu'); document.body.appendChild(pmenu);
   pmenu.addEventListener('click', e => e.stopPropagation());
   function closePmenu() { pmenu.classList.remove('on'); }
   function openPmenu(btn) {
-    const k = btn.dataset.k, p = PROP.find(x => x.k === k), g = GP(), nb = g.nb[k], aiV = g.ai && g.ai.props ? g.ai.props[k] : null, base = aiV || nb.v;
-    pmenu.innerHTML = `<div class="q">${esc(p.q)}</div>` + p.v.map(([v, w]) => `<button type="button" data-v="${v}" aria-pressed="${g[k] === v}">${esc(w)}<span>${aiV === v ? 'ИИ' : 'модель ' + pct(nb.pr[v])}</span></button>`).join('')
-      + (G.over[k] ? `<button type="button" class="reset" data-v="">Вернуть, как ${aiV ? 'понял ИИ' : 'поняла модель'} · ${esc(pv(k, base))}</button>` : '');
+    const k = btn.dataset.k, p = PROP.find(x => x.k === k), g = GP(), aiV = g.ai && g.ai.props ? g.ai.props[k] : null, lab = DEMO_LABEL[G.type + '|' + normW(G.what)], base = aiV || (lab ? lab[PROP.indexOf(p)] : null);
+    pmenu.innerHTML = `<div class="q">${esc(p.q)}<small>от этого зависит: ${esc(DECIDES[k])}</small></div>` + p.v.map(([v]) => `<button type="button" data-v="${v}" aria-pressed="${g[k] === v}">${esc(sayOf(k, v))}<span>${v === base ? (aiV ? 'так понял ИИ' : 'демо') : ''}</span></button>`).join('')
+      + (G.over[k] && base ? `<button type="button" class="reset" data-v="">Вернуть, как ${aiV ? 'понял ИИ' : 'в демо'} · ${esc(sayOf(k, base))}</button>` : '');
     const r = btn.getBoundingClientRect();
     pmenu.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - 268)) + 'px';
     pmenu.style.top = (window.scrollY + r.bottom + 6) + 'px';
@@ -2492,7 +2528,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     pmenu.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
       if (b.dataset.v && b.dataset.v !== base) G.over[k] = b.dataset.v; else delete G.over[k];
       closePmenu(); syncProps();
-      if (ST.page === 2) { ST.pin = null; ST.xi = 0; ST.op = null; engSel = null; renderRoute(true); toast(`${p.n}: «${pv(k)}» — RedEngine пересчитал маршрут`); }
+      if (ST.page === 2) { ST.pin = null; ST.xi = 0; ST.op = null; engSel = null; renderRoute(true); toast(`«${sayOf(k)}» — RedEngine пересчитал маршрут`); }
     }));
   }
   document.addEventListener('click', closePmenu);
@@ -2516,7 +2552,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     // every station says its own verdict: why the route went on from it, passed it by, or stayed on it
     const STV = { pick: 'красный · ведём', ppick: 'красный · этап 1', alt: 'тоже ведёт · можно', part: 'этап 1 · можно', skip: 'не понадобилось', on: 'ведёт весь путь', fail: 'посчитано → дальше', na: 'не про эту цель → мимо' };
     const HOW = { direct: 'одной суммой', compose: 'сборкой', cycle: 'линией', stage: 'очередями', xfer: 'с пересадкой' };
-    const sttOf = r => pl.forced && r.op === pl.own ? 'путь RedPriority' : pl.forced && r.op === pl.op ? 'ваш выбор' : (r.st === 'fail' || r.st === 'na') && r.vd ? 'не подходит · ' + r.vd.replace(/ → (дальше|мимо)$/, '') : r.op === 'watch' && r.vd ? r.vd : r.st === 'alt' ? 'тоже ведёт · ' + HOW[r.op] : r.st === 'part' ? 'этап 1 · ' + HOW[r.op] : STV[r.st];
+    const sttOf = r => pl.forced && r.op === pl.own ? 'путь RedPriority' : pl.forced && r.op === pl.op ? 'ваш выбор' : (r.st === 'fail' || r.st === 'na') && r.vd ? (r.st === 'na' ? 'не про эту цель · ' : 'посчитано · ') + r.vd.replace(/ → (дальше|мимо)$/, '') : r.op === 'watch' && r.vd ? r.vd : r.st === 'alt' ? 'тоже ведёт · ' + HOW[r.op] : r.st === 'part' ? 'этап 1 · ' + HOW[r.op] : STV[r.st];
     const rpKey = [pl.op, MODE, G.type, G.amount, full].join('|'), still = rpKey === lastRpKey; lastRpKey = rpKey;
     const RP = `<span class="rp"${still ? ' style="animation:none"' : ''}><i></i><span>Red<em>Priority</em></span></span>`;   // the brand stands only on the chosen path's result
     const iOwn = Math.max(0, TRACE.findIndex(r => r.op === (pl.own || pl.op))), ownFull = pl.forced ? !!(pl.cands[pl.own] && pl.cands[pl.own].full) : full;
@@ -2532,7 +2568,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       : (sel.st === 'fail' || sel.st === 'na' || sel.op === 'watch') && sel.why ? sel.why
       : { pick: `Красный: этим путём RedEngine ведёт до цели — ${when}.`, ppick: `Красный: за полгода — этап 1, ${pl.s1}. Дальше RedEngine ведёт к этапу 2.`, alt: 'Тоже доводит до цели — можно ехать этим путём.', part: `Даёт этап 1 за полгода: ${c ? c.s1 : ''}. Можно ехать этим путём.`, alt0: '', skip: 'Путь уже найден раньше.' }[sel.st] || sel.why || '';
     const GATES = { compose: ['effect', 'lag'], cycle: ['repeat', 'split'], stage: ['split'], xfer: ['effect'] }, gp = GP();
-    const chips = (GATES[sel.op] || []).map(k => { const p = PROP.find(x => x.k === k), you = gp.src[k] === 'вы'; return `<button type="button" class="pchip${you ? ' you' : ''}" data-k="${k}" title="${esc(p.q)} · нажмите, чтобы поправить"><small>${esc(p.n)}</small>${esc(pv(k))}<i>${you ? 'вы' : pct(gp.nb[k].p)}</i></button>`; }).join('');
+    const chips = (GATES[sel.op] || []).map(k => { const p = PROP.find(x => x.k === k), you = gp.src[k] === 'вы'; return `<button type="button" class="pchip${you ? ' you' : ''}" data-k="${k}" title="${esc(p.q)} · нажмите, чтобы поправить"><span class="pchip-t">${esc(sayOf(k))}</span><i>${you ? 'вы' : gp.src[k] === 'ИИ' ? 'ИИ' : 'демо'}</i></button>`; }).join('');
     let act = '';
     if (pl.forced && sel.op === pl.own) act = '<button type="button" class="lnk" data-eop="">Вернуть путь RedPriority →</button>';
     else if (c && sel.op !== pl.op) act = `<button type="button" class="lnk" data-eop="${sel.op}">Повести этим путём${c.full ? '' : ' · этап 1'} →</button>`;
@@ -2567,8 +2603,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   // the same trace in the bank's view: the manager sees why the client got this route and not a «no»
   function engBank() {
     const g = GP();
-    return `<div class="btrace"><span class="label">Как искал RedEngine</span>
-      <div class="bprops">${PROP.map(p => `<span><small>${esc(p.n)}</small>${esc(pv(p.k))}${g.src[p.k] === 'вы' ? ' · клиент' : ` · ИИ ${pct(g.nb[p.k].p)}`}</span>`).join('')}</div>
+    return `<div class="btrace"><span class="label">Как искал <span class="ren">RedEngine</span></span>
+      <div class="bprops">${PROP.map(p => `<span><small>${esc(p.n)}</small>${esc(sayOf(p.k))}${g.src[p.k] === 'вы' ? ' · клиент' : g.src[p.k] === 'ИИ' ? ' · ИИ' : ' · демо'}</span>`).join('')}</div>
       <ol>${TRACE.map(r => `<li class="${r.st}"><b>${esc(r.name)}</b><span class="stt">${ST_W[r.st]}</span><span>${esc(r.short)}</span></li>`).join('')}</ol></div>`;
   }
   // the bank's confidence in the WHOLE goal: today, every step of the red route, the operator's own move — up to 100%
@@ -2590,7 +2626,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     steps.forEach((st, i) => { acc += ws[i]; rows.push({ k: '+ ' + (xf && st.id === 'c1' ? '⇄ ' : '') + (xf || st.id === 'cr' ? nodeLabel(st.id).replace(' ₽', '') : stepName(st.id)), d: chipW(st.t1), v: dp + (1 - dp) * own * acc / sum }); });
     if (!xf && SPLIT.covered > SPLIT.now) {
       const K = SPLIT.kind;
-      rows.push({ k: K === 'cycle' ? `+ Обороты 2–${SPLIT.n}` : K === 'stage' ? '+ Очередь 2' : '+ Без новой заявки', d: full ? chipW(K === 'stage' ? SPLIT.d2 : SPLIT.done) : 'за полгода', v: 1 });
+      rows.push({ k: K === 'cycle' ? `+ Обороты 2–${SPLIT.n}` : K === 'stage' ? (SPLIT.fallback ? '+ Лимит дорастает' : '+ Очередь 2') : '+ Без новой заявки', d: full ? chipW(K === 'stage' ? SPLIT.d2 : SPLIT.done) : 'за полгода', v: 1 });
     }
     Object.assign(rows[rows.length - 1], { v: 1, fin: true });
     if (!full) rows.push({ k: 'Этап 2', d: 'пересчёт ' + fmtS(REVIEW), v: null });
@@ -2605,7 +2641,16 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   let lastPl = null;
   function renderRoute(animate = true) {
     const pl = plan(); lastPl = pl;
-    if (builtMode !== graphMode()) { clearRed(); build(); redKey = null; animate = true; }
+    if (pl.pending) {   // the language model reads the goal: the page says so and waits — no route from a guess
+      const g = GP();
+      $('p2Eye').textContent = g.invalid ? 'Нужно уточнить цель' : 'ИИ читает цель';
+      $('p2Title').innerHTML = g.invalid ? `«${esc(G.what)}» — <em>уточните цель</em>` : `${esc(G.what)} — <em>ИИ читает цель…</em>`;
+      $('p2Sub').textContent = g.invalid ? (g.ai.clarify || 'ИИ не понял, что нужно бизнесу. Напишите иначе — что покупаете и для чего.') : AI_SAY[AI.state] || 'Как только языковая модель прочитает цель, RedEngine проложит путь — обычно это несколько секунд.';
+      ['cmp', 'xfer', 'engp', 'lgGhost', 'why3'].forEach(id => { if ($(id)) $(id).hidden = true; });
+      $('routes').innerHTML = ''; syncProps(); renderCta(); return;
+    }
+    setGraph();
+    if (builtMode !== graphMode() || builtSig !== EDGES.map(e => e.id).join(' ')) { clearRed(); build(); redKey = null; animate = true; }
     labelNodes(); applyStatus(pl); renderEng(pl); syncGhost(pl);
     const m = pl.red;
     $('statusTxt').textContent = `${pl.all.length} ${plural(pl.all.length, 'путь', 'пути', 'путей')} к цели · успевают к сроку: ${pl.ok.length}`;
@@ -2613,11 +2658,17 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     if (m) { if (m.key !== redKey || animate) setRed(m, animate); }
     else { clearRed(); redKey = null; }
     // sentence
-    $('sWhat').textContent = G.what; $('sAmt').textContent = mln(G.amount); $('sDead').textContent = 'к ' + fmtL(G.deadline); $('sLim').textContent = limWords();
+    syncCat(); $('sWhat').textContent = G.what; $('sAmt').textContent = mln(G.amount); $('sDead').textContent = 'к ' + fmtL(G.deadline); $('sLim').textContent = limWords();
     // headline + KPIs
     $('lateNote').hidden = !late;
     document.querySelector('[data-pop="deadline"]').classList.toggle('alert', late);
-    if (xf || sp) renderXfer(pl);
+    if (xf || sp) {
+      renderXfer(pl);
+      if (m && !pl.partial) {   // the whole goal later than the client's date: said in the headline, not left to the dates below
+        const gd = xf ? XFER.totalDays : SPLIT.kind === 'stage' ? SPLIT.d2 : SPLIT.done;
+        if (gd > G.deadline) $('p2Sub').insertAdjacentHTML('beforeend', ` <span class="lateline">Ваша дата — ${fmtL(G.deadline)}: целиком к ней не успевает ни один ход, поэтому цель — ${whenW(gd)}.</span>`);
+      }
+    }
     else if (m) {
       $('p2Eye').textContent = late ? 'Все пути ведут к цели · самый быстрый горит красным' : self ? `Все пути ведут к цели · ${paysSelf()}` : 'Все пути ведут к цели · лучший горит красным';
       $('p2Title').innerHTML = `${esc(G.what)} — к <em>${fmtL(m.days)}</em>`;
@@ -2684,7 +2735,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       $('statusTxt').textContent = `напрямую — лимит ${mln(CAP())} · красный — маршрут с пересадкой · серые платформы — другие пересадки`;
     } else if (sp) {
       if (m) { paintLadder(unrealRows(m), animate); $('mFoot').innerHTML = unrealFoot(pl); }
-      $('statusTxt').textContent = `красный — ${{ cycle: 'линия на партию 1', stage: 'очередь 1', liq: 'часть банка' }[SPLIT.kind]}, ${mln(SPLIT.now)} · остальное ${{ cycle: 'той же линией, оборот за оборотом', stage: 'очередью 2, когда дорастёт лимит', liq: 'по частям' }[SPLIT.kind]}`;
+      $('statusTxt').textContent = `красный — ${{ cycle: 'линия на партию 1', stage: SPLIT.fallback ? 'этап 1' : 'очередь 1', liq: 'часть банка' }[SPLIT.kind]}, ${mln(SPLIT.now)} · остальное ${{ cycle: 'той же линией, оборот за оборотом', stage: SPLIT.fallback ? 'этапом 2, когда дорастёт лимит' : 'очередью 2, когда дорастёт лимит', liq: 'по частям' }[SPLIT.kind]}`;
     } else {
       $('ladder').innerHTML = ''; $('mFoot').innerHTML = '&nbsp;'; $('cond').innerHTML = '&nbsp;';
       $('statusTxt').textContent = `${pl.all.length} ${plural(pl.all.length, 'путь', 'пути', 'путей')} к цели`;
@@ -2717,7 +2768,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     else if (sp) {
       const K = SPLIT.kind, rev = SPLIT.parts.filter(x => x.kind === 'rev');
       const keep = K === 'cycle' ? [rev[0], rev.length > 1 ? rev[rev.length - 1] : null, ...SPLIT.parts.filter(x => x.kind === 'next')].filter(Boolean) : SPLIT.parts;
-      const parts = [{ what: K === 'cycle' ? `Партия 1 — линия ${mln(SPLIT.now)}` : K === 'stage' ? `Очередь 1 — ${mln(SPLIT.now)}` : `${mln(SPLIT.now)} от банка`, why: K === 'cycle' ? `Линию возвращает выручка через Альфу — ${mln(CO.rev)} в месяц${SPLIT.ord ? ', и подтверждённый спрос на сезон' : ''}.` : `Столько банк даёт вашему бизнесу сейчас — по оборотам ${mln(CO.rev)} в месяц.`, when: m ? fmtL(m.firstDay) : 'завтра', tag: 'От банка', red: true }]
+      const parts = [{ what: K === 'cycle' ? `Партия 1 — линия ${mln(SPLIT.now)}` : K === 'stage' ? `${SPLIT.fallback ? 'Этап 1' : 'Очередь 1'} — ${mln(SPLIT.now)}` : `${mln(SPLIT.now)} от банка`, why: K === 'cycle' ? `Линию возвращает выручка через Альфу — ${mln(CO.rev)} в месяц${SPLIT.ord ? ', и подтверждённый спрос на сезон' : ''}.` : `Столько банк даёт вашему бизнесу сейчас — по оборотам ${mln(CO.rev)} в месяц.`, when: m ? fmtL(m.firstDay) : 'завтра', tag: 'От банка', red: true }]
         .concat(keep.map(x => ({ what: `${x.what} — ${mln(x.a)}`, why: x.why, when: x.kind === 'next' ? `пересмотр ${fmtL(REVIEW)} · по новым оборотам` : x.eff <= 60 ? 'через ' + dn(x.eff) : whenW(x.eff), tag: x.kind === 'free' ? 'Без кредита' : x.kind === 'next' ? 'Пересмотр' : K === 'stage' ? 'Тот же банк' : 'Та же линия' })));
       parts.forEach((x, i) => {
         const card = document.createElement('div');
@@ -2834,7 +2885,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   let runId = 0;
   async function intro() {
     const my = ++runId; ST.intro = true;
-    clearRed(); const pl = plan(); lastPl = pl; build(); redKey = null; applyStatus(pl);
+    clearRed(); const pl = plan(); lastPl = pl; setGraph(); build(); redKey = null; applyStatus(pl);
     $('statusTxt').textContent = 'Строю пути к цели…';
     $('p2Title').innerHTML = 'Прокладываем путь<em>…</em>'; $('p2Sub').textContent = 'Проверяем продукты банка, сроки и вероятность одобрения на каждом шаге.';
     nodeEl.start.g.classList.add('show'); nodeEl.start.g.classList.remove('fade');
@@ -2919,8 +2970,9 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       on = true;
       const m = lastPl.red;
       if (m && MODE === 'xfer') { $('ctaT').textContent = `Пересадка: ${XFER.short} → ${G.what}`; $('ctaS').textContent = `первый шаг ${XFER.express ? 'завтра' : fmtL(XFER.days1)} · из кармана ${th(XFER.pocket)}/мес · ${loanW()} ${mln(G.amount)} ${XFER.cross ? 'одобрен условно' : '— этап 2, при пороге'}`; b.disabled = false; b.innerHTML = 'Начать с пересадки <span class="arr">→</span>'; b.onclick = choosePath; }
-      else if (m && MODE === 'split') { $('ctaT').textContent = SPLIT.kind === 'cycle' ? `Линия ${mln(SPLIT.now)} · ${SPLIT.n} ${plural(SPLIT.n, 'оборот', 'оборота', 'оборотов')} за полгода` : SPLIT.kind === 'stage' ? `Очередь 1 — ${mln(SPLIT.now)}${SPLIT.full ? `, очередь 2 — ${chipW(SPLIT.d2)}` : ''}` : `${mln(SPLIT.now)} сегодня + остальное по частям`; $('ctaS').textContent = routeName(m); b.disabled = false; b.innerHTML = 'Начать <span class="arr">→</span>'; b.onclick = choosePath; }
+      else if (m && MODE === 'split') { $('ctaT').textContent = SPLIT.kind === 'cycle' ? `Линия ${mln(SPLIT.now)} · ${SPLIT.n} ${plural(SPLIT.n, 'оборот', 'оборота', 'оборотов')} за полгода` : SPLIT.kind === 'stage' ? `${SPLIT.fallback ? 'Этап 1' : 'Очередь 1'} — ${mln(SPLIT.now)}${SPLIT.full ? `, ${SPLIT.fallback ? 'этап 2' : 'очередь 2'} — ${chipW(SPLIT.d2)}` : ''}` : `${mln(SPLIT.now)} сегодня + остальное по частям`; $('ctaS').textContent = routeName(m); b.disabled = false; b.innerHTML = 'Начать <span class="arr">→</span>'; b.onclick = choosePath; }
       else if (m) { $('ctaT').textContent = routeName(m); $('ctaS').textContent = m.ids.includes('bg') && !m.loans.length ? `гарантия ${fmtL(m.days)} · комиссия ${th(m.cost)} разово · деньги из оборота не выводятся` : `цель ${fmtL(m.days)} · ${m.selfPay ? 'из кармана ' + th(m.pocket) : th(m.pay)}/мес · условное решение`; b.disabled = false; b.innerHTML = 'Выбрать этот путь <span class="arr">→</span>'; b.onclick = choosePath; }
+      else if (lastPl.pending) { $('ctaT').textContent = lastPl.invalid ? 'Уточните цель' : 'ИИ читает цель…'; $('ctaS').textContent = lastPl.invalid ? 'напишите, что покупаете и для чего' : 'маршрут появится через несколько секунд'; b.disabled = !lastPl.invalid; b.textContent = 'Изменить цель'; b.onclick = () => go(1); }
       else { $('ctaT').textContent = 'Измените сумму или срок'; $('ctaS').textContent = 'и маршрут загорится'; b.disabled = false; b.textContent = 'Изменить цель'; b.onclick = () => go(1); }
     } else if (ST.page === 3 && chosen()) {
       on = true; const m = chosen(), left = m.all.filter(id => !ST.done.has(id)).length;
@@ -2972,7 +3024,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     const cur = m.all.find(id => !ST.done.has(id));
     const leftP = readyAt(m, ST.done);
     $('p3Title').innerHTML = done === n ? `Все шаги пройдены. <em>${esc(G.what)} — ваш.</em>` : `${n - done} ${plural(n - done, 'шаг', 'шага', 'шагов')} до цели «${esc(G.what)}»`;
-    $('p3Lead').textContent = done === n ? 'Банк подтвердил решение. Осталось подписать документы.' : MODE === 'xfer' ? `Маршрут с пересадкой: сначала «${XFER.short.toLowerCase()}», выручка растёт, лимит дорастает до порога — и банк выдаёт ${mln(G.amount)} без новой заявки. Цель сохранена: следим за ней каждый месяц.` : MODE === 'split' ? (SPLIT.kind === 'cycle' ? `Линия ${mln(SPLIT.now)} на партию 1. Продали — выручка вернула линию, оплачиваем партию 2: ${SPLIT.n} ${plural(SPLIT.n, 'оборот', 'оборота', 'оборотов')} без новых заявок.` : SPLIT.kind === 'stage' ? `Очередь 1 — ${mln(SPLIT.now)} от банка. Очередь 2 — ${mln(SPLIT.S2)}, когда лимит дорастёт: банк пересчитывает его каждый месяц сам.` : `Сегодня — ${mln(SPLIT.now)} от банка. Остальное закрываем поступлениями и возобновляемым овердрафтом.`) : `Делайте по одному шагу — мы напомним, проверим документы и подстрахуем запасным путём. Цель — ${fmtL(m.days)}.`;
+    $('p3Lead').textContent = done === n ? 'Банк подтвердил решение. Осталось подписать документы.' : MODE === 'xfer' ? `Маршрут с пересадкой: сначала «${XFER.short.toLowerCase()}», выручка растёт, лимит дорастает до порога — и банк выдаёт ${mln(G.amount)} без новой заявки. Цель сохранена: следим за ней каждый месяц.` : MODE === 'split' ? (SPLIT.kind === 'cycle' ? `Линия ${mln(SPLIT.now)} на партию 1. Продали — выручка вернула линию, оплачиваем партию 2: ${SPLIT.n} ${plural(SPLIT.n, 'оборот', 'оборота', 'оборотов')} без новых заявок.` : SPLIT.kind === 'stage' ? `${SPLIT.fallback ? 'Этап 1' : 'Очередь 1'} — ${mln(SPLIT.now)} от банка. ${SPLIT.fallback ? 'Этап 2' : 'Очередь 2'} — ${mln(SPLIT.S2)}, когда лимит дорастёт: банк пересчитывает его каждый месяц сам.` : `Сегодня — ${mln(SPLIT.now)} от банка. Остальное закрываем поступлениями и возобновляемым овердрафтом.`) : `Делайте по одному шагу — мы напомним, проверим документы и подстрахуем запасным путём. Цель — ${fmtL(m.days)}.`;
     const C = 238.8; $('ring').style.strokeDashoffset = C * (1 - done / n); $('ringT').textContent = `${done}/${n}`;
     $('progP').textContent = pct(leftP); $('progS').textContent = done === n ? 'уверенность банка — решение готово' : `уверенность банка в ${mln(amt())}`;
     drawMini(m, cur);
@@ -3158,7 +3210,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
         <li>${ICON.shield}<span><b>Запасной путь уже посчитан.</b> Если шаг сорвётся, переключим за секунду.</span></li>
         <li>${ICON.clock}<span><b>Дата под контролем.</b> Если поставщик задержит поставку — предупредим и сдвинем график.</span></li>
         ${m.selfPay ? `<li>${ICON.up}<span><b>Из кармана — ${th(m.pocket)} в месяц.</b> Остальное ${paysRest()}: банк считает половину вашей оценки выручки.</span></li>` : ''}
-        ${MODE === 'split' ? `<li>${ICON.up}<span><b>Сегодня — ${mln(SPLIT.now)} из ${mln(G.amount)}.</b> ${SPLIT.kind === 'cycle' ? 'Следующие партии — той же линией, когда выручка вернула предыдущую. Платите только проценты.' : SPLIT.kind === 'stage' ? 'Очередь 2 — когда лимит дорастёт, на тех же условиях.' : 'Остальное — поступлениями и возобновляемым овердрафтом.'}</span></li>` : ''}
+        ${MODE === 'split' ? `<li>${ICON.up}<span><b>Сегодня — ${mln(SPLIT.now)} из ${mln(G.amount)}.</b> ${SPLIT.kind === 'cycle' ? 'Следующие партии — той же линией, когда выручка вернула предыдущую. Платите только проценты.' : SPLIT.kind === 'stage' ? `${SPLIT.fallback ? 'Этап 2' : 'Очередь 2'} — когда лимит дорастёт, на тех же условиях.` : 'Остальное — поступлениями и возобновляемым овердрафтом.'}</span></li>` : ''}
         ${MODE === 'xfer' ? `<li>${ICON.up}<span><b>Сейчас платите только за пересадку</b> — ${th(XFER.pocket)} из кармана. Платёж по ${mln(G.amount)} начнётся, когда вырастет выручка, и его покроет сама цель.</span></li>` : ''}
         <li>${ICON.up}<span><b>Каждый платёж в срок</b> открывает следующую цель на лучших условиях.</span></li>
       </ul>`;
@@ -3181,8 +3233,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       <div>
         <span class="label">Первые полгода работы цели</span>
         <div class="pbig">+${th(gain).replace(' ₽', '')} <em>₽/мес</em></div>
-        <p>${lag ? `С ${lag + 1}-го месяца работы` : 'С первого месяца'} «${esc(G.what)}» приносит ${th(gain)} в месяц, платёж — ${th(m.pay)}. За полгода: прибыль ${mln(cumG(N))}, платежи банку ${mln(cumP(N))}${lag ? `; первые ${lag} мес. — запуск${lagPay < m.pay ? `, на это время банк откладывает часть платежа, которую платит сама цель: ${th(lagPay)} вместо ${th(m.pay)}` : ''}` : ''}. Дальше полугода не считаем — RedEngine пересчитает по факту.</p>
-        <div class="vs"><div class="g"><span>Прибыль от цели / мес</span><b>+${th(gain)}</b></div><div><span>Платёж / мес</span><b>${th(m.pay)}</b></div></div>
+        <p>${lag ? `С ${lag + 1}-го месяца работы` : 'С первого месяца'} «${esc(G.what)}» приносит ${th(gain)} в месяц, ${m.pay >= 1 ? `платёж — ${th(m.pay)}` : `ежемесячного платежа нет — банку разовая комиссия ${th(m.cost)}`}. За полгода: прибыль ${mln(cumG(N))}${m.pay >= 1 ? `, платежи банку ${mln(cumP(N))}` : ''}${lag ? `; первые ${lag} мес. — запуск${lagPay < m.pay ? `, на это время банк откладывает часть платежа, которую платит сама цель: ${th(lagPay)} вместо ${th(m.pay)}` : ''}` : ''}. Дальше полугода не считаем — RedEngine пересчитает по факту.</p>
+        <div class="vs"><div class="g"><span>Прибыль от цели / мес</span><b>+${th(gain)}</b></div><div><span>${m.pay >= 1 ? 'Платёж / мес' : 'Комиссия, разово'}</span><b>${th(m.pay >= 1 ? m.pay : m.cost)}</b></div></div>
         <div class="netline ${net < 0 ? 'bad' : ''}">${net >= 0 ? `С ${lag ? (lag + 1) + '-го месяца' : 'первого месяца'} цель платит за себя сама: <b>+${th(net)}</b> свободных денег ежемесячно.` : `Платёж выше прибыли на ${th(-net)} — RedEngine растянет срок или засчитает выручку цели: оператор «Собрать» на маршруте.`}</div>
         <label class="gainin">Прибыль в месяц от цели <input class="inp" id="gainIn" inputmode="numeric" value="${Math.round(gain).toLocaleString('ru-RU')}"> ₽ <span class="fine">${ST.gain != null ? 'ваша оценка — RedEngine считает от неё' : `оценка RedEngine: ${(gainRate() * 100).toLocaleString('ru-RU')}% суммы цели в месяц для такой цели — поправьте под себя`}</span></label>
       </div>
@@ -3334,7 +3386,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     drawKpi(); drawPipe(m); drawFunnel(); drawStuck(); drawTable(m);
   }
   // the bank's page is computed: RedEngine and the models on a synthetic portfolio (tools/bank_portfolio.py, baked with the models)
-  const BANK = /*bank-baked*/{"n":240,"at":"2026-10-25","model":"rp-20261025-1220","kpi":{"carried":0.557,"carried_part":0.443,"fail":79,"products":1.9,"products_direct":1.7,"money":78.2,"money_n":44,"conf":3.1,"pd":0.0549},"funnel":[["Не дали бы «напрямую»",79],["Получили маршрут к цели",79],["Пройдут шаги · ожидание моделей",29.1],["Получат деньги за месяц · ожидание",20.1]],"stuck":[["Оформить залог помещения",26],["Получить кредит",21],["Подключить овердрафт",17],["Докредитование",14],["Экспресс-кредит",13]],"pipe":[66.2,125.1,46.2,100.8,0.4,0.0,0.0,0.0],"table":[["ИП Ахмедова Л. Р.","Ремонт торгового зала",6700000.0,"Экспресс-кредит → Два платежа в срок → Докредитование","Экспресс-кредит",173,0.784],["ИП Ковалёв Д. С.","Кромкооблицовочный станок",10700000.0,"Экспресс-кредит → Два платежа в срок → Докредитование","Экспресс-кредит",161,0.703],["ИП Соколова А. В.","Сиропы и десерты",5100000.0,"Открыть счёт в Альфе → Оформить залог помещения → Получить кредит","Открыть счёт в Альфе",25,0.695],["ИП Гусейнов Т. А.","Перфораторы и инструмент бригады",5600000.0,"Открыть счёт в Альфе → Подключить овердрафт → Оформить лизинг","Открыть счёт в Альфе",11,0.673],["ООО «Сервис-Плюс»","Аппарат лазерной эпиляции",17100000.0,"Открыть счёт в Альфе → Подключить овердрафт → Оформить лизинг","Открыть счёт в Альфе",11,0.651]]}/*/bank-baked*/;
+  const BANK = /*bank-baked*/{"n":240,"at":"2026-10-25","model":"rp-20261025-1220","kpi":{"carried":0.583,"carried_part":0.417,"fail":84,"products":1.6,"products_direct":1.3,"money":116.1,"money_n":49,"conf":3.8,"pd":0.0549},"funnel":[["Не дали бы «напрямую»",84],["Получили маршрут к цели",84],["Пройдут шаги · ожидание моделей",39.8],["Получат деньги за месяц · ожидание",30.9]],"stuck":[["Получить кредит",61],["Докредитование",15],["Экспресс-кредит",15],["Открыть счёт в Альфе",4],["Два платежа в срок",3]],"pipe":[183.8,0.0,0.0,4.0,5.9,37.4],"table":[["ИП Ахмедова Л. Р.","Летняя обувь",9000000.0,"Получить кредит","Получить кредит",5,0.866],["ИП Соколова А. В.","Сиропы и десерты",5100000.0,"Открыть счёт в Альфе → Получить кредит","Открыть счёт в Альфе",7,0.814],["ИП Зайцев К. М.","Игрушки к праздникам",7200000.0,"Получить кредит","Получить кредит",5,0.798],["ИП Ахмедова Л. Р.","Ремонт торгового зала",6700000.0,"Экспресс-кредит → Два платежа в срок → Докредитование","Экспресс-кредит",173,0.784],["ИП Орлова М. В.","Мячи и клюшки в прокат",2700000.0,"Получить кредит","Получить кредит",5,0.776]]}/*/bank-baked*/;
   function pdAt(type, A) {   // M0 for this company: the PD of a request of this sum, read from its grid
     const g = mlOf().pd || (ML_BAKED[CO.id] || ML_BAKED._default).pd, r = g.ratios, v = g.by_type[type] || g.by_type.equipment, x = Math.log(Math.max(r[0], Math.min(r[r.length - 1], A / (12 * CO.rev))));
     let i = 0; while (i < r.length - 2 && Math.log(r[i + 1]) < x) i++;
@@ -3350,22 +3402,23 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       <div class="kpi"><span class="label">Риск на маршруте</span><span class="v">PD ${(k.pd * 100).toLocaleString('ru-RU', { maximumFractionDigits: 1 })}%</span><span class="s">в среднем по модели M0 · лимит банка 12%</span></div>`;
     $('bkSrc').textContent = `Посчитано RedEngine и моделями ${BANK.model} на ${BANK.n} синтетических компаниях малого бизнеса · виды шагов пересадки — из сохранённых ответов ИИ для отрасли (производство, общепит, розница), остальные отрасли — без пересадок.`;
   }
+  const MONTHS_S = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
   function drawPipe(m) {
     const svg = $('pipe'); svg.innerHTML = '';
     const base = BANK.pipe;
-    const wk = m ? Math.min(7, Math.floor(m.days / 7)) : -1;
+    const wk = m ? Math.min(5, Math.floor(m.days / 30)) : -1;   // months of the half-year horizon
     const vals = base.map((v, i) => i === wk ? v + G.amount / 1e6 : v);
     const top = Math.max(...vals, 1), step = top > 60 ? 50 : top > 30 ? 20 : 10, max = Math.ceil(top * 1.12 / step) * step;
-    const W = 640, H = 250, L = 34, B = 34, bw = 48, gap = (W - L - 8 * bw) / 8;
+    const W = 640, H = 250, L = 34, B = 34, n = vals.length, bw = 64, gap = (W - L - n * bw) / n;
     Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step).forEach(g => { const y = H - B - (H - B - 20) * g / max; el('line', { x1: L, x2: W, y1: y, y2: y, stroke: 'rgba(255,255,255,.06)' }, svg); const t = el('text', { x: L - 8, y: y + 4, 'text-anchor': 'end', fill: '#5f6270', style: 'font:500 10.5px JetBrains Mono,monospace' }, svg); t.textContent = g; });
     vals.forEach((v, i) => {
       const x = L + gap / 2 + i * (bw + gap), h = (H - B - 20) * v / max, y = H - B - h;
-      el('rect', { x, y, width: bw, height: h, rx: 6, fill: 'rgba(255,255,255,.14)' }, svg);
+      el('rect', { x, y, width: bw, height: h, rx: 6, fill: `rgba(239,49,36,${0.28 + 0.07 * i})` }, svg);   // the portfolio's routes: red — they are RedPriority's
       if (i === wk) { const hh = (H - B - 20) * (G.amount / 1e6) / max; el('rect', { x, y, width: bw, height: hh, rx: 6, fill: '#ef3124', style: 'filter:drop-shadow(0 0 8px rgba(239,49,36,.6))' }, svg); }
       const t = el('text', { x: x + bw / 2, y: y - 8, 'text-anchor': 'middle', fill: i === wk ? '#ef3124' : '#9a9dab', style: 'font:500 11px JetBrains Mono,monospace' }, svg); t.textContent = v.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
-      const d = el('text', { x: x + bw / 2, y: H - 12, 'text-anchor': 'middle', fill: '#9a9dab', style: 'font:500 11px Manrope,sans-serif' }, svg); d.textContent = fmtS(i * 7 + 3);
+      const d = el('text', { x: x + bw / 2, y: H - 12, 'text-anchor': 'middle', fill: '#9a9dab', style: 'font:500 11px Manrope,sans-serif' }, svg); d.textContent = MONTHS_S[(new Date().getMonth() + i) % 12];
     });
-    const u = el('text', { x: W, y: 12, 'text-anchor': 'end', fill: '#5f6270', style: 'font:500 11px Manrope,sans-serif' }, svg); u.textContent = 'млн ₽ к выдаче';
+    const u = el('text', { x: W, y: 12, 'text-anchor': 'end', fill: '#5f6270', style: 'font:500 11px Manrope,sans-serif' }, svg); u.textContent = 'млн ₽ к выдаче · сумма × шанс маршрута';
   }
   function drawFunnel() {
     const svg = $('funnel'); svg.innerHTML = '';
@@ -3402,6 +3455,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     G, ST, S, COMPANIES, OPS, STATION_TXT, GOAL_AI, NEXT_AI, AI, ML_BAKED, customWhat: () => customWhat(),
     goalKey: () => goalKey(), mlOf: () => mlOf(), applyML: () => applyML(), stationWords: () => stationWords(), nextSlots: () => nextSlots(),
     payFloor: () => payFloor(), syncProps: () => syncProps(), renderNext: () => renderNext(), appr: (...a) => appr(...a), st0: () => st0(),
+    GP: () => GP(), get TRACE() { return TRACE; }, directP: () => directP(), CAP: () => CAP(), limitOf: () => limitOf(), PROP,
     get CO() { return CO; }, set CO(v) { CO = v; },
     get MODE() { return MODE; }, get XFER() { return XFER; }, get SPLIT() { return SPLIT; }, get lastPl() { return lastPl; },
     plan: (...a) => plan(...a), go: (...a) => go(...a), renderRoute: (...a) => renderRoute(...a), renderPlan: () => renderPlan(),

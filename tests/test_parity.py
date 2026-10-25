@@ -38,7 +38,7 @@ def test_same_decision(i):
 
 
 def test_absurd_sum_still_a_complete_stage():
-    """500 млн ₽ typed by hand: nothing carries even a part, the fallback is stage 1 within today's limit — a whole stage, not a crash."""
+    """500 млн ₽ for a demo goal: nothing carries even a part, the fallback is stage 1 within today's limit — a whole stage, not a crash."""
     from app.conveyor import service as svc
-    d = svc.plan("7700000007", {"type": "equipment", "what": "Печки", "amount": 5e8, "deadline": 45})
+    d = svc.plan("7700000007", {"type": "equipment", "what": "Станок ЧПУ", "amount": 5e8, "deadline": 45})
     assert d["op"] == "stage" and d["mode"] == "split" and d["red"] and d["split"]["small"] and d["split"]["left"] > 0 and d["split"]["done"] == 180

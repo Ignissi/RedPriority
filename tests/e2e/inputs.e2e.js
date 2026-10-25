@@ -2,7 +2,7 @@
 // and what the screen says in return: nonsense tokens, forbidden words, dates past the horizon, layout overflow, console errors.
 const { chromium } = require('playwright');
 const BASE = process.argv[2];
-const BAD = /NaN|undefined|null\b|Infinity|\[object|(?<![−+]) -\d+ ₽|отказ|% цели|процент.*цели/i;
+const BAD = /NaN|undefined|null\b|Infinity|\[object|(?<![−+]) -\d+ ₽|отказ|не подходит|% цели|процент[а-я]* цели/i;
 const WHATS = ['Печки', 'Фура', 'Экскаватор', 'Пицца-печь для кафе', 'Витрина', 'Зерно и молоко', 'Аренда зала', 'Налоги за квартал', 'Гарантия на поставку', 'Станок б/у', 'Склад на окраине', 'Вторая точка в ТЦ', 'Ремонт крыши', 'CNC machine', '🙂', '', 'Очень длинное название цели на сорок', '12345', 'плита', 'Плита и фурнитура на сезон'];
 const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 
@@ -34,6 +34,12 @@ const checkText = (txt) => {
       Object.assign(R.G, { type: 'equipment', what: 'x', amount: 3e6, deadline: 45, maxPay: null, noCol: false, noLease: false, why: null, client: true, stmt: false, over: {}, termM: null }, g);
       Object.assign(R.ST, { prio: 'balance', pin: null, gain: null, refused: false, xi: 0, op: null, chosen: null, done: new Set(), signed: false, intro: true, unlocked: 4 }, st);
       R.syncGoalForm();
+      if (R.customWhat() && !R.GOAL_AI[R.goalKey()]) {   // own words: the screen waits for the language model — the test asks it the same way
+        const ask = t => fetch('/api/ai/' + t, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ inn: { ceh: '7700000007', zerno: '772900000014', polka: '7703000011' }[co], type: R.G.type, what: R.G.what }) }).then(r => r.json());
+        const [g, s] = await Promise.all([ask('goal'), ask('steps')]);
+        if (g.state === 'ok') R.GOAL_AI[R.goalKey()] = { props: g.props, model: g.model, valid: g.valid !== false, fits: g.fits !== false, category: g.category || '', clarify: g.clarify || '' };
+        if (s.state === 'ok') R.STATION_TXT[R.goalKey()] = { rows: s.rows, model: s.model };
+      }
       const p1 = document.getElementById('p1').innerText;
       R.go(2); await new Promise(r => setTimeout(r, 120));
       const pl = R.lastPl;
@@ -49,7 +55,7 @@ const checkText = (txt) => {
     if (r.sw > 1440) probs.push('scrollWidth ' + r.sw);
     if (r.over.length) probs.push('overflow ' + r.over.join(','));
     if (r.red && !(r.red.P > 0 && r.red.P <= 1 && r.red.days > 0)) probs.push('engine numbers ' + JSON.stringify(r.red));
-    if (!r.red && !/Измените сумму|нет пути/i.test(r.p2)) probs.push('no red path and no honest message');
+    if (!r.red && !/Измените сумму|нет пути|уточните цель/i.test(r.p2)) probs.push('no red path and no honest message');
     if (g.what && !r.title.includes(g.what.slice(0, 15))) probs.push(`title does not carry the goal: «${r.title.slice(0, 60)}»`);
     if (probs.length) issues.push({ label, co, g, st, probs, op: r.op, mode: r.mode });
   };

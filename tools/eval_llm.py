@@ -1,8 +1,8 @@
 """make eval-llm — the real language model on 308 labelled goals of small businesses.
 
 For every goal the client types without choosing a tile (the tile stays «Оборудование», as on a fresh screen):
-  understand_goal  → which tile it really is and the six properties, against the labels — and against the word model
-                     (naive Bayes) the screen falls back to, on exactly the same input;
+  understand_goal  → which tile it really is and the six properties, against the labels — and against the majority-label
+                     baseline (the most frequent value of each property: what «no understanding» scores); is the goal valid;
   candidate_steps  → with the true tile: does the answer pass the checks, how many steps survive, do their kinds fit the goal,
                      are there three next goals.
 Then the six acceptance businesses (salon, auto service, bakery, golf, cleaning, small production) are printed in full for
@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from app import llm, settings
-from app.engine.goal_nb import PROP, classify
+from app.engine.goal_nb import PROP
 
 ROOT = Path(__file__).resolve().parents[1]
 GOALS = ROOT / "tests" / "golden" / "llm_goals.tsv"
@@ -61,8 +61,10 @@ def one(args):
     c = company(r, i)
     t0 = time.time(); g = llm.understand_goal(c, {"type": "equipment", "what": r["what"], "why": None}); tg = time.time() - t0
     t0 = time.time(); s = llm.candidate_steps(c, {"type": r["tile"], "what": r["what"], "why": None}); ts = time.time() - t0
-    nb = classify("equipment", None, r["what"])
-    return {**r, "goal": g, "steps": s, "t_goal": tg, "t_steps": ts, "nb": {k: nb[k]["v"] for k in KEYS}}
+    return {**r, "goal": g, "steps": s, "t_goal": tg, "t_steps": ts}
+
+
+NOISE = ["ыыыыы", "асдфгх", "просто так", "купить счастье", "кот"]   # not a business goal: the model must ask to clarify
 
 
 def main(argv=None):
@@ -81,6 +83,10 @@ def main(argv=None):
     with ThreadPoolExecutor(a.workers) as ex:
         res = list(ex.map(one, enumerate(rows)))
     ok_g = [r for r in res if r["goal"].get("state") == "ok"]
+    major = {k: Counter(r["lab"][k] for r in res).most_common(1)[0][0] for k in KEYS}
+    for r in res:
+        r["nb"] = major
+    noise = [llm.understand_goal(company(rows[0], 9999), {"type": "equipment", "what": w, "why": None}) for w in NOISE]
     ok_s = [r for r in res if r["steps"].get("state") == "ok"]
     acc = lambda src, k: sum((r["goal"]["props"].get(k) if src == "llm" else r["nb"][k]) == r["lab"][k] for r in ok_g) / max(1, len(ok_g))
     exact = lambda src: sum(all((r["goal"]["props"].get(k) if src == "llm" else r["nb"][k]) == r["lab"][k] for k in KEYS) for r in ok_g) / max(1, len(ok_g))
@@ -90,7 +96,9 @@ def main(argv=None):
         "model": llm.label(), "prompt_version": llm.PROMPT_VERSION, "goals": len(res), "seconds": round(time.time() - t0, 1),
         "goal": {"answered": len(ok_g) / len(res), "type_accuracy": sum(r["goal"].get("type_hint") == r["tile"] for r in ok_g) / max(1, len(ok_g)),
                  "props_accuracy": {k: round(acc("llm", k), 3) for k in KEYS}, "all_six_exact": round(exact("llm"), 3),
-                 "word_model_baseline": {"props_accuracy": {k: round(acc("nb", k), 3) for k in KEYS}, "all_six_exact": round(exact("nb"), 3)},
+                 "valid_share": round(sum(r["goal"].get("valid") is not False for r in ok_g) / max(1, len(ok_g)), 3),
+                 "noise_flagged": f'{sum(n.get("valid") is False for n in noise)}/{len(NOISE)}',
+                 "majority_baseline": {"props_accuracy": {k: round(acc("nb", k), 3) for k in KEYS}, "all_six_exact": round(exact("nb"), 3)},
                  "latency_p50": round(statistics.median([r["t_goal"] for r in res]), 2)},
         "steps": {"answered": len(ok_s) / len(res), "steps_per_goal": round(statistics.mean(rows_n), 2) if rows_n else 0,
                   "kinds": dict(Counter(x["op"] for r in ok_s for x in r["steps"]["rows"])), "plausible_kind": round(sum(plaus) / max(1, len(plaus)), 3),

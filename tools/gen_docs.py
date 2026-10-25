@@ -68,7 +68,7 @@ def postman():
                 req("Демо-компании и тестовые ИНН", "GET", "/api/companies/demo", tests=ok)]},
             {"name": "1. Клиент: путь к деньгам", "item": [
                 req("Вход клиента по ИНН", "POST", "/api/auth/client", {"inn": "{{inn}}"}, tests=ok + ["pm.collectionVariables.set('client_token', pm.response.json().token);"]),
-                req("Свойства цели (наивный Байес)", "POST", "/api/goal/parse", {"type": "working", "what": "Плита и фурнитура на сезон", "why": "season"}, tests=ok),
+                req("Цель свободным текстом — читает ИИ (без модели 503, правил-заменителей нет)", "POST", "/api/goal/parse", {"text": "Нужны плита и фурнитура на сезон, 3 млн, через полтора месяца"}, tests=ok),
                 req("Шаги маршрута: шансы и сроки M2", "GET", "/api/companies/{{inn}}/steps", tests=ok),
                 req("Модели компании для RedEngine: M2 · M1 формулой · M3 · M0 на сетке", "GET", "/api/companies/{{inn}}/model", tests=ok),
                 req("ИИ на стенде?", "GET", "/api/ai/status", tests=ok),

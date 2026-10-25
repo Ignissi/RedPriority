@@ -22,9 +22,12 @@ http.createServer((req, res) => {
       next: [{ slot: 'now', type: 'working', what: 'Расходники на сезон', why: 'Больше клиентов — больше расходников.' },
              { slot: 'after6', type: 'expand', what: 'Второй кабинет', why: 'История платежей поднимет лимит.' },
              { slot: 'contract', type: 'tender', what: 'Договор с бизнес-центром', why: 'Корпоративные клиенты под гарантию.' }] });
+    else if (/deadline_days/.test(q.messages.map(m => m.content).join(' '))) out = JSON.stringify({ type: 'working', what: 'Плита и фурнитура на сезон', amount: 3000000, deadline_days: 45 });   // reading a free-text goal
     else if (/Карточка заявки/.test(user)) out = JSON.stringify({ summary: 'Клиент идёт к цели маршрутом RedPriority; проверки без стоп-факторов.', check: ['документы по шагу маршрута'] });
     else out = '<think>…</think>' + JSON.stringify({ type: /товар|сырь|расходник/.test(lw) ? 'working' : 'equipment',
-      props: { form: 'asset', split: 'none', repeat: 'once', effect: 'rev', lag: '1', pledge: /стол|кресл|станок|печ/.test(lw) ? 'self' : 'none' }, reading: `${w} — вещь, которая приносит выручку` });
+      props: { form: 'asset', split: 'none', repeat: 'once', effect: 'rev', lag: '1', pledge: /стол|кресл|станок|печ/.test(lw) ? 'self' : 'none' }, reading: `${w} — вещь, которая приносит выручку`,
+      // the fake answers like a model would for the test goals: «ыыы»-like noise is not a business goal
+      valid: !/^[^аеёиоуыэюя]*$|^(.)\1+$/.test(lw.replace(/[^а-яё]/g, '')), fits: true, category: 'оборудование для работы', clarify: '' });
     send(res, 200, { choices: [{ message: { content: out } }] });
   });
 }).listen(+process.argv[2] || 8099, '127.0.0.1', () => console.log('fake llm on', +process.argv[2] || 8099));
