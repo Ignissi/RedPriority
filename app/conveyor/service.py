@@ -58,46 +58,75 @@ def score(inn: str, goal: dict, checks: dict | None = None) -> dict:
     return scorer().score(C.ml_company(inn, checks), goal)
 
 
-def _engine(inn: str, g: dict, st: dict, ml: dict | None, stmt: bool, client: bool | None, wording: bool) -> RedEngine:
+_bundles: dict[str, dict] = {}
+_blk = threading.Lock()
+
+
+def model(inn: str) -> dict:
+    """Everything RedEngine needs from the models for one company (M2 steps, M1 as a formula, M3 curves and peers) — the same
+    object the browser gets from /api/companies/{inn}/model, so both engines compute on the same numbers."""
+    with _blk:
+        b = _bundles.get(inn)
+    if b is None:
+        b = scorer().bundle(C.ml_company(inn))
+        with _blk:
+            if len(_bundles) > 256:
+                _bundles.clear()
+            _bundles[inn] = b
+    return b
+
+
+# ------------------------------------------------------------------ the language model: words for this company and goal
+def ai_company(inn: str) -> dict:
+    p = C.company_profile(inn)
+    return {"inn": inn, "name": p["name"], "okved": p["okved"], "okved_title": C.OKVED_TITLE.get(p["okved"], p["okved"])}
+
+
+def ai_goal(inn: str, goal: dict) -> dict:
+    return llm.understand_goal(ai_company(inn), norm_goal(goal))
+
+
+def ai_steps(inn: str, goal: dict) -> dict:
+    return llm.candidate_steps(ai_company(inn), norm_goal(goal))
+
+
+def _ai_used(inn: str, g: dict, ai: dict | None) -> dict:
+    """The language model's answers the screen used for this goal — the server takes the same ones (cache first)."""
+    out = {"goal": None, "steps": None}
+    ai = ai or {}
+    if ai.get("goal"):
+        a = llm.cached("goal", inn, g["type"], g["what"]) or llm.understand_goal(ai_company(inn), g)
+        out["goal"] = a if a.get("state") == "ok" else None
+    if ai.get("steps"):
+        a = llm.cached("steps", inn, g["type"], g["what"]) or llm.candidate_steps(ai_company(inn), g)
+        out["steps"] = a if a.get("state") == "ok" else None
+    return out
+
+
+def _engine(inn: str, g: dict, st: dict, ml: dict | None, stmt: bool, client: bool | None, used: dict | None = None) -> RedEngine:
     p = C.company_profile(inn)
     is_client = client if (client is not None and p["demo_key"]) else p["is_client"]
-    eng = RedEngine(ECompany(p["demo_key"] or inn, p["revenue_month"], p["tenure_months"], is_client, stmt and not is_client, p["no_fk"]),
-                    EGoal(g["type"], g["what"], g["amount"], g["deadline"], g["maxPay"], g["noCol"], g["noLease"], g["why"], g["over"]),
-                    EState(prio=st.get("prio", "balance"), pin=st.get("pin"), xi=int(st.get("xi") or 0), op=st.get("op"),
-                           refused=bool(st.get("refused")), gain=st.get("gain")),
-                    {"steps": ml["steps"]} if ml else None)
-    if wording and eng.custom_what():
-        eng.station_txt = station_wording(inn, g) or []
-    return eng
-
-
-def station_wording(inn: str, g: dict) -> list[dict] | None:
-    """Words for the template stations from the language model (cached, so the screen and the submit see the same ones)."""
-    if not llm.available():
-        return None
-    p = C.company_profile(inn)
-    slots = T["STATION_TPL"].get(g["type"]) or T["STATION_TPL"]["equipment"]
-    return llm.station_wording({"inn": inn, "name": p["name"], "okved_title": C.OKVED_TITLE.get(p["okved"], p["okved"]), "revenue_month": p["revenue_month"]}, g, slots)
-
-
-def stations(inn: str, goal: dict) -> dict:
-    """What the screen asks before drawing a transfer: hand-written stations for a demo goal, the template for the client's
-    own words — with the model's wording when it is there. Numbers are not sent: both engines compute them from the same template."""
-    g = norm_goal(goal); eng = _engine(inn, g, {}, None, False, None, True)
-    custom = eng.custom_what()
-    tpl = T["STATION_TPL"].get(g["type"]) or T["STATION_TPL"]["equipment"]
-    rows = [{k: (eng.station_txt[i].get(k) if i < len(eng.station_txt) else None) or t[k] for k in ("what", "short", "why")} for i, t in enumerate(tpl)] if custom else []
-    for i, r in enumerate(rows):
-        r["peer"] = (eng.station_txt[i].get("peer") if i < len(eng.station_txt) else None) or f"{r['short'].lower()} даёт +{round(tpl[i]['up'] * 100)}% выручки"
-    return {"custom": custom, "source": ("llm:" + settings.OLLAMA_MODEL if eng.station_txt else "template") if custom else "hand", "stations": rows}
+    used = used or {}
+    return RedEngine(ECompany(p["demo_key"] or inn, p["revenue_month"], p["tenure_months"], is_client, stmt and not is_client, p["no_fk"]),
+                     EGoal(g["type"], g["what"], g["amount"], g["deadline"], g["maxPay"], g["noCol"], g["noLease"], g["why"], g["over"]),
+                     EState(prio=st.get("prio", "balance"), pin=st.get("pin"), xi=int(st.get("xi") or 0), op=st.get("op"),
+                            refused=bool(st.get("refused")), gain=st.get("gain")),
+                     ml or model(inn),
+                     (used.get("steps") or {}).get("rows"), (used.get("goal") or {}).get("props"))
 
 
 def plan(inn: str, goal: dict, state: dict | None = None, ml: dict | None = None, stmt: bool = False, client: bool | None = None) -> dict:
     """RedEngine on the server. `client` mirrors the screen's «Я клиент / Пока не клиент» switch and is honoured only for the
-    demo businesses; for any other INN the bank's own records decide."""
-    eng = _engine(inn, norm_goal(goal), state or {}, ml, stmt, client, True)
+    demo businesses; for any other INN the bank's own records decide. state['ai'] says which of the language model's answers
+    the screen used ({'goal': bool, 'steps': bool}); the server reads the same answers from its store."""
+    g, state = norm_goal(goal), state or {}
+    used = _ai_used(inn, g, state.get("ai"))
+    eng = _engine(inn, g, state, ml, stmt, client, used)
     out = eng.plan()
     out["props"] = {k: v for k, v in eng.gp.items() if not k.startswith("_")}
+    out["ai"] = {"goal": None if not used["goal"] else {k: used["goal"].get(k) for k in ("model", "version", "at", "props", "type_hint", "reading")},
+                 "steps": None if not used["steps"] else {k: used["steps"].get(k) for k in ("model", "version", "at", "rows", "next")},
+                 "words": eng.station_words()[0]}
     return out
 
 
@@ -138,10 +167,10 @@ def submit(db: Session, app: Application, state: dict, client_key: str | None, a
         raise HTTPException(409, "Заявка уже подана")
     inn = app.company.inn
     sc = score(inn, app.goal)
-    d = plan(inn, app.goal, state, sc, stmt, client)
+    d = plan(inn, app.goal, state, None, stmt, client)
     if not d["red"]:
         raise HTTPException(422, "RedEngine не нашёл пути — измените сумму или срок")
-    app.engine_state = {k: state.get(k) for k in ("prio", "op", "xi", "pin", "refused", "gain")} | {"stmt": stmt, "client": client}
+    app.engine_state = {k: state.get(k) for k in ("prio", "op", "xi", "pin", "refused", "gain", "ai")} | {"stmt": stmt, "client": client}
     app.decision = d; app.route_key = d["red"]["key"]; app.red_op = d["op"]; app.props = d["props"]
     app.scoring = sc; app.pd = sc["pd"]
     app.steps = [RouteStep(step_id=s["id"], position=i, title=step_title(s["id"], d, app.goal), needs_review=s["id"] in NEEDS_REVIEW,
@@ -193,6 +222,28 @@ def pipeline(app_id: int, start: str = "completeness", pause: bool = True):
             else:
                 transition(app, "decision", "system")
                 decide(app)
+    run_async(summarize, app_id)
+
+
+def summarize(app_id: int):
+    """The language model writes the bank's card summary in words; the facts it gets are statuses and step names, no numbers."""
+    with session() as db:
+        app = db.get(Application, app_id)
+        if not app or not app.decision:
+            return
+        res = {c.source: c.result for c in app.checks}
+        card = {"inn": app.company.inn, "type": app.goal["type"], "what": app.goal.get("what") or "", "company": app.company.name,
+                "route": " → ".join(STEP_TITLE.get(s, s) for s in (app.decision.get("red") or {}).get("all", [])),
+                "move": app.red_op or "", "stage": "этап 1 из двух" if app.decision.get("partial") else "вся цель",
+                "checks": "; ".join(f"{n} — {'норма' if res.get(k) == 'ok' else 'есть замечания' if res.get(k) == 'warn' else 'стоп' if res.get(k) == 'stop' else 'нет данных'}"
+                                    for k, n in (("egrul", "ЕГРЮЛ"), ("bki", "БКИ"), ("fns", "ФНС"))),
+                "status": STATUS[app.status][0]}
+    a = llm.manager_summary(card) if llm.configured() else {"state": "off"}
+    with session() as db:
+        app = db.get(Application, app_id)
+        d = dict(app.decision or {}); ai = dict(d.get("ai") or {})
+        ai["summary"] = {k: a.get(k) for k in ("state", "model", "summary", "check", "reason", "at") if a.get(k) is not None}
+        d["ai"] = ai; app.decision = d
 
 
 def decide(app: Application):

@@ -24,7 +24,7 @@ const checkText = (txt) => {
   const browser = await chromium.launch();
   const p = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   const errors = []; p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await p.goto(BASE); await p.waitForFunction(() => window.__RP && __RPO.on && __RPO.mlSteps, null, { timeout: 15000 });
+  await p.goto(BASE); await p.waitForFunction(() => window.__RP && __RPO.on && __RP.CO.ml, null, { timeout: 15000 });
   const issues = [];
   let n = 0;
   const run = async (co, g, st, label) => {

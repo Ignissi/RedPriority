@@ -1,5 +1,6 @@
 """The API's RedEngine (Python) and the screen's RedEngine (browser) must give the same decision on every case:
-the same move, the same RedPriority path, the same timing and success, the same verdict on each of the six moves."""
+the same move, the same RedPriority path, the same timing and success, the same verdict on each of the six moves —
+on the baked models of the demo businesses, with and without the language model's words."""
 import json
 import math
 from pathlib import Path
@@ -16,7 +17,7 @@ def run(c):
     co = T["COMPANIES"][c["co"]]
     e = RedEngine(Company(c["co"], co["rev"], co["months"], c["client"], c["stmt"], co["noFk"]),
                   Goal(c["type"], c["what"], c["amount"], c["deadline"], c["maxPay"], c["noCol"], c["noLease"], c["why"]),
-                  State(prio=c["prio"], op=c.get("forceOp")))
+                  State(prio=c["prio"], op=c.get("forceOp")), None, c.get("words"), c.get("aiProps"))
     return e.plan()
 
 

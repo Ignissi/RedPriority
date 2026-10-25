@@ -7,3 +7,4 @@ node_modules/
 .env
 *.zip
 .pytest_cache/
+artifacts/llm_eval.json

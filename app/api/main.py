@@ -21,8 +21,8 @@ from ..conveyor import service as svc
 from ..conveyor.seed import seed
 from ..conveyor.states import STATUS
 from ..db.models import Application, Company, User
-from ..db.session import SessionLocal, get_db, init_db
-from ..engine.goal_nb import PROP, classify
+from ..db.session import AIStore, SessionLocal, get_db, init_db
+from ..engine.goal_nb import PROP, T, classify
 from ..ml.runtime import scorer
 from . import schemas as S
 from .security import check_password, client_principal, hash_password, make_token, staff_principal
@@ -30,6 +30,7 @@ from .security import check_password, client_principal, hash_password, make_toke
 TAGS = [{"name": "client", "description": "Кабинет предпринимателя: цель → путь RedPriority → шаги → подписание"},
         {"name": "bank", "description": "Конвейер банка: очередь, ручная проверка, документы, выдача"},
         {"name": "engine", "description": "RedEngine и модели: свойства цели, скоринг, шесть ходов"},
+        {"name": "ai", "description": "Языковая модель с открытыми весами: понимает цель и называет шаги словами — без чисел"},
         {"name": "mocks", "description": "Симуляторы внешних источников: ЕГРЮЛ, БКИ, ФНС"},
         {"name": "auth", "description": "Демо-вход: клиент по ИНН, сотрудник по логину"}]
 STAFF = [("manager", "Мария Соколова", "manager"), ("risk", "Игорь Белов", "underwriter")]
@@ -52,6 +53,11 @@ def startup():
         db.commit()
     scorer()   # load the models once
     seed()
+    llm.STORE = AIStore()
+    # the demo goals are answered by the language model before the first visitor (the model may still be loading)
+    demo = [(inn, t, t == T["COMPANIES"][d["demo_key"]]["def"]["type"], T["COMPANIES"][d["demo_key"]]["whats"][t][0])
+            for inn, d in C.DEMO.items() for t in T["COMPANIES"][d["demo_key"]]["whats"]]
+    llm.warm([(svc.ai_company(inn), svc.norm_goal({"type": t, "what": what, "amount": 1e6})) for inn, t, first, what in sorted(demo, key=lambda x: not x[2])])
 
 
 app = FastAPI(title="RedPriority API", version="1.0.0", openapi_tags=TAGS, lifespan=lifespan,
@@ -63,7 +69,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 @app.get("/health", tags=["engine"])
 def health(db: Session = Depends(get_db)):
     db.execute(text("select 1"))
-    return {"status": "ok", "db": settings.DATABASE_URL.split(":")[0], "model_version": scorer().version}
+    return {"status": "ok", "db": settings.DATABASE_URL.split(":")[0], "model_version": scorer().version, "llm": llm.status()}
 
 
 @app.get("/api/ml/metrics", tags=["engine"])
@@ -110,8 +116,17 @@ def company_steps(inn: str):
     The screen's RedEngine takes these numbers instead of the product table — the server's RedEngine takes the same."""
     if not C.valid_inn(inn):
         raise HTTPException(422, "ИНН — 10 цифр для ООО или 12 для ИП")
-    sc = svc.score(inn, {"type": "equipment", "what": "", "amount": 1e6, "deadline": 45})
-    return {"inn": inn, "steps": sc["steps"], "model_version": sc["model_version"]}
+    return {"inn": inn, "steps": svc.model(inn)["steps"], "model_version": scorer().version}
+
+
+@app.get("/api/companies/{inn}/model", tags=["engine"])
+def company_model(inn: str):
+    """Everything RedEngine needs from the models for this company, in one object both engines read: M2 — odds and days of
+    every preparatory step; M1 — approval of a financing request, distilled into a formula per purpose (fidelity included);
+    M3 — revenue uplift of a step by kind and size (median and 80% interval), days to the effect, the number of peers."""
+    if not C.valid_inn(inn):
+        raise HTTPException(422, "ИНН — 10 цифр для ООО или 12 для ИП")
+    return svc.model(inn)
 
 
 @app.get("/api/mocks/egrul/{inn}", tags=["mocks"])
@@ -129,14 +144,19 @@ def mock_fns(inn: str): return C.fns(inn)
 # ------------------------------------------------------------------ engine
 @app.post("/api/goal/parse", tags=["engine"])
 def goal_parse(body: S.ParseIn):
-    """Six properties of a goal (naive Bayes on the client's words). With OLLAMA_URL set, a free-text goal is first parsed
-    by an open-weights LLM into type, amount and deadline — the properties still come from the model, never from the LLM."""
-    parsed = {}
+    """A goal in free text → type, what, sum, deadline (read by the language model; when it is not reachable — by simple rules,
+    and the answer says so), plus the six properties from the word model. The model only reads the client's numbers out."""
+    parsed, ai = {}, None
     if body.text:
-        parsed = _llm_parse(body.text) or _rule_parse(body.text)
+        a = llm.parse_goal(body.text) if llm.configured() else {"state": "off"}
+        if a.get("state") == "ok":
+            parsed = {k: a[k] for k in ("type", "what", "amount", "deadline_days")} | {"engine": a["model"]}
+        else:
+            parsed = _rule_parse(body.text) | {"engine": "правила — ИИ недоступен"}
+        ai = {k: a.get(k) for k in ("state", "model", "reason") if a.get(k)}
     t = parsed.get("type") or body.type; what = parsed.get("what") or body.what
     nb = classify(t, body.why, what)
-    return {"parsed": parsed, "type": t, "what": what,
+    return {"parsed": parsed, "llm": ai, "type": t, "what": what,
             "props": {p["k"]: {"value": nb[p["k"]]["v"], "p": round(nb[p["k"]]["p"], 3), "title": p["n"]} for p in PROP}}
 
 
@@ -149,25 +169,32 @@ def _rule_parse(t: str) -> dict:
         amount = v * (1e6 if u.startswith("млн") or u.startswith("милл") else 1e3 if u.startswith("т") else 1)
     typ = ("tender" if re.search(r"тендер|контракт|гаранти", s) else "gap" if re.search(r"зарплат|налог|разрыв|аренд", s)
            else "working" if re.search(r"товар|сырь|сезон|закупк|партия|плит", s) else "expand" if re.search(r"точк|ремонт|помещен|филиал|магазин", s) else "equipment")
-    return {"type": typ, "amount": amount, "what": t.strip()[:60], "engine": "rules"}
+    return {"type": typ, "amount": amount, "what": t.strip()[:60]}
 
 
-def _llm_parse(t: str) -> dict | None:
-    d = llm.parse_goal(t)
-    if not isinstance(d, dict) or d.get("type") not in ("equipment", "working", "expand", "tender", "gap"):
-        return None
-    return {"type": d["type"], "what": llm.words_only(d.get("what"), 40) or t.strip()[:40], "amount": d.get("amount") if isinstance(d.get("amount"), (int, float)) else None,
-            "deadline_days": d.get("deadline_days") if isinstance(d.get("deadline_days"), (int, float)) else None, "engine": settings.OLLAMA_MODEL}
+@app.get("/api/ai/status", tags=["ai"])
+def ai_status():
+    """Is the language model reachable: ok · down · off (not configured). The screen shows it in the footer."""
+    return llm.status(fresh=True)
 
 
-@app.post("/api/stations", tags=["engine"])
-def api_stations(body: S.StationsIn):
-    """The transfer stations for a company and a goal: the hand-written ones for a demo goal, the template — worded by the
-    open-weights language model when OLLAMA_URL is set — for a goal in the client's own words. Words only: the numbers of
-    every station come from the same template in both engines."""
+@app.post("/api/ai/goal", tags=["ai"])
+def ai_goal(body: S.AIGoalIn):
+    """The goal as the language model understands it: the six properties and the goal tile, by meaning. Words only.
+    state: ok · down (not reachable — the screen says «нужен ИИ») · error (the answer did not pass the checks)."""
     if not C.valid_inn(body.inn):
         raise HTTPException(422, "ИНН — 10 цифр для ООО или 12 для ИП")
-    return svc.stations(body.inn, body.model_dump())
+    return svc.ai_goal(body.inn, body.model_dump() | {"amount": 1})
+
+
+@app.post("/api/ai/steps", tags=["ai"])
+def ai_steps(body: S.AIGoalIn):
+    """The kinds of smaller step that could grow this business to this goal (part · rent · used · demand · bottleneck) with a
+    name, why, condition and what is unknown — and three next goals for the bank's slots. Words only: RedEngine sizes, checks
+    and computes every step; a step that does not pass is not shown."""
+    if not C.valid_inn(body.inn):
+        raise HTTPException(422, "ИНН — 10 цифр для ООО или 12 для ИП")
+    return svc.ai_steps(body.inn, body.model_dump() | {"amount": 1})
 
 
 @app.post("/api/score", tags=["engine"])
@@ -181,9 +208,9 @@ def api_plan(body: S.PlanIn, p: dict = Depends(client_principal)):
     """RedEngine: the RedPriority path and the verdict of each of the six moves, on the trained step models."""
     _own(p, body.inn)
     g = body.goal.model_dump()
-    ml = svc.score(body.inn, g) if body.use_ml else None
+    ml = svc.model(body.inn) if body.use_ml else (T["ML"].get(C.company_profile(body.inn)["demo_key"] or "") or T["ML"]["_default"])
     d = svc.plan(body.inn, g, body.state.model_dump(), ml, body.stmt, body.client)
-    return {"decision": d, "ml": ml}
+    return {"decision": d, "ml": svc.score(body.inn, g) if body.use_ml else None, "model_version": ml.get("version")}
 
 
 def _own(p: dict, inn: str):
@@ -324,9 +351,11 @@ SUMMARY = {
     "auth_client": "Вход клиента по ИНН (демо)", "auth_login": "Вход сотрудника банка",
     "demo_companies": "Демо-компании и тестовые ИНН", "company": "Компания по ИНН (ЕГРЮЛ-симулятор + профиль)",
     "company_steps": "M2: шансы и сроки каждого шага маршрута для компании",
+    "company_model": "Модели компании для RedEngine: M2 шаги · M1 формулой · M3 эффект шага и число похожих",
     "mock_egrul": "Симулятор ЕГРЮЛ/ЕГРИП", "mock_bki": "Симулятор бюро кредитных историй", "mock_fns": "Симулятор ФНС «Прозрачный бизнес»",
-    "goal_parse": "Шесть свойств цели (наивный Байес; свободный текст — LLM с открытыми весами)",
-    "api_stations": "Пересадки для компании и цели: таблица, шаблон или формулировки LLM (только слова)",
+    "goal_parse": "Цель свободным текстом → тип, сумма, срок (ИИ читает) + шесть свойств",
+    "ai_status": "ИИ: доступен ли", "ai_goal": "ИИ понимает цель: шесть свойств и плитка — словами",
+    "ai_steps": "ИИ называет шаги пересадки и следующие цели — словами, без чисел",
     "api_score": "Скоринг: PD, одобрение напрямую, SHAP, шаги", "api_plan": "RedEngine: путь RedPriority и вердикт шести ходов",
     "my_apps": "Мои заявки", "create_app": "Создать заявку (черновик цели)", "get_app": "Заявка глазами клиента",
     "put_goal": "Изменить цель в черновике", "submit_app": "Подать: сервер пересчитывает и фиксирует путь, запускает конвейер",

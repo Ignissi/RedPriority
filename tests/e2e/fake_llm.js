@@ -1,0 +1,30 @@
+// A stand-in OpenAI-compatible server for the browser tests ONLY — never for the stand: it answers with fixed, goal-shaped
+// words so the end-to-end test can check the wiring (understand → steps → RedEngine → application → bank) without a GPU.
+// POST /__mode {"mode": "good" | "absent" | "loading" | "garbage"} switches its behaviour, so the test can see the screen say «нужен ИИ».
+// node tests/e2e/fake_llm.js 8099   →   LLM_URL=http://127.0.0.1:8099/v1 LLM_MODEL=fake-llm
+const http = require('http');
+let mode = 'good';
+const send = (res, code, d) => { const b = Buffer.from(JSON.stringify(d)); res.writeHead(code, { 'Content-Type': 'application/json', 'Content-Length': b.length }); res.end(b); };
+const goalOf = text => { const m = text.match(/"что нужно": "([^"]*)"/); return m ? m[1] : 'цель'; };
+http.createServer((req, res) => {
+  let body = ''; req.on('data', c => (body += c)); req.on('end', () => {
+    if (req.url === '/__mode') { mode = JSON.parse(body || '{}').mode || 'good'; return send(res, 200, { mode }); }
+    if (mode === 'absent') return req.socket.destroy();          // the server is gone
+    if (mode === 'loading') return send(res, 503, { error: 'Loading model' });   // llama-server while the weights load
+    if (req.method === 'GET') return send(res, 200, { data: [{ id: 'fake-llm' }] });
+    const q = JSON.parse(body), user = q.messages[q.messages.length - 1].content, w = goalOf(user), lw = w.toLowerCase();
+    let out;
+    if (mode === 'garbage') out = 'не JSON';
+    else if (/пересадк/.test(user)) out = JSON.stringify({ actions: [
+      { op: 'bottleneck', what: `Второе рабочее место под «${w}»`, short: 'Второе место', why: 'Поток не стоит в часы пик — клиентов больше за день.', cond: 'есть второй мастер', unknown: 'загрузка сейчас', fit: ['orders', 'speed'] },
+      { op: 'rent', what: `Аренда: ${w} с выкупом`, short: 'Аренда с выкупом', why: 'Работает сразу, выкуп — из выручки.', cond: 'договор аренды', unknown: 'срок выкупа', fit: ['new'] },
+      { op: 'demand', what: 'Предзапись постоянных клиентов', short: 'Предзапись', why: 'Запись вперёд подтверждает спрос до покупки.', cond: 'база клиентов', unknown: '', fit: ['orders'] }],
+      next: [{ slot: 'now', type: 'working', what: 'Расходники на сезон', why: 'Больше клиентов — больше расходников.' },
+             { slot: 'after6', type: 'expand', what: 'Второй кабинет', why: 'История платежей поднимет лимит.' },
+             { slot: 'contract', type: 'tender', what: 'Договор с бизнес-центром', why: 'Корпоративные клиенты под гарантию.' }] });
+    else if (/Карточка заявки/.test(user)) out = JSON.stringify({ summary: 'Клиент идёт к цели маршрутом RedPriority; проверки без стоп-факторов.', check: ['документы по шагу маршрута'] });
+    else out = '<think>…</think>' + JSON.stringify({ type: /товар|сырь|расходник/.test(lw) ? 'working' : 'equipment',
+      props: { form: 'asset', split: 'none', repeat: 'once', effect: 'rev', lag: '1', pledge: /стол|кресл|станок|печ/.test(lw) ? 'self' : 'none' }, reading: `${w} — вещь, которая приносит выручку` });
+    send(res, 200, { choices: [{ message: { content: out } }] });
+  });
+}).listen(+process.argv[2] || 8099, '127.0.0.1', () => console.log('fake llm on', +process.argv[2] || 8099));

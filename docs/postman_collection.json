@@ -258,7 +258,68 @@
           ]
         },
         {
-          "name": "Пересадки для цели в словах клиента (слова — LLM или шаблон, числа — движок)",
+          "name": "Модели компании для RedEngine: M2 · M1 формулой · M3 · M0 на сетке",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/companies/{{inn}}/model",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "companies",
+                "{{inn}}",
+                "model"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ИИ на стенде?",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/ai/status",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "ai",
+                "status"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ИИ понимает цель (свойства и плитка — словами; state: ok · down · loading · error)",
           "request": {
             "method": "POST",
             "header": [
@@ -268,19 +329,59 @@
               }
             ],
             "url": {
-              "raw": "{{base}}/api/stations",
+              "raw": "{{base}}/api/ai/goal",
               "host": [
                 "{{base}}"
               ],
               "path": [
                 "api",
-                "stations"
+                "ai",
+                "goal"
               ]
             },
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"inn\": \"{{inn}}\",\n  \"type\": \"equipment\",\n  \"what\": \"Печки\",\n  \"amount\": 13600000,\n  \"why\": \"orders\"\n}"
+              "raw": "{\n  \"inn\": \"{{inn}}\",\n  \"type\": \"equipment\",\n  \"what\": \"Маникюрный стол\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ИИ называет шаги пересадки и следующие цели (без чисел)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/ai/steps",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "ai",
+                "steps"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"inn\": \"{{inn}}\",\n  \"type\": \"equipment\",\n  \"what\": \"Маникюрный стол\"\n}"
             }
           },
           "event": [
@@ -366,7 +467,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"goal\": {\n    \"type\": \"equipment\",\n    \"what\": \"Станок ЧПУ\",\n    \"amount\": 3000000,\n    \"deadline\": 45\n  }\n}"
+              "raw": "{\n  \"goal\": {\n    \"type\": \"equipment\",\n    \"what\": \"Станок ЧПУ\",\n    \"amount\": 8000000,\n    \"deadline\": 45\n  }\n}"
             },
             "auth": {
               "type": "bearer",

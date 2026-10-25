@@ -143,3 +143,14 @@ footer a { color: var(--mut); }
   .rpq-checks li { grid-template-columns: 68px minmax(0, 1fr); }
   .rpdr { top: 114px; right: 16px; left: 16px; width: auto; max-height: calc(100vh - 130px); }
 }
+
+/* the language model: on the line, thinking, or plainly not here */
+.rp-ai { display: inline-flex; align-items: center; gap: 6px; color: var(--mut); font: 500 11.5px var(--f-b); }
+.rp-ai i { width: 7px; height: 7px; border-radius: 50%; background: var(--mut); }
+.rp-ai.ok i { background: #3ecf8e; box-shadow: 0 0 8px rgba(62,207,142,.55); }
+.rp-ai.wait i { background: #f5b942; animation: rpBeat 1s ease-in-out infinite; }
+.rp-ai.down, .rp-ai.error, .rp-ai.none { color: var(--fg); }
+.rp-ai.down i, .rp-ai.error i, .rp-ai.none i { background: var(--red); box-shadow: 0 0 8px var(--red); }
+.rpq-ai { margin: 4px 0 6px; font-size: 13.5px; line-height: 1.5; color: var(--fg); }
+.rpq-aichk { margin: 0 0 6px; padding-left: 18px; font-size: 12.5px; color: var(--mut); }
+.rp-ai.loading i { background: #f5b942; animation: rpBeat 1.6s ease-in-out infinite; }

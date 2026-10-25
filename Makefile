@@ -4,16 +4,20 @@ VENV    ?= .venv
 BIN      = $(VENV)/bin
 URL     ?= http://localhost:8000
 
-.PHONY: setup train train-gpu frontend docs test e2e audit golden run up down logs reset
+.PHONY: setup train train-gpu bake frontend docs test e2e e2e-local eval-llm audit golden run up up-gpu down logs reset
 
 setup:            ## venv with the locked dependencies + pytest
 	$(PY) -m venv $(VENV) && $(BIN)/pip install -r requirements-dev.txt
 
-train:            ## synthetic world → CatBoost models → artifacts/ (CPU, ~2–3 min)
+train:            ## synthetic world → CatBoost models M0–M3 → artifacts/ (CPU, ~3 min); then `make bake golden`
 	$(BIN)/python -m app.ml.pipeline --n 30000 --trials 20
 
 train-gpu:        ## the same with CatBoost on CUDA (PD stays on CPU: monotone constraints are CPU-only)
 	$(BIN)/python -m app.ml.pipeline --n 30000 --trials 20 --device gpu
+
+bake:             ## the demo businesses' models (M1 formula · M2 steps · M3 curves) → into the screen and the engine tables
+	$(BIN)/python -m tools.bake_ml
+	node tools/extract_tables.js frontend/src/app.html app/engine/tables.json
 
 frontend:         ## frontend/src/app.html → frontend/index.html (local fonts + online layer)
 	$(BIN)/python tools/build_frontend.py
@@ -21,17 +25,25 @@ frontend:         ## frontend/src/app.html → frontend/index.html (local fonts 
 docs:             ## OpenAPI, Postman collection, state machine and data model diagrams
 	$(BIN)/python tools/gen_docs.py
 
-test:             ## RedEngine parity (5 749 cases) + API flows
+test:             ## RedEngine parity (6 120 cases) + API flows + language-model contract (fake server) + model bundle
 	$(BIN)/python -m pytest -q
 
 e2e:              ## browser end-to-end against a running stand (npm i once: playwright)
 	node tests/e2e/online.e2e.js $(URL)
 
+e2e-local:        ## the same on SQLite with a test-only fake language model (checks the wiring, not the model)
+	node tests/e2e/fake_llm.js 8099 & FAKE=$$!; \
+	DATABASE_URL=sqlite:///./e2e.db LLM_URL=http://127.0.0.1:8099/v1 LLM_MODEL=fake-llm PIPELINE_DELAY_MS=200 $(BIN)/uvicorn app.api.main:app --port 8001 & APP=$$!; \
+	sleep 8; node tests/e2e/online.e2e.js http://localhost:8001 http://127.0.0.1:8099; R=$$?; kill $$APP $$FAKE; rm -f e2e.db; exit $$R
+
+eval-llm:         ## the real language model on 300 labelled goals of small businesses (needs LLM_URL; see README)
+	$(BIN)/python -m tools.eval_llm
+
 audit:            ## every button, field and slider on every page: does it change the screen? (~10 min) + 1 800 new inputs
 	node tests/e2e/audit.e2e.js $(URL)
 	node tests/e2e/inputs.e2e.js $(URL)
 
-golden:           ## re-derive the engine tables and the 5 749 parity cases from the screen (node + playwright)
+golden:           ## re-derive the engine tables and the parity cases from the screen (node + playwright)
 	node tools/extract_tables.js frontend/src/app.html app/engine/tables.json
 	$(BIN)/python tools/golden_page.py frontend/src/app.html /tmp/rp_golden.html
 	node tests/e2e/dump_golden.js /tmp/rp_golden.html tests/golden/engine_cases.json
@@ -39,8 +51,11 @@ golden:           ## re-derive the engine tables and the 5 749 parity cases from
 run:              ## API + screen on SQLite, no Docker
 	$(BIN)/uvicorn app.api.main:app --reload --port 8000
 
-up:               ## the whole stand in Docker: PostgreSQL + app
+up:               ## the whole stand in Docker: PostgreSQL + app + the language model (CPU)
 	docker compose up --build -d && echo "→ $(URL)  ·  Swagger $(URL)/docs"
+
+up-gpu:           ## the same with the language model on an NVIDIA GPU (LLM_HF / LLM_MODEL in .env for a bigger model)
+	docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build -d && echo "→ $(URL)"
 
 down:
 	docker compose down

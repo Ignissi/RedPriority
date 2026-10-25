@@ -19,6 +19,11 @@ class GoalIn(BaseModel):
     over: dict[str, str] = Field(default_factory=dict, description="Свойства цели, поправленные клиентом")
 
 
+class AIUsed(BaseModel):
+    goal: bool = Field(False, description="Свойства цели, как их понял ИИ")
+    steps: bool = Field(False, description="Шаги пересадки и следующие цели, которые назвал ИИ")
+
+
 class EngineState(BaseModel):
     prio: Literal["balance", "speed", "cost", "simple"] = "balance"
     op: Literal["direct", "compose", "cycle", "stage", "xfer", "watch"] | None = Field(None, description="Ход, который клиент выбрал сам")
@@ -26,6 +31,8 @@ class EngineState(BaseModel):
     pin: str | None = Field(None, description="Путь, закреплённый клиентом (ключ маршрута)")
     refused: bool = False
     gain: float | None = None
+    ai: AIUsed | None = Field(None, description="Какие ответы языковой модели экран использовал для этой цели — сервер берёт те же")
+
 
 
 class ClientAuth(BaseModel):
@@ -48,7 +55,7 @@ class PlanIn(BaseModel):
     state: EngineState = EngineState()
     stmt: bool = Field(False, description="Подключена выписка из другого банка (для не-клиентов)")
     client: bool | None = Field(None, description="Только для демо-компаний: «Пока не клиент» на экране — считать как нового клиента")
-    use_ml: bool = True
+    use_ml: bool = Field(True, description="Модели этой компании (M1 · M2 · M3) с сервера; false — запечённые в экран для демо")
 
 
 class CreateApp(BaseModel):
@@ -72,11 +79,10 @@ class ActionIn(BaseModel):
     version: int | None = Field(None, description="Версия заявки, которую видел сотрудник (оптимистичная блокировка)")
 
 
-class StationsIn(BaseModel):
-    inn: str
+class AIGoalIn(BaseModel):
+    inn: str = Field(examples=["7700000007"])
     type: GoalType = "equipment"
-    what: str = Field("", max_length=60)
-    amount: float = Field(3000000, gt=0, le=5e8)
+    what: str = Field("", max_length=60, examples=["Маникюрный стол"])
     why: str | None = None
 
 

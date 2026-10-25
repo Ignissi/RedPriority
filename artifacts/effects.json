@@ -1,0 +1,24 @@
+{
+  "data": {
+    "step_outcomes": 60000,
+    "train": 36000,
+    "valid": 12000,
+    "test": 12000
+  },
+  "M3_uplift": {
+    "mape_model": 0.1959,
+    "mape_prior_only": 0.2264,
+    "coverage_q10_q90_raw": 0.7979,
+    "coverage_after_cqr": 0.8069,
+    "cqr_correction_log": 0.00722,
+    "target_coverage": 0.8,
+    "design": "log uplift = log(B·s^0.7/(1+s^0.7)) + CatBoost correction by company; quantiles + split-conformal (CQR)"
+  },
+  "M3_days": {
+    "mae_model": 4.244,
+    "mae_prior_only": 4.631
+  },
+  "cqr_q": 0.007220044459247343,
+  "train_seconds": 11.8,
+  "version": "m3-20261025-1643"
+}

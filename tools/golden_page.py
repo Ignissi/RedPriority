@@ -1,11 +1,11 @@
-"""The screen with a test hook (window.__rp) for tests/e2e/dump_golden.js — the source of the 5 749 parity cases.
+"""The screen with a test hook (window.__rp) for tests/e2e/dump_golden.js — the source of the parity cases.
 
 python tools/golden_page.py frontend/src/app.html /tmp/golden.html"""
 import sys
 
 ANCHOR = "// ================= init ================="
-HOOK = ("window.__rp = { G, ST, plan, COMPANIES, setCo: k => { CO = COMPANIES[k]; }, GP, trace: () => TRACE, mode: () => MODE, "
-        "xfer: () => XFER, split: () => SPLIT, renderRoute, go };\n  " + ANCHOR)
+HOOK = ("window.__rp = { G, ST, plan, COMPANIES, setCo: k => { CO = COMPANIES[k]; applyML(); }, GP, trace: () => TRACE, mode: () => MODE, "
+        "xfer: () => XFER, split: () => SPLIT, renderRoute, go, STATION_TXT, GOAL_AI, goalKey: () => goalKey() };\n  " + ANCHOR)
 
 if __name__ == "__main__":
     src, out = sys.argv[1], sys.argv[2]

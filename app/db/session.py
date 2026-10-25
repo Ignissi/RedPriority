@@ -6,7 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from .. import settings
-from .models import Base
+from .models import AIAnswer, Base
 
 engine = create_engine(settings.DATABASE_URL, pool_pre_ping=True,
                        connect_args={"check_same_thread": False} if settings.DATABASE_URL.startswith("sqlite") else {})
@@ -35,3 +35,15 @@ def session() -> Session:
         db.rollback(); raise
     finally:
         db.close()
+
+
+class AIStore:
+    """The language model's answers in the database (app.llm.STORE)."""
+    def get(self, key: str):
+        with SessionLocal() as db:
+            r = db.get(AIAnswer, key)
+            return r.answer if r else None
+
+    def put(self, key: str, task: str, model: str, answer: dict):
+        with session() as db:
+            db.merge(AIAnswer(key=key, task=task, model=model, answer=answer))

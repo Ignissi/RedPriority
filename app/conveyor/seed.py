@@ -11,7 +11,7 @@ from . import service as svc
 
 SCENARIOS = [
     # INN, goal, how far it goes
-    ("7700000007", {"type": "equipment", "what": "Станок ЧПУ", "amount": 3000000, "deadline": 38, "why": "speed"}, "disbursed"),
+    ("7700000007", {"type": "equipment", "what": "Станок ЧПУ", "amount": 8000000, "deadline": 38, "why": "speed"}, "disbursed"),
     ("772900000014", {"type": "expand", "what": "Вторая точка", "amount": 4000000, "deadline": 60, "maxPay": 60000, "why": "queue"}, "in_progress"),
     ("7703000011", {"type": "working", "what": "Товар на сезон", "amount": 2500000, "deadline": 45, "maxPay": 50000, "why": "season"}, "route_offered"),
     ("7700000077", {"type": "working", "what": "Товар под сезон", "amount": 3000000, "deadline": 45}, "manual_review"),

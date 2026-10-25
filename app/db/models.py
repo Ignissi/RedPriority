@@ -107,3 +107,14 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(120))
     role: Mapped[str] = mapped_column(String(20))            # manager | underwriter
     password_hash: Mapped[str] = mapped_column(String(200))
+
+
+class AIAnswer(Base):
+    """What the language model said, once per (prompt version · model · task · company · goal): the screen, the application and
+    the bank read the same words, also after a restart."""
+    __tablename__ = "ai_answers"
+    key: Mapped[str] = mapped_column(String(300), primary_key=True)
+    task: Mapped[str] = mapped_column(String(16), index=True)           # goal | steps | summary | parse
+    model: Mapped[str] = mapped_column(String(120))
+    answer: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

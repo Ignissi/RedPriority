@@ -222,6 +222,47 @@
         }
       }
     },
+    "/api/companies/{inn}/model": {
+      "get": {
+        "tags": [
+          "engine"
+        ],
+        "summary": "Модели компании для RedEngine: M2 шаги · M1 формулой · M3 эффект шага и число похожих",
+        "description": "Everything RedEngine needs from the models for this company, in one object both engines read: M2 — odds and days of\nevery preparatory step; M1 — approval of a financing request, distilled into a formula per purpose (fidelity included);\nM3 — revenue uplift of a step by kind and size (median and 80% interval), days to the effect, the number of peers.",
+        "operationId": "company_model_api_companies__inn__model_get",
+        "parameters": [
+          {
+            "name": "inn",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Inn"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/mocks/egrul/{inn}": {
       "get": {
         "tags": [
@@ -347,8 +388,8 @@
         "tags": [
           "engine"
         ],
-        "summary": "Шесть свойств цели (наивный Байес; свободный текст — LLM с открытыми весами)",
-        "description": "Six properties of a goal (naive Bayes on the client's words). With OLLAMA_URL set, a free-text goal is first parsed\nby an open-weights LLM into type, amount and deadline — the properties still come from the model, never from the LLM.",
+        "summary": "Цель свободным текстом → тип, сумма, срок (ИИ читает) + шесть свойств",
+        "description": "A goal in free text → type, what, sum, deadline (read by the language model; when it is not reachable — by simple rules,\nand the answer says so), plus the six properties from the word model. The model only reads the client's numbers out.",
         "operationId": "goal_parse_api_goal_parse_post",
         "requestBody": {
           "content": {
@@ -382,19 +423,79 @@
         }
       }
     },
-    "/api/stations": {
+    "/api/ai/status": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "ИИ: доступен ли",
+        "description": "Is the language model reachable: ok · down · off (not configured). The screen shows it in the footer.",
+        "operationId": "ai_status_api_ai_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai/goal": {
       "post": {
         "tags": [
-          "engine"
+          "ai"
         ],
-        "summary": "Пересадки для компании и цели: таблица, шаблон или формулировки LLM (только слова)",
-        "description": "The transfer stations for a company and a goal: the hand-written ones for a demo goal, the template — worded by the\nopen-weights language model when OLLAMA_URL is set — for a goal in the client's own words. Words only: the numbers of\nevery station come from the same template in both engines.",
-        "operationId": "api_stations_api_stations_post",
+        "summary": "ИИ понимает цель: шесть свойств и плитка — словами",
+        "description": "The goal as the language model understands it: the six properties and the goal tile, by meaning. Words only.\nstate: ok · down (not reachable — the screen says «нужен ИИ») · error (the answer did not pass the checks).",
+        "operationId": "ai_goal_api_ai_goal_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StationsIn"
+                "$ref": "#/components/schemas/AIGoalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai/steps": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "ИИ называет шаги пересадки и следующие цели — словами, без чисел",
+        "description": "The kinds of smaller step that could grow this business to this goal (part · rent · used · demand · bottleneck) with a\nname, why, condition and what is unknown — and three next goals for the bank's slots. Words only: RedEngine sizes, checks\nand computes every step; a step that does not pass is not shown.",
+        "operationId": "ai_steps_api_ai_steps_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIGoalIn"
               }
             }
           },
@@ -1165,6 +1266,72 @@
   },
   "components": {
     "schemas": {
+      "AIGoalIn": {
+        "properties": {
+          "inn": {
+            "type": "string",
+            "title": "Inn",
+            "examples": [
+              "7700000007"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "equipment",
+              "working",
+              "expand",
+              "tender",
+              "gap"
+            ],
+            "title": "Type",
+            "default": "equipment"
+          },
+          "what": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "What",
+            "default": "",
+            "examples": [
+              "Маникюрный стол"
+            ]
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "inn"
+        ],
+        "title": "AIGoalIn"
+      },
+      "AIUsed": {
+        "properties": {
+          "goal": {
+            "type": "boolean",
+            "title": "Goal",
+            "description": "Свойства цели, как их понял ИИ",
+            "default": false
+          },
+          "steps": {
+            "type": "boolean",
+            "title": "Steps",
+            "description": "Шаги пересадки и следующие цели, которые назвал ИИ",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "AIUsed"
+      },
       "ActionIn": {
         "properties": {
           "action": {
@@ -1298,6 +1465,17 @@
               }
             ],
             "title": "Gain"
+          },
+          "ai": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AIUsed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Какие ответы языковой модели экран использовал для этой цели — сервер берёт те же"
           }
         },
         "type": "object",
@@ -1505,6 +1683,7 @@
           "use_ml": {
             "type": "boolean",
             "title": "Use Ml",
+            "description": "Модели этой компании (M1 · M2 · M3) с сервера; false — запечённые в экран для демо",
             "default": true
           }
         },
@@ -1555,55 +1734,6 @@
           "password"
         ],
         "title": "StaffAuth"
-      },
-      "StationsIn": {
-        "properties": {
-          "inn": {
-            "type": "string",
-            "title": "Inn"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "equipment",
-              "working",
-              "expand",
-              "tender",
-              "gap"
-            ],
-            "title": "Type",
-            "default": "equipment"
-          },
-          "what": {
-            "type": "string",
-            "maxLength": 60,
-            "title": "What",
-            "default": ""
-          },
-          "amount": {
-            "type": "number",
-            "maximum": 500000000.0,
-            "exclusiveMinimum": 0.0,
-            "title": "Amount",
-            "default": 3000000
-          },
-          "why": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Why"
-          }
-        },
-        "type": "object",
-        "required": [
-          "inn"
-        ],
-        "title": "StationsIn"
       },
       "SubmitIn": {
         "properties": {
@@ -1701,6 +1831,10 @@
     {
       "name": "engine",
       "description": "RedEngine и модели: свойства цели, скоринг, шесть ходов"
+    },
+    {
+      "name": "ai",
+      "description": "Языковая модель с открытыми весами: понимает цель и называет шаги словами — без чисел"
     },
     {
       "name": "mocks",

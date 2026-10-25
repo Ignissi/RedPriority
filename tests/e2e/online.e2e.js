@@ -1,9 +1,11 @@
-// End-to-end on the served screen: the models feed the screen, the screen's RedEngine equals the server's, the client
-// walks a path to the money, a new business lands in manual review, the bank approves it from the conveyor.
-// node tests/e2e/online.e2e.js http://localhost:8000
+// End-to-end on the served screen: the models feed the screen, the screen's RedEngine equals the server's (also on the
+// language model's words), the language model is visible — or its absence is, the client walks a path to the money, a new
+// business lands in manual review, the bank approves it from the conveyor.
+// node tests/e2e/online.e2e.js http://localhost:8000 [http://127.0.0.1:8099 — the fake LLM's control, to test its absence]
 const { chromium } = require('playwright');
 
 const BASE = process.argv[2] || 'http://localhost:8000';
+const FAKE = process.argv[3] || null;
 const DEMO_INN = { ceh: '7700000007', zerno: '772900000014', polka: '7703000011' };
 let fails = 0;
 const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) fails++; };
@@ -15,45 +17,93 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(BASE + '/');
-  await page.waitForFunction(() => window.__RPO && window.__RPO.on && window.__RPO.mlSteps, null, { timeout: 15000 });
+  await page.waitForFunction(() => window.__RPO && window.__RPO.on && window.__RP.CO.ml, null, { timeout: 30000 });
 
-  console.log('M2 feeds the screen');
-  const ml = await page.evaluate(async () => (await (await fetch('/api/companies/7700000007/steps')).json()).steps);
+  console.log('The models feed the screen');
+  const ml = await page.evaluate(async () => (await (await fetch('/api/companies/7700000007/model')).json()));
   const s = await page.evaluate(() => Object.fromEntries(Object.entries(__RP.S).map(([k, v]) => [k, [v.p, v.days]])));
-  ok(Object.keys(ml).every(k => s[k][0] === ml[k].p && s[k][1] === ml[k].days), 'every step of Цех № 7 carries the model’s odds and days');
+  ok(Object.keys(ml.steps).every(k => s[k][0] === ml.steps[k].p && s[k][1] === ml.steps[k].days), 'M2: every step of Цех № 7 carries the model’s odds and days');
+  const same = await page.evaluate(m => JSON.stringify(__RP.ML_BAKED.ceh.appr) === JSON.stringify(m.appr) && JSON.stringify(__RP.ML_BAKED.ceh.eff) === JSON.stringify(m.eff), ml);
+  ok(same, 'M1 formula and M3 curves: the baked screen and the server agree');
+  const llm = await page.evaluate(async () => (await (await fetch('/api/ai/status')).json()));
+  console.log('    language model:', JSON.stringify(llm));
 
   console.log('RedEngine parity: screen vs server, on the model numbers');
   let n = 0, bad = [];
   for (const co of ['ceh', 'zerno', 'polka']) {
     await page.click(`#coSw [data-co="${co}"]`);
-    await page.waitForFunction(inn => __RPO.mlInn === inn && __RPO.mlSteps && __RP.CO.id, DEMO_INN[co]);
+    await page.waitForFunction(inn => __RPO.mlInn === inn && __RP.CO.ml && __RP.CO.id, DEMO_INN[co]);
     await page.waitForTimeout(150);
-    const res = await page.evaluate(async ({ co, inn }) => {
+    const res = await page.evaluate(async ({ co, inn, aiOn }) => {
       const tok = (await (await fetch('/api/auth/client', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ inn }) })).json()).token;
       const out = [];
       const what = __RP.CO.whats;
-      for (const type of ['equipment', 'working', 'expand', 'tender', 'gap'])
+      const post = (u, b) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify(b) }).then(r => r.json());
+      for (const type of ['equipment', 'working', 'expand', 'tender', 'gap']) {
+        // a goal in the client's own words with the language model's answer (when the model is on the stand)
+        const AIW = 'Маникюрный стол';
+        if (aiOn) {
+          Object.assign(__RP.G, { type, what: AIW });
+          const g = await post('/api/ai/goal', { inn, type, what: AIW }), st = await post('/api/ai/steps', { inn, type, what: AIW });
+          if (g.state === 'ok') __RP.GOAL_AI[__RP.goalKey()] = { props: g.props, model: g.model };
+          if (st.state === 'ok') __RP.STATION_TXT[__RP.goalKey()] = { rows: st.rows, model: st.model };
+        }
         for (const amount of [600000, 2500000, 6000000, 15000000, 60000000])
           for (const client of [true, false])
             for (const prio of ['balance', 'speed', 'cost'])
-              for (const [maxPay, w] of [[null, what[type][0]], [60000, what[type][0]], [null, 'Печки']]) {   // the demo goal and a goal in the client's own words
+              for (const [maxPay, w] of [[null, what[type][0]], [60000, what[type][0]], [null, 'Печки'], ...(aiOn ? [[null, AIW]] : [])]) {   // demo goal · own words, no model · own words, the model's answer
                 Object.assign(__RP.G, { type, what: w, amount, deadline: 45, maxPay, client, stmt: false, noCol: false, noLease: false, why: null, over: {} });
                 Object.assign(__RP.ST, { prio, op: null, xi: 0, pin: null, refused: false, gain: null });
+                const k = __RP.goalKey(), ai = { goal: !!__RP.GOAL_AI[k], steps: !!__RP.STATION_TXT[k] };
                 const pl = __RP.plan();
-                const r = await (await fetch('/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-                  body: JSON.stringify({ inn, goal: { type, what: w, amount, deadline: 45, maxPay }, state: { prio }, client }) })).json();
+                const r = await post('/api/plan', { inn, goal: { type, what: w, amount, deadline: 45, maxPay }, state: { prio, ai }, client });
                 const d = r.decision;
                 const a = [pl.op, pl.red && pl.red.key, pl.red && Math.round(pl.red.days), pl.red && pl.red.P];
                 const b = [d.op, d.red && d.red.key, d.red && Math.round(d.red.days), d.red && d.red.P];
                 const xa = pl.op === 'xfer' && __RP.XFER ? __RP.XFER.a : null, xb = d.op === 'xfer' && d.xfer ? d.xfer.a : null;   // a transfer: the same station sum on both sides
                 out.push({ same: a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && Math.abs((a[3] || 0) - (b[3] || 0)) < 1e-9 && xa === xb, case: [co, type, amount, client, prio, maxPay, w], a, b });
               }
+      }
       return out;
-    }, { co, inn: DEMO_INN[co] });
+    }, { co, inn: DEMO_INN[co], aiOn: llm.state === 'ok' });
     n += res.length; bad = bad.concat(res.filter(r => !r.same));
   }
   ok(bad.length === 0, `${n - bad.length}/${n} plans identical (op, path, days, P)`);
   bad.slice(0, 5).forEach(b => console.log('    ', JSON.stringify(b)));
+
+  console.log('The language model on the screen');
+  await page.click('#coSw [data-co="ceh"]');
+  await page.evaluate(() => __RP.go(1));
+  await page.fill('#gWhat', 'Маникюрный стол');
+  if (llm.state === 'ok') {
+    await page.waitForFunction(() => __RP.GOAL_AI[__RP.goalKey()] && __RP.STATION_TXT[__RP.goalKey()], null, { timeout: 180000 });
+    const chips = await page.textContent('#pchips1');
+    ok(/ИИ/.test(chips), 'the goal’s properties are marked as read by the model: ' + (await page.textContent('#pchipsW')).trim());
+    await page.evaluate(() => { __RP.G.amount = 20000000; __RP.go(2); });
+    await page.waitForFunction(() => document.getElementById('ctabar').classList.contains('on'), null, { timeout: 15000 });
+    await page.waitForFunction(() => !__RP.lastPl || __RP.lastPl.op !== 'xfer' || document.getElementById('why3').textContent.length > 0, null, { timeout: 15000 });
+    const why3 = await page.evaluate(() => document.getElementById('why3').textContent);
+    const x = await page.evaluate(() => __RP.lastPl && __RP.lastPl.op);
+    ok(x !== 'xfer' || /ИИ/.test(why3), `the transfer cards say who named the steps (${x}): ${why3.slice(0, 90)}`);
+    const foot = await page.textContent('#rpAi');
+    ok(/ИИ/.test(foot) && /на связи/.test(foot), 'footer: ' + foot.trim());
+    if (FAKE) {
+      await fetch(FAKE + '/__mode', { method: 'POST', body: JSON.stringify({ mode: 'absent' }) });
+      await page.evaluate(() => { __RP.G.what = 'Кресло барбера'; __RP.go(1); __RP.go(2); });
+      await page.waitForFunction(() => /недоступен/.test(document.getElementById('rpAi').textContent), null, { timeout: 30000 });
+      const tr = await page.evaluate(() => JSON.stringify(__RP.lastPl && __RP.lastPl.op));
+      const eng = await page.evaluate(() => [...document.querySelectorAll('#engp *')].map(e => e.textContent).join(' '));
+      ok(/нужен ИИ/.test(eng) || tr !== '"xfer"', 'the model is gone → the screen says «нужен ИИ», no made-up step');
+      await fetch(FAKE + '/__mode', { method: 'POST', body: JSON.stringify({ mode: 'good' }) });
+    }
+  } else {
+    await page.evaluate(() => { __RP.G.amount = 20000000; __RP.go(2); });
+    await page.waitForFunction(() => document.getElementById('ctabar').classList.contains('on'), null, { timeout: 15000 });
+    const foot = await page.textContent('#rpAi');
+    ok(/ИИ/.test(foot) && /(недоступен|не подключён)/.test(foot), 'no model on the stand — the footer says it: ' + foot.trim());
+  }
+  await page.evaluate(() => { const C = __RP.CO; Object.assign(__RP.G, { type: C.def.type, what: C.whats[C.def.type][0], amount: C.def.amount, deadline: C.def.deadline, maxPay: C.def.maxPay, why: C.def.why, client: true, over: {} });
+    Object.assign(__RP.ST, { op: null, xi: 0, pin: null, prio: 'balance' }); __RP.syncGoalForm(); __RP.go(1); });
 
   console.log('Client: Цех № 7, the RedPriority path to the money');
   await page.click('#coSw [data-co="ceh"]');
@@ -91,7 +141,7 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
   await page.evaluate(() => __RP.go(1));
   await page.click('.who [data-who="new"]');
   await page.click('#rpInn [data-inn="7700000077"]');
-  await page.waitForFunction(() => __RP.CO.id === '7700000077' && __RPO.mlInn === '7700000077', null, { timeout: 8000 });
+  await page.waitForFunction(() => __RP.CO.id === '7700000077' && __RPO.mlInn === '7700000077' && __RP.CO.ml, null, { timeout: 15000 });
   const found = await page.textContent('#coFound');
   ok(/Склад-М/.test(found), `found by INN: ${found.trim().slice(0, 70)}`);
   await page.evaluate(() => __RP.go(2));

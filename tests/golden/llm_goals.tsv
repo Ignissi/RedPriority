@@ -1,0 +1,309 @@
+# okved	tile	what	form split repeat effect lag pledge — 300 labelled goals of small businesses (tools/eval_llm.py)
+services	equipment	Маникюрный стол	asset none once rev 1 none
+services	equipment	Кресло для педикюра	asset none once rev 1 none
+services	equipment	Кресло барбера	asset none once rev 1 none
+services	equipment	Мойка для парикмахерской	asset none once rev 1 none
+services	equipment	Кушетка для косметолога	asset none once rev 1 none
+services	equipment	Лампа для маникюра и вытяжка	asset none once rev 1 none
+services	equipment	Зеркала и консоли для салона	asset none once rev 1 none
+services	equipment	Стол мастера бровей	asset none once rev 1 none
+services	equipment	Массажный стол	asset none once rev 1 none
+services	equipment	Солярий вертикальный	asset none once rev 1 none
+services	equipment	Стерилизатор и сухожар	asset none once rev 1 none
+services	equipment	Кресло визажиста	asset none once rev 1 none
+services	equipment	Тренажёры для студии	asset none once rev 1 none
+services	equipment	Беговые дорожки для фитнес-клуба	asset none once rev 1 none
+services	equipment	Оборудование для йога-студии	asset none once rev 1 none
+services	equipment	Фотостудийный свет	asset none once rev 1 none
+services	equipment	Камера и объективы для фотостудии	asset none once rev 1 none
+services	equipment	Парогенератор для химчистки	asset none once rev 1 none
+services	equipment	Профессиональная поломоечная машина	asset none once rev 1 none
+services	equipment	Пылесосы для клининга	asset none once rev 1 none
+services	equipment	Аппарат лазерной эпиляции	asset none once rev 1 self
+services	equipment	Стоматологическая установка	asset none once rev 1 self
+services	equipment	Рентген для стоматологии	asset none once rev 1 self
+services	equipment	УЗИ-аппарат для клиники	asset none once rev 1 self
+services	equipment	Подъёмник для автосервиса	asset none once rev 1 self
+services	equipment	Стенд развал-схождения	asset none once rev 1 self
+services	equipment	Шиномонтажный станок	asset none once rev 1 self
+services	equipment	Компрессор для автомойки	asset none once rev 1 self
+services	equipment	Аппарат высокого давления для мойки	asset none once rev 1 self
+services	equipment	Покрасочная камера для автосервиса	asset none once rev 1 self
+services	equipment	Электрокары для гольф-поля	asset none once rev 1 self
+services	equipment	Газонокосилка для поля	asset none once rev 1 self
+services	equipment	Тренажёр-симулятор гольфа	asset none once rev 1 self
+services	equipment	Фургон для выездного клининга	asset none once rev 1 self
+services	equipment	Автомобиль для выездного ремонта	asset none once rev 1 self
+services	equipment	Компьютеры для администраторов	asset none once save 1 none
+services	equipment	Онлайн-касса и терминал	asset none once save 1 none
+services	equipment	Ноутбуки для учебного центра	asset none once save 1 none
+services	equipment	Проектор и экраны для классов	asset none once save 1 none
+services	equipment	Заменить старый компрессор в автосервисе	asset none once save 0 self
+services	equipment	Новый котёл вместо старого в бане	asset none once save 0 self
+services	equipment	Заменить изношенный подъёмник	asset none once save 0 self
+services	working	Расходники для салона на сезон	liq batches cycle rev 1 none
+services	working	Гель-лаки и материалы	liq batches cycle rev 1 none
+services	working	Шины на сезон для шиномонтажа	liq batches cycle rev 1 none
+services	working	Запчасти и масла для автосервиса	liq batches cycle rev 1 none
+services	working	Химия для клининга	liq batches cycle rev 1 none
+services	working	Косметика для перепродажи в салоне	liq batches cycle rev 1 none
+services	working	Мячи и клюшки в прокат	liq batches cycle rev 1 none
+services	working	Корма и наполнители для зоосалона	liq batches cycle rev 1 none
+services	working	Ткани для ателье	liq batches cycle rev 1 none
+services	working	Материалы для стоматологии	liq batches cycle rev 1 none
+services	working	Химия для клининга оптом	liq batches cycle save 0 none
+services	working	Расходники для салона оптом со скидкой	liq batches cycle save 0 none
+services	working	Масла и фильтры оптом	liq batches cycle save 0 none
+services	expand	Ремонт салона	cash stages once rev 3 none
+services	expand	Отделка второго кабинета	cash stages once rev 3 none
+services	expand	Ремонт зала фитнес-клуба	cash stages once rev 3 none
+services	expand	Ремонт помещения под стоматологию	cash stages once rev 3 none
+services	expand	Ремонт бокса автосервиса	cash stages once rev 3 none
+services	expand	Благоустройство гольф-поля	cash stages once rev 3 none
+services	expand	Новое покрытие на корте	cash stages once rev 3 none
+services	expand	Перепланировка студии	cash stages once rev 3 none
+services	expand	Второй салон	cash none once rev 3 none
+services	expand	Новый филиал клиники	cash none once rev 3 none
+services	expand	Вторая автомойка	cash none once rev 3 none
+services	expand	Детская студия в новом районе	cash none once rev 3 none
+services	expand	Второй фитнес-зал	cash none once rev 3 none
+services	expand	Открыть барбершоп	cash none once rev 3 none
+services	expand	Запуск выездного клининга	cash stages once rev 1 none
+services	expand	Онлайн-запись и реклама	cash stages once rev 1 none
+services	expand	Запуск онлайн-курсов	cash stages once rev 1 none
+services	expand	Сайт и продвижение салона	cash stages once rev 1 none
+services	expand	Мобильная бригада ремонта	cash stages once rev 1 none
+services	tender	Обеспечение заявки на уборку школ	guar none once rev 1 none
+services	tender	Гарантия на обслуживание автопарка	guar none once rev 1 none
+services	tender	Тендер на клининг поликлиники	guar none once rev 1 none
+services	tender	Банковская гарантия на охрану объекта	guar none once rev 1 none
+services	tender	Исполнение контракта на уборку	liq stages once rev 1 none
+services	tender	Аванс на обслуживание бизнес-центра	liq stages once rev 1 none
+services	gap	Зарплата мастерам	liq batches once keep 0 none
+services	gap	Аренда салона за квартал	liq batches once keep 0 none
+services	gap	Налоги после сезона	liq batches once keep 0 none
+services	gap	Предоплата поставщику материалов	liq batches once keep 0 none
+services	gap	Ждём оплату от корпоративного клиента	liq batches once keep 0 none
+services	equipment	CRM для салона	cash none once save 1 none
+services	equipment	Программа записи клиентов	cash none once save 1 none
+cafe	equipment	Кофемашина	asset none once rev 1 self
+cafe	equipment	Вторая кофемашина	asset none once rev 1 self
+cafe	equipment	Кофемолка жерновая	asset none once rev 1 self
+cafe	equipment	Холодильная витрина	asset none once rev 1 self
+cafe	equipment	Пароконвектомат	asset none once rev 1 self
+cafe	equipment	Печь для пиццы	asset none once rev 1 self
+cafe	equipment	Ротационная печь для пекарни	asset none once rev 1 self
+cafe	equipment	Тестомес	asset none once rev 1 self
+cafe	equipment	Расстоечный шкаф	asset none once rev 1 self
+cafe	equipment	Фудтрак	asset none once rev 1 self
+cafe	equipment	Посудомоечная машина для кафе	asset none once rev 1 self
+cafe	equipment	Шоковая заморозка	asset none once rev 1 self
+cafe	equipment	Мороженица для кафе	asset none once rev 1 self
+cafe	equipment	Ледогенератор	asset none once rev 1 self
+cafe	equipment	Гриль для бургерной	asset none once rev 1 self
+cafe	equipment	Мебель для зала кафе	asset none once rev 1 none
+cafe	equipment	Барная стойка	asset none once rev 1 none
+cafe	equipment	Столы и стулья для веранды	asset none once rev 1 none
+cafe	equipment	Посуда и инвентарь	asset none once rev 1 none
+cafe	equipment	Заменить старую печь в пекарне	asset none once save 0 self
+cafe	equipment	Новая вытяжка вместо старой	asset none once save 0 self
+cafe	equipment	Заменить холодильные камеры	asset none once save 0 self
+cafe	working	Зерно и молоко на сезон	liq batches cycle rev 1 none
+cafe	working	Мука и масло на квартал	liq batches cycle rev 1 none
+cafe	working	Продукты на новогодний сезон	liq batches cycle rev 1 none
+cafe	working	Сиропы и десерты	liq batches cycle rev 1 none
+cafe	working	Заготовки для кейтеринга	liq batches cycle rev 1 none
+cafe	working	Кофе для перепродажи	liq batches cycle rev 1 none
+cafe	working	Чай и упаковка	liq batches cycle rev 1 none
+cafe	working	Продукты под банкет	liq batches once rev 1 none
+cafe	working	Закупка под выездной кейтеринг	liq batches once rev 1 none
+cafe	working	Сырьё под заказ сети магазинов	liq batches once rev 1 none
+cafe	working	Мука оптом	liq batches cycle save 0 none
+cafe	working	Стаканы и крышки оптом	liq batches cycle save 0 none
+cafe	expand	Вторая кофейня	cash none once rev 3 none
+cafe	expand	Кофейня в бизнес-центре	cash none once rev 3 none
+cafe	expand	Точка в фуд-корте	cash none once rev 3 none
+cafe	expand	Пекарня в новом районе	cash none once rev 3 none
+cafe	expand	Открыть пиццерию	cash none once rev 3 none
+cafe	expand	Кофе-остров в торговом центре	cash none once rev 3 none
+cafe	expand	Ремонт зала кафе	cash stages once rev 3 none
+cafe	expand	Летняя веранда	cash stages once rev 3 none
+cafe	expand	Ремонт кухни	cash stages once rev 3 none
+cafe	expand	Ремонт фасада и вывеска	cash stages once rev 3 none
+cafe	expand	Запуск доставки	cash stages once rev 1 none
+cafe	expand	Окно выдачи навынос	cash stages once rev 1 none
+cafe	expand	Своя доставка выпечки	cash stages once rev 1 none
+cafe	tender	Кофе для бизнес-центра	guar none once rev 1 none
+cafe	tender	Питание в школе по контракту	guar none once rev 1 none
+cafe	tender	Тендер на кейтеринг мероприятий	guar none once rev 1 none
+cafe	tender	Исполнение контракта на питание	liq stages once rev 1 none
+cafe	gap	Аренда и зарплата	liq batches once keep 0 none
+cafe	gap	Налоги за квартал	liq batches once keep 0 none
+cafe	gap	Зарплата поварам до поступлений	liq batches once keep 0 none
+cafe	gap	Предоплата поставщику продуктов	liq batches once keep 0 none
+cafe	equipment	Вентиляция на кухне	cash stages once save 1 none
+cafe	equipment	Энергосберегающее освещение зала	cash stages once save 1 none
+retail	equipment	Кассы и стеллажи	asset none once rev 1 none
+retail	equipment	Торговое оборудование	asset none once rev 1 none
+retail	equipment	Стеллажи для склада	asset none once rev 1 none
+retail	equipment	Витрины для ювелирки	asset none once rev 1 none
+retail	equipment	Холодильник для цветов	asset none once rev 1 none
+retail	equipment	Примерочные и вешала	asset none once rev 1 none
+retail	equipment	Прикассовая зона	asset none once rev 1 none
+retail	equipment	Фургон для доставки заказов	asset none once rev 1 self
+retail	equipment	Холодильная камера для магазина	asset none once rev 1 self
+retail	equipment	Терминал сбора данных и сканеры	asset none once rev 1 self
+retail	equipment	Компьютеры и принтеры	asset none once save 1 none
+retail	equipment	Онлайн-кассы для сети	asset none once save 1 none
+retail	working	Товар на сезон	liq batches cycle rev 1 none
+retail	working	Товар к школьному сезону	liq batches cycle rev 1 none
+retail	working	Цветы к 8 марта	liq batches cycle rev 1 none
+retail	working	Новогодний ассортимент	liq batches cycle rev 1 none
+retail	working	Одежда на весну	liq batches cycle rev 1 none
+retail	working	Игрушки к праздникам	liq batches cycle rev 1 none
+retail	working	Стройматериалы на сезон	liq batches cycle rev 1 none
+retail	working	Продукты для магазина	liq batches cycle rev 1 none
+retail	working	Корма для зоомагазина	liq batches cycle rev 1 none
+retail	working	Запчасти для магазина	liq batches cycle rev 1 none
+retail	working	Книги к учебному году	liq batches cycle rev 1 none
+retail	working	Подарки к праздникам	liq batches cycle rev 1 none
+retail	working	Товар для маркетплейса	liq batches cycle rev 1 none
+retail	working	Летняя обувь	liq batches cycle rev 1 none
+retail	working	Велосипеды к сезону	liq batches cycle rev 1 none
+retail	working	Партия под заказ сети	liq batches once rev 1 none
+retail	working	Товар под оптовый заказ	liq batches once rev 1 none
+retail	working	Закупка под маркетплейс-акцию	liq batches once rev 1 none
+retail	working	Оптовая закупка со скидкой	liq batches cycle save 0 none
+retail	working	Товар напрямую у производителя	liq batches cycle save 0 none
+retail	expand	Второй магазин	cash none once rev 3 none
+retail	expand	Магазин в торговом центре	cash none once rev 3 none
+retail	expand	Островок в ТЦ	cash none once rev 3 none
+retail	expand	Пункт выдачи заказов	cash none once rev 3 none
+retail	expand	Отдел у партнёра	cash none once rev 3 none
+retail	expand	Ремонт торгового зала	cash stages once rev 3 none
+retail	expand	Новая вывеска и витрины	cash stages once rev 3 none
+retail	expand	Расширение склада	cash stages once rev 3 none
+retail	expand	Интернет-магазин	cash stages once rev 1 none
+retail	expand	Запуск продаж на маркетплейсе	cash stages once rev 1 none
+retail	expand	Онлайн-витрина и доставка	cash stages once rev 1 none
+retail	expand	Покупка помещения под магазин	asset none once save 1 self
+retail	expand	Выкуп арендуемого помещения	asset none once save 1 self
+retail	tender	Поставка в детские сады	guar none once rev 1 none
+retail	tender	Поставка канцтоваров в школы	guar none once rev 1 none
+retail	tender	Обеспечение заявки на поставку продуктов	guar none once rev 1 none
+retail	tender	Исполнение контракта на поставку	liq stages once rev 1 none
+retail	gap	Предоплата поставщику	liq batches once keep 0 none
+retail	gap	Зарплата продавцам	liq batches once keep 0 none
+retail	gap	Аренда за три месяца	liq batches once keep 0 none
+retail	gap	Налоги после распродажи	liq batches once keep 0 none
+retail	gap	Ждём выплату от маркетплейса	liq batches once keep 0 none
+manufacturing	equipment	Станок ЧПУ	asset none once rev 3 self
+manufacturing	equipment	Кромкооблицовочный станок	asset none once rev 3 self
+manufacturing	equipment	Форматно-раскроечный станок	asset none once rev 3 self
+manufacturing	equipment	Линия упаковки	asset none once rev 3 self
+manufacturing	equipment	Лазерный станок для резки	asset none once rev 3 self
+manufacturing	equipment	Гибочный пресс	asset none once rev 3 self
+manufacturing	equipment	Швейные машины для цеха	asset none once rev 3 self
+manufacturing	equipment	Термопластавтомат	asset none once rev 3 self
+manufacturing	equipment	Линия розлива	asset none once rev 3 self
+manufacturing	equipment	Сушильная камера для древесины	asset none once rev 3 self
+manufacturing	equipment	3D-принтер промышленный	asset none once rev 3 self
+manufacturing	equipment	Печатная машина для типографии	asset none once rev 3 self
+manufacturing	equipment	Экструдер	asset none once rev 3 self
+manufacturing	equipment	Пресс для брикетов	asset none once rev 3 self
+manufacturing	equipment	Фрезер с ЧПУ для камня	asset none once rev 3 self
+manufacturing	equipment	Оборудование для цеха	asset stages once rev 3 self
+manufacturing	equipment	Линия под новое направление	asset stages once rev 3 self
+manufacturing	equipment	Комплект оборудования для мастерской	asset stages once rev 3 self
+manufacturing	equipment	Замена старого станка	asset none once save 0 self
+manufacturing	equipment	Новый компрессор вместо старого	asset none once save 0 self
+manufacturing	equipment	Заменить изношенный пресс	asset none once save 0 self
+manufacturing	equipment	Погрузчик для склада	asset none once rev 1 self
+manufacturing	equipment	Грузовик для отгрузок	asset none once rev 1 self
+manufacturing	working	Плита и фурнитура на сезон	liq batches cycle rev 1 none
+manufacturing	working	Сырьё на квартал	liq batches cycle rev 1 none
+manufacturing	working	Ткань и наполнитель	liq batches cycle rev 1 none
+manufacturing	working	Металл на квартал	liq batches cycle rev 1 none
+manufacturing	working	Гранулы пластика	liq batches cycle rev 1 none
+manufacturing	working	Бумага и краска для типографии	liq batches cycle rev 1 none
+manufacturing	working	Древесина на сезон	liq batches cycle rev 1 none
+manufacturing	working	Фурнитура и комплектующие	liq batches cycle rev 1 none
+manufacturing	working	Материалы под крупный заказ	liq batches once rev 1 none
+manufacturing	working	Закупка под контракт	liq batches once rev 1 none
+manufacturing	working	Сырьё под экспортную партию	liq batches once rev 1 none
+manufacturing	working	Фурнитура оптом	liq batches cycle save 0 none
+manufacturing	working	Металл оптом со скидкой	liq batches cycle save 0 none
+manufacturing	expand	Ремонт цеха	cash stages once rev 3 none
+manufacturing	expand	Новый участок покраски	cash stages once rev 3 none
+manufacturing	expand	Расширение склада	cash stages once rev 3 none
+manufacturing	expand	Вторая смена: свет и вытяжка	cash stages once rev 3 none
+manufacturing	expand	Покупка цеха	asset none once save 1 self
+manufacturing	expand	Выкуп арендуемого цеха	asset none once save 1 self
+manufacturing	expand	Второй цех	cash none once rev 3 none
+manufacturing	expand	Шоурум для мебели	cash none once rev 3 none
+manufacturing	tender	Обеспечение контракта	guar none once rev 1 none
+manufacturing	tender	Поставка мебели в школы	guar none once rev 1 none
+manufacturing	tender	Гарантия исполнения контракта	guar none once rev 1 none
+manufacturing	tender	Госзакупка по 44-ФЗ	guar none once rev 1 none
+manufacturing	tender	Обеспечение заявки на поставку спецодежды	guar none once rev 1 none
+manufacturing	tender	Аванс на исполнение контракта	liq stages once rev 1 none
+manufacturing	tender	Исполнение госконтракта	liq stages once rev 1 none
+manufacturing	tender	Контракт без аванса заказчика	liq stages once rev 1 none
+manufacturing	gap	Зарплата и налоги	liq batches once keep 0 none
+manufacturing	gap	Зарплата сотрудникам	liq batches once keep 0 none
+manufacturing	gap	Кассовый разрыв	liq batches once keep 0 none
+manufacturing	gap	Оплата поставщику до отгрузки	liq batches once keep 0 none
+manufacturing	equipment	Вентиляция и свет в цех	cash stages once save 1 none
+manufacturing	equipment	Солнечные панели на крышу цеха	cash stages once save 1 none
+construction	equipment	Экскаватор	asset none once rev 1 self
+construction	equipment	Мини-погрузчик	asset none once rev 1 self
+construction	equipment	Бетономешалка	asset none once rev 1 self
+construction	equipment	Леса и опалубка	asset none once rev 1 self
+construction	equipment	Автокран	asset none once rev 1 self
+construction	equipment	Самосвал	asset none once rev 1 self
+construction	equipment	Генератор для объекта	asset none once rev 1 self
+construction	equipment	Перфораторы и инструмент бригады	asset none once rev 1 self
+construction	equipment	Заменить старый экскаватор	asset none once save 0 self
+construction	working	Материалы на сезон	liq batches cycle rev 1 none
+construction	working	Кирпич и цемент	liq batches cycle rev 1 none
+construction	working	Окна и двери под объекты	liq batches cycle rev 1 none
+construction	working	Кровельные материалы	liq batches cycle rev 1 none
+construction	working	Материалы под объект	liq batches once rev 1 none
+construction	working	Закупка под подряд	liq batches once rev 1 none
+construction	working	Материалы под ремонт школы	liq batches once rev 1 none
+construction	expand	Склад для материалов	cash stages once rev 3 none
+construction	expand	Офис и база бригады	cash stages once rev 3 none
+construction	tender	Гарантия на ремонт школы	guar none once rev 1 none
+construction	tender	Обеспечение заявки на благоустройство	guar none once rev 1 none
+construction	tender	Гарантия возврата аванса	guar none once rev 1 none
+construction	tender	Тендер на ремонт дорог	guar none once rev 1 none
+construction	tender	Исполнение контракта на ремонт	liq stages once rev 1 none
+construction	tender	Подряд без аванса	liq stages once rev 1 none
+construction	gap	Зарплата бригадам	liq batches once keep 0 none
+construction	gap	Налоги до оплаты заказчика	liq batches once keep 0 none
+construction	gap	Ждём оплату по актам	liq batches once keep 0 none
+transport	equipment	Грузовик для доставки	asset none once rev 1 self
+transport	equipment	Газель фургон для развозки	asset none once rev 1 self
+transport	equipment	Тягач	asset none once rev 1 self
+transport	equipment	Полуприцеп-рефрижератор	asset none once rev 1 self
+transport	equipment	Микроавтобус для перевозок	asset none once rev 1 self
+transport	equipment	Эвакуатор	asset none once rev 1 self
+transport	equipment	Электросамокаты для курьеров	asset none once rev 1 self
+transport	equipment	Второй грузовик	asset none once rev 1 self
+transport	equipment	Автобус для туров	asset none once rev 1 self
+transport	equipment	Заменить старую фуру	asset none once save 0 self
+transport	equipment	Новый двигатель для тягача	asset none once save 0 self
+transport	working	Топливо на квартал	liq batches cycle rev 1 none
+transport	working	Шины на сезон для автопарка	liq batches cycle rev 1 none
+transport	working	Запчасти на склад	liq batches cycle rev 1 none
+transport	expand	Ремонт гаража	cash stages once rev 3 none
+transport	expand	Стоянка и мойка для автопарка	cash stages once rev 3 none
+transport	expand	Запуск межгорода	cash stages once rev 1 none
+transport	expand	Курьерская доставка в новом районе	cash stages once rev 1 none
+transport	tender	Перевозка школьников по контракту	guar none once rev 1 none
+transport	tender	Обеспечение заявки на перевозки	guar none once rev 1 none
+transport	tender	Вывоз мусора по контракту	guar none once rev 1 none
+transport	tender	Исполнение контракта на перевозку	liq stages once rev 1 none
+transport	gap	Зарплата водителям	liq batches once keep 0 none
+transport	gap	Лизинговые платежи до оплаты рейсов	liq batches once keep 0 none
+transport	gap	Ждём оплату от грузоотправителя	liq batches once keep 0 none

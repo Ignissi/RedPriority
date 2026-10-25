@@ -54,7 +54,7 @@ def postman():
     wait = ["const a = pm.response.json(), n = +(pm.collectionVariables.get('tries') || 0);",
             "if (a.transient && n < 30) { pm.collectionVariables.set('tries', n + 1); setTimeout(() => {}, 500); postman.setNextRequest(pm.info.requestName); }",
             "else { pm.collectionVariables.set('tries', 0); pm.test('конвейер дошёл до решения', () => pm.expect(a.transient).to.eql(false)); }"]
-    goal = {"type": "equipment", "what": "Станок ЧПУ", "amount": 3000000, "deadline": 45}
+    goal = {"type": "equipment", "what": "Станок ЧПУ", "amount": 8000000, "deadline": 45}
     col = {
         "info": {"name": "RedPriority API", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
                  "description": "Сквозной сценарий: клиент → конвейер → сотрудник банка → выдача. Запускать по порядку (Runner). base = http://localhost:8000"},
@@ -70,7 +70,10 @@ def postman():
                 req("Вход клиента по ИНН", "POST", "/api/auth/client", {"inn": "{{inn}}"}, tests=ok + ["pm.collectionVariables.set('client_token', pm.response.json().token);"]),
                 req("Свойства цели (наивный Байес)", "POST", "/api/goal/parse", {"type": "working", "what": "Плита и фурнитура на сезон", "why": "season"}, tests=ok),
                 req("Шаги маршрута: шансы и сроки M2", "GET", "/api/companies/{{inn}}/steps", tests=ok),
-                req("Пересадки для цели в словах клиента (слова — LLM или шаблон, числа — движок)", "POST", "/api/stations", {"inn": "{{inn}}", "type": "equipment", "what": "Печки", "amount": 13600000, "why": "orders"}, tests=ok),
+                req("Модели компании для RedEngine: M2 · M1 формулой · M3 · M0 на сетке", "GET", "/api/companies/{{inn}}/model", tests=ok),
+                req("ИИ на стенде?", "GET", "/api/ai/status", tests=ok),
+                req("ИИ понимает цель (свойства и плитка — словами; state: ok · down · loading · error)", "POST", "/api/ai/goal", {"inn": "{{inn}}", "type": "equipment", "what": "Маникюрный стол"}, tests=ok),
+                req("ИИ называет шаги пересадки и следующие цели (без чисел)", "POST", "/api/ai/steps", {"inn": "{{inn}}", "type": "equipment", "what": "Маникюрный стол"}, tests=ok),
                 req("RedEngine: путь RedPriority и шесть ходов", "POST", "/api/plan", {"inn": "{{inn}}", "goal": {"type": "working", "what": "Плита и фурнитура на сезон", "amount": 20000000, "deadline": 45}}, "client_token", ok),
                 req("Создать заявку (черновик)", "POST", "/api/applications", {"goal": goal}, "client_token", ok + ["pm.collectionVariables.set('app_id', pm.response.json().id);"]),
                 req("Подать: сервер пересчитывает путь", "POST", "/api/applications/{{app_id}}/submit", {"state": {"prio": "balance"}}, "client_token", ok),

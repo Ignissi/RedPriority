@@ -4,6 +4,13 @@ PostgreSQL 16 в Docker (SQLite — для локального запуска �
 
 ```mermaid
 erDiagram
+    ai_answers {
+        string key PK
+        string task
+        string model
+        json answer
+        timestamptz created_at
+    }
     companies {
         int id PK
         string inn UK

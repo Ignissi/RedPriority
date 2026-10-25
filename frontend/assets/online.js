@@ -1,8 +1,9 @@
 /* RedPriority · online layer.
-   The same screen, now with a server behind it: the trained models give every route step its own odds and days for
-   this company, the chosen path becomes an application that walks the bank's conveyor, and the bank lens gets the
-   live queue with the employee's card. Loaded only by the served build (tools/build_frontend.py); without the API
-   the screen keeps working on its own numbers. */
+   The same screen, now with a server behind it: the trained models for this company (M2 steps, M1 as a formula, M3 effects)
+   replace the baked ones, the language model understands the goal and names the candidate steps — words only, RedEngine
+   computes every number — the chosen path becomes an application that walks the bank's conveyor, and the bank lens gets the
+   live queue with the employee's card. Loaded only by the served build (tools/build_frontend.py); without the API the screen
+   keeps working on its own baked numbers and says plainly that the language model is not here. */
 (() => {
   'use strict';
   const R = window.__RP;
@@ -24,8 +25,6 @@
   const INN_DEMO = Object.fromEntries(Object.entries(DEMO_INN).map(([k, v]) => [v, k]));
   const TEST_INN = [['7700000077', 'ручная проверка'], ['7700000099', 'ЕГРЮЛ: ликвидация'], ['7801234567', 'новый бизнес']];
   const OKV_DEMO = { manufacturing: 'ceh', cafe: 'zerno', retail: 'polka' };
-  const STEP_IDS = ['acc', 'od', 'fk', 'ls', 'gr', 'ob', 'cr', 'zl', 'gg', 'bg', 'ord'];
-  const S0 = Object.fromEntries(STEP_IDS.map(id => [id, { p: R.S[id].p, days: R.S[id].days }]));
   const STEPABLE = new Set(['approved', 'route_offered', 'in_progress', 'manual_review', 'info_requested']);
   const SIGNABLE = new Set([...STEPABLE, 'conditions_confirmed']);
   const FINAL = new Set(['disbursed', 'policy_stop', 'withdrawn']);
@@ -63,25 +62,26 @@
   }
   const appTok = a => O.tok[a.company.inn];
 
-  // ------------------------------------------------------------------ M2: this company's odds and days for every step
-  function applySteps(st) {
-    STEP_IDS.forEach(id => { const v = st && st[id]; define(R.S[id], 'p', v ? v.p : S0[id].p); define(R.S[id], 'days', v ? v.days : S0[id].days); });
+  // ------------------------------------------------------------------ the models for this company: M2 steps · M1 formula · M3 effects
+  function rerender() {
+    R.syncProps();
+    if (R.ST.page === 2 && R.ST.intro) R.renderRoute(false);
+    if (R.ST.page === 3) R.renderPlan();
+    if (R.ST.page === 4) R.renderNext();
   }
-  async function loadSteps(inn) {
+  async function loadModel(inn) {
     if (!O.on || O.mlInn === inn) return;
-    O.mlInn = inn;
+    O.mlInn = inn; const co = R.CO;
     try {
-      const d = await api(`/api/companies/${inn}/steps`);
-      if (O.mlInn !== inn) return;
-      applySteps(d.steps); O.model = d.model_version; O.mlSteps = d.steps; footer();
-      if (R.ST.page === 2 && R.ST.intro) R.renderRoute(false);
-      if (R.ST.page === 3) R.renderPlan();
+      const d = await api(`/api/companies/${inn}/model`);
+      if (O.mlInn !== inn || R.CO !== co) return;
+      co.ml = d; R.applyML(); O.model = d.version; footer(); rerender();
     } catch { O.mlInn = null; }
   }
 
   // ------------------------------------------------------------------ company: demo switch, client switch, lookup by INN
   function initials(s) { const w = String(s).split(/[^A-Za-zА-Яа-яЁё0-9]+/).filter(Boolean); return ((w[0] || '?')[0] + ((w[1] || '')[0] || '')).toUpperCase(); }
-  function companyChanged() { abandon(); loadSteps(innNow()); paint(); }
+  function companyChanged() { abandon(); loadModel(innNow()); aiSoon(); paint(); }
   document.querySelectorAll('#coSw button').forEach(b => b.addEventListener('click', () => { O.synthetic = null; O.lastDemo = b.dataset.co; companyChanged(); }));
   document.querySelectorAll('.who button').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.who === 'client' && O.synthetic) {   // a found company is not the bank's client: back to the demo business
@@ -121,7 +121,7 @@
     const m = R.chosen(); if (!m) return null;
     const G = R.G, ST = R.ST;
     return JSON.stringify([innNow(), m.key, ST.xi || 0, ST.op || null, ST.prio, ST.pin || null, !!ST.refused, ST.gain ?? null,
-      G.type, G.what, G.amount, G.deadline, G.maxPay || null, !!G.noCol, !!G.noLease, G.why || null, G.over || {}, !!G.client, !!G.stmt]);
+      G.type, G.what, G.amount, G.deadline, G.maxPay || null, !!G.noCol, !!G.noLease, G.why || null, G.over || {}, !!G.client, !!G.stmt, aiUsed()]);
   }
   const reconcile = () => (O.chain = O.chain.then(doReconcile).catch(e => { console.warn('[RedPriority]', e.message); paint(); }));
   async function doReconcile() {
@@ -155,7 +155,7 @@
       maxPay: G.maxPay || null, noCol: !!G.noCol, noLease: !!G.noLease, why: G.why || null, over: G.over || {} };
     const a = await api('/api/applications', { method: 'POST', body: { goal }, tok });
     O.app = await api(`/api/applications/${a.id}/submit`, { method: 'POST', tok, body: {
-      state: { prio: ST.prio || 'balance', op: ST.op || null, xi: ST.xi || 0, pin: ST.pin || null, refused: !!ST.refused, gain: ST.gain ?? null },
+      state: { prio: ST.prio || 'balance', op: ST.op || null, xi: ST.xi || 0, pin: ST.pin || null, refused: !!ST.refused, gain: ST.gain ?? null, ai: aiUsed() },
       route_key: m.key, stmt: !!G.stmt, client: !!G.client } });
     O.screenKey = m.key;
     pill(true); poll();
@@ -188,26 +188,71 @@
     if (msg) R.toast(`${a.number}: ${msg}`);
   }
 
-  // ------------------------------------------------------------------ transfer stations in the client's own words
-  // A goal typed by the client (not a demo goal) takes the template stations; the server words them for this company —
-  // with the open-weights language model when it is there, otherwise the template text. Numbers never travel: both
-  // engines compute every sum and day from the same template, so the path stays identical on both sides.
-  const stKey = () => R.G.type + '|' + R.G.what;
-  const customGoal = () => !!O.synthetic || R.customWhat();
-  O.stWait = {};
-  async function stationsSync() {
-    if (!O.on || !customGoal()) return;
-    const key = stKey();
-    if (R.STATION_TXT[key] || O.stWait[key]) return;
-    O.stWait[key] = true;
+  // ------------------------------------------------------------------ the language model: understands the goal, names the steps
+  // Two answers per goal (company · tile · words): the six properties and the tile by meaning; the candidate steps and the next
+  // goals. Words only — RedEngine sizes and checks every step. The server keeps the answers, so the application and the bank
+  // read the same ones. Not reachable → the screen says «нужен ИИ»; nothing is replaced behind the client's back.
+  O.aiWait = {}; O.switched = {};
+  const aiUsed = () => { const k = R.goalKey(); return { goal: !!R.GOAL_AI[k], steps: !!R.STATION_TXT[k] }; };
+  const aiBody = () => ({ inn: innNow(), type: R.G.type, what: String(R.G.what || '').slice(0, 60), why: R.G.why || null });
+  let aiT; const aiSoon = (ms = 500) => { clearTimeout(aiT); aiT = setTimeout(aiSync, ms); };
+  function setAI(state, model) { R.AI.state = state; if (model) R.AI.model = model; aiFooter(); }
+  async function aiSync() {
+    if (!O.on || !O.llm || O.llm.state === 'off' || R.AI.state === 'loading') return;   // loading: the status loop calls back when it is ready
+    const key = R.goalKey(), body = aiBody();
+    if (!body.what.trim()) return;
+    const need = [['goal', R.GOAL_AI], ['steps', R.STATION_TXT]].filter(([t, box]) => !box[key] && !O.aiWait[t + key]);
+    if (!need.length) return;
+    setAI('wait'); rerender();
+    let fail = null;
+    await Promise.all(need.map(async ([task]) => {
+      O.aiWait[task + key] = true;
+      try {
+        const d = await api('/api/ai/' + task, { method: 'POST', body });
+        if (d.state !== 'ok') { fail = d; return; }
+        if (task === 'goal') R.GOAL_AI[key] = { props: d.props, type_hint: d.type_hint, reading: d.reading, model: d.model };
+        else { R.STATION_TXT[key] = { rows: d.rows, model: d.model }; R.NEXT_AI[key] = { rows: d.next || [], model: d.model }; }
+        R.AI.model = d.model;
+      } catch (e) { fail = { state: 'down', reason: e.message }; }
+      finally { if (fail) delete O.aiWait[task + key]; }
+    }));
+    setAI(fail ? (fail.state === 'error' ? 'error' : 'down') : 'ok');
+    if (key !== R.goalKey()) return;
+    if (!fail) {
+      const g = R.GOAL_AI[key], n = (R.STATION_TXT[key] && R.STATION_TXT[key].rows.length) || 0;
+      if (g && maybeSwitchType(g)) return;
+      if (R.ST.page === 2 && R.ST.intro) R.toast(`ИИ прочитал «${R.G.what}»${n ? ` и назвал ${n} ${n === 1 ? 'шаг' : n < 5 ? 'шага' : 'шагов'}` : ''} — RedEngine пересчитал маршрут`);
+    }
+    rerender();
+  }
+  // the tile the client did not choose himself follows the model's reading — once per goal, out loud
+  function maybeSwitchType(g) {
+    const G = R.G, w = String(G.what || '').trim().toLowerCase();
+    if (!g.type_hint || g.type_hint === G.type || (G.touched && G.touched.type) || O.switched[w] || !R.customWhat()) return false;
+    O.switched[w] = true;
+    Object.assign(G, { type: g.type_hint, why: null, over: {} });
+    R.syncGoalForm(); rerender();
+    R.toast(`ИИ понял «${G.what}» как «${GOAL_W[g.type_hint]}» — плитку можно вернуть`);
+    aiSoon(0);
+    return true;
+  }
+  function aiFooter() {
+    const f = $('rpAi'); if (!f) return;
+    const st = R.AI.state, m = R.AI.model || (O.llm && O.llm.model) || '';
+    f.className = 'rp-ai ' + st;
+    f.innerHTML = `<i></i>ИИ${m ? ' · ' + esc(m) : ''} · ${{ ok: 'на связи', wait: 'думает…', loading: 'загружается…', down: 'недоступен', error: 'ответ не прошёл проверку', none: 'не подключён на стенде', off: 'нет' }[st] || st}`;
+  }
+  async function aiStatusLoop() {
     try {
-      const d = await api('/api/stations', { method: 'POST', body: { inn: innNow(), type: R.G.type, what: R.G.what, amount: R.G.amount, why: R.G.why || null } });
-      const rows = (d.stations || []).map(x => Object.fromEntries(Object.entries(x).filter(([k, v]) => ['what', 'short', 'why', 'peer'].includes(k) && v)));
-      R.STATION_TXT[key] = rows;
-      O.stSource = d.source;
-      if (key === stKey() && R.ST.page === 2 && R.ST.intro) R.renderRoute(false);   // the same route, now in the client's words
-      if (key === stKey() && R.ST.page === 3) R.renderPlan();
-    } catch { delete O.stWait[key]; }
+      const s = await api('/api/ai/status'); O.llm = s;
+      if (R.AI.state !== 'wait') {
+        const was = R.AI.state;
+        setAI(s.state === 'off' ? 'none' : s.state === 'ok' ? (was === 'error' ? 'error' : 'ok') : s.state === 'loading' ? 'loading' : 'down', s.model);
+        if (s.state === 'ok' && was !== 'ok') { aiSoon(0); rerender(); }
+        if (s.state !== 'ok' && was === 'ok') rerender();
+      }
+    } catch { /* the next tick */ }
+    setTimeout(aiStatusLoop, R.AI.state === 'ok' ? 15000 : 5000);   // waiting for the model: look more often
   }
 
   // wrap the screen's own actions: they do exactly what they did, the server follows
@@ -216,10 +261,11 @@
   R.wrap('sign', (orig, ...a) => { orig(...a); reconcile(); });
   R.wrap('renderPlan', (orig, ...a) => { orig(...a); tagSteps(); if (O.app && sigNow() && sigNow() !== O.sig && !R.ST.signed) reconcile(); });
   R.wrap('renderBank', (orig, ...a) => { orig(...a); bank(); });
-  R.wrap('go', (orig, ...a) => { if (a[0] === 2) stationsSync(); orig(...a); if (R.ST.page !== 'B') clearTimeout(O.qTimer); });
-  R.wrap('renderRoute', (orig, ...a) => { orig(...a); stationsSync(); });
-  // while the client is still typing the goal, the words are already on their way
-  let stT; document.addEventListener('input', e => { if (e.target && (e.target.id === 'gWhat' || e.target.id === 'pWhat')) { clearTimeout(stT); stT = setTimeout(stationsSync, 700); } });
+  R.wrap('go', (orig, ...a) => { if (a[0] === 2) aiSoon(0); orig(...a); if (R.ST.page !== 'B') clearTimeout(O.qTimer); });
+  R.wrap('renderRoute', (orig, ...a) => { orig(...a); aiSoon(300); });
+  // while the client is still typing the goal, the model is already reading it; a tile or a reason chip — the same
+  document.addEventListener('input', e => { if (e.target && (e.target.id === 'gWhat' || e.target.id === 'pWhat')) aiSoon(800); });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.gtile, .ng')) aiSoon(300); });
 
   // ------------------------------------------------------------------ client: status pill, drawer, step tags
   function pill(flash) {
@@ -294,7 +340,8 @@
   function footer() {
     const f = document.querySelector('footer .wrap span:last-child'); if (!f) return;
     if (!f.dataset.base) f.dataset.base = f.textContent;
-    f.innerHTML = `${esc(f.dataset.base)} · <span class="rp-on"><i></i>сервер подключён${O.model ? ' · модели ' + esc(O.model) : ''}</span> · <a href="docs" target="_blank" rel="noopener">API</a>`;
+    f.innerHTML = `${esc(f.dataset.base)} · <span class="rp-on"><i></i>сервер подключён${O.model ? ' · модели ' + esc(O.model) : ''}</span> · <span id="rpAi" class="rp-ai"></span> · <a href="docs" target="_blank" rel="noopener">API</a>`;
+    aiFooter();
   }
   function paint() { pill(); drawer(); if (R.ST.page === 3) tagSteps(); }
   O.paint = paint;
@@ -395,6 +442,7 @@
       <section><span class="label">RedEngine · путь RedPriority</span>
         <p class="rpq-route">${route || '—'}${red.days ? ` · ${red.days} дн. · уверенность ${Math.round((red.P || 0) * 100)}%` : ''}${d.partial ? ' · этап 1' : ''}</p>
         <ol class="rpq-moves">${moves}</ol></section>
+      ${aiCard(d)}
       <section><span class="label">Проверки</span><ul class="rpq-checks">${checks || '<li class="fine">идут…</li>'}</ul></section>
       ${sc.pd != null ? `<section><span class="label">Скоринг · CatBoost, монотонные ограничения</span>
         <div class="rpq-kpi"><div><b class="${a.pd > 0.12 ? 'warn' : ''}">${pct1(sc.pd)}</b><span>PD 12 мес. · класс ${esc(sc.pd_band)}</span></div>
@@ -410,6 +458,14 @@
         <button type="button" class="btn sm" data-a="stop" ${mr ? '' : 'disabled'}>Остановить</button>
       </section>
       <section><span class="label">История · версия ${a.version}</span><ul class="rpq-ev">${ev}</ul></section>`;
+  }
+  function aiCard(d) {   // the language model's words on the bank's card — with their source, or plainly «нет»
+    const ai = d.ai || {}, sm = ai.summary, used = ai.words === 'ai' ? 'шаги назвал ИИ' : ai.words === 'demo' ? 'шаги — сохранённый ответ демо' : 'шагов от ИИ нет';
+    const head = `<span class="label">ИИ · коротко для менеджера</span>`;
+    const src = `<p class="fine">${used}${ai.goal ? ' · цель понял ИИ' : ''}${(ai.steps || ai.goal) ? ' · ' + esc((ai.steps || ai.goal).model || '') : ''} · числа — RedEngine и модели</p>`;
+    if (!sm) return `<section>${head}<p class="fine">пишет…</p>${src}</section>`;
+    if (sm.state !== 'ok') return `<section>${head}<p class="fine">${sm.state === 'off' ? 'Языковая модель на стенде не подключена — сводки нет.' : 'Языковая модель недоступна — сводки нет.'}</p>${src}</section>`;
+    return `<section>${head}<p class="rpq-ai">${esc(sm.summary)}</p>${(sm.check || []).length ? `<ul class="rpq-aichk">${sm.check.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}${src}</section>`;
   }
   async function onBankClick(e) {
     const t = e.target;
@@ -440,9 +496,11 @@
   (async () => {
     try {
       const h = await api('/health');
-      O.on = true; O.model = h.model_version;
+      O.on = true; O.model = h.model_version; O.llm = h.llm || { state: 'off' };
+      R.AI.state = O.llm.state === 'off' ? 'none' : O.llm.state === 'ok' ? 'ok' : O.llm.state === 'loading' ? 'loading' : 'down'; R.AI.model = O.llm.model;
       footer(); testInnChips();
-      await loadSteps(innNow());
+      await loadModel(innNow());
+      aiSync(); setTimeout(aiStatusLoop, 15000);
       if (R.ST.page === 'B') bank();
     } catch { O.on = false; }
   })();

@@ -8,7 +8,7 @@ const HIDE = ['#rpSt', '#rpDr', '#rpq', '.toast', '#rpInn'];
 const SCEN = {
   p1: { title: 'Цель (клиент Альфы)', prep: async p => {}, roots: ['#p1', 'header.nav'] },
   p1new: { title: 'Цель (пока не клиент)', prep: async p => { await p.click('.who [data-who="new"]'); }, roots: ['#p1'] },
-  p2: { title: 'Маршрут (ceh, станок 3 млн)', prep: async p => { await p.evaluate(() => { __RP.ST.intro = true; __RP.ST.unlocked = 2; __RP.go(2); }); }, roots: ['#p2', '#ctabar', 'header.nav'] },
+  p2: { title: 'Маршрут (ceh, станок 8 млн)', prep: async p => { await p.evaluate(() => { __RP.ST.intro = true; __RP.ST.unlocked = 2; __RP.go(2); }); }, roots: ['#p2', '#ctabar', 'header.nav'] },
   p2x: { title: 'Маршрут с пересадкой (zerno)', prep: async p => { await p.click('#coSw [data-co="zerno"]'); await p.evaluate(() => { __RP.ST.intro = true; __RP.ST.unlocked = 2; __RP.go(2); }); }, roots: ['#p2', '#ctabar'] },
   p2s: { title: 'Маршрут по частям (ceh, разрыв 20 млн)', prep: async p => { await p.evaluate(() => { Object.assign(__RP.G, { type: 'gap', what: 'Зарплата и налоги', amount: 20000000, deadline: 45, why: null }); __RP.ST.intro = true; __RP.ST.unlocked = 2; __RP.go(2); }); }, roots: ['#p2', '#ctabar'] },
   p2w: { title: 'Маршрут · окно «Что нужно»', prep: async p => { await p.evaluate(() => { __RP.ST.intro = true; __RP.ST.unlocked = 2; __RP.go(2); }); await p.click('.spill[data-pop="what"]'); }, roots: ['#pop'] },
@@ -98,13 +98,13 @@ async function interact(p, el) {
     const p = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const errors = [];
     p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-    await p.goto(BASE); await p.waitForFunction(() => window.__RP && window.__RPO && __RPO.on && __RPO.mlSteps, null, { timeout: 15000 });
+    await p.goto(BASE); await p.waitForFunction(() => window.__RP && window.__RPO && __RPO.on && __RP.CO.ml, null, { timeout: 15000 });
     await S.prep(p); await p.waitForTimeout(500);
     const els = await listEls(p, S.roots);
     const rows = [];
     for (const el of els) {
       // fresh page for every element, so each one is judged on its own
-      await p.goto(BASE); await p.waitForFunction(() => window.__RP && __RPO.on && __RPO.mlSteps, null, { timeout: 15000 });
+      await p.goto(BASE); await p.waitForFunction(() => window.__RP && __RPO.on && __RP.CO.ml, null, { timeout: 15000 });
       await S.prep(p); await p.waitForTimeout(400);
       const before = await p.evaluate(fp); const e0 = errors.length;
       const r = await interact(p, el);

@@ -1,5 +1,9 @@
-# docker compose up --build        → http://localhost:8000 (screen) · /docs (Swagger)
-# docker compose --profile llm up  → + Ollama with an open-weights model for free-text goals (optional)
+# docker compose up --build        → http://localhost:8000 (screen) · /docs (Swagger) · the language model in «llm»
+#   first start downloads the model (Qwen3-4B-Instruct-2507, Q4_K_M, ~2.5 GB, Apache-2.0) into the volume «llm-models»;
+#   until it is loaded the screen says «ИИ загружается» — nothing is replaced by a template.
+# GPU and a bigger model:  docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+#   with LLM_HF=<repo-GGUF>:<quant> LLM_MODEL=<name> in .env (see README «Языковая модель»)
+# a model already running on the host (LM Studio, Ollama, vLLM):  LLM_URL=http://host.docker.internal:1234/v1 docker compose up app db
 # docker compose --profile train run --rm trainer            → retrain the models into ./artifacts (CPU)
 # docker compose --profile train-gpu run --rm trainer-gpu    → the same on an NVIDIA GPU (needs nvidia-container-toolkit)
 name: redpriority
@@ -22,7 +26,7 @@ services:
 
   app:
     build: .
-    image: redpriority:1.0.0
+    image: redpriority:1.2.0
     depends_on:
       db:
         condition: service_healthy
@@ -35,17 +39,29 @@ services:
       PD_LIMIT: ${PD_LIMIT:-0.12}
       PD_STOP: ${PD_STOP:-0.25}
       MANUAL_REVIEW_AMOUNT: ${MANUAL_REVIEW_AMOUNT:-10000000}
-      OLLAMA_URL: ${OLLAMA_URL:-}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b-instruct}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai}
+      LLM_URL: ${LLM_URL:-http://llm:8080/v1}
+      LLM_MODEL: ${LLM_MODEL:-qwen3-4b-instruct-2507}
+      LLM_LABEL: ${LLM_LABEL:-}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-120}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # LLM_URL may point to a model running on the host
     ports:
       - "${PORT:-8000}:8000"
     restart: unless-stopped
 
-  ollama:
-    image: ollama/ollama:0.5.4
-    profiles: ["llm"]
+  # the language model — open weights, a required part of the stand: understands the goal, names the steps (words only)
+  llm:
+    image: ${LLM_IMAGE:-ghcr.io/ggml-org/llama.cpp:server}
+    environment:
+      LLAMA_CACHE: /models
+    command: ["-hf", "${LLM_HF:-unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M}", "--alias", "${LLM_MODEL:-qwen3-4b-instruct-2507}",
+              "--host", "0.0.0.0", "--port", "8080", "--jinja", "-c", "${LLM_CTX:-8192}", "-np", "${LLM_SLOTS:-2}"]
     volumes:
-      - ollama:/root/.ollama
+      - llm-models:/models
+    ports:
+      - "${LLM_PORT:-8080}:8080"
+    restart: unless-stopped
 
   trainer:
     build: .
@@ -72,4 +88,4 @@ services:
 
 volumes:
   pgdata:
-  ollama:
+  llm-models:

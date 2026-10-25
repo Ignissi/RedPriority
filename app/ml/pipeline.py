@@ -1,6 +1,7 @@
 """python -m app.ml.pipeline [--n 30000] [--trials 20] [--device cpu|gpu]
 
-Synthetic world → training → calibration → metrics → artifacts/ (the API loads them at start)."""
+Synthetic world → training (M0 PD · M1 approval · M2 steps · M3 step effects) → calibration → metrics → artifacts/
+(the API loads them at start). After retraining run `make bake` — the screen carries the demo businesses' models baked in."""
 from __future__ import annotations
 
 import argparse
@@ -10,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from . import world
+from .effects import train as train_effects
 from .train import train_all
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,8 +32,9 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=True)
     apps.sample(min(2000, len(apps)), random_state=1).to_csv(out / "sample_applications.csv", index=False)
     rep = train_all(apps, steps, out, a.trials, a.device)
-    print(json.dumps({k: rep[k] for k in ("data", "M0_pd", "M1_approval", "M2_step_success", "M2_duration", "robustness", "optuna_pd", "train_seconds")},
-                     ensure_ascii=False, indent=1, default=str))
+    eff = train_effects(max(60000, 2 * a.n), out)
+    print(json.dumps({k: rep[k] for k in ("data", "M0_pd", "M1_approval", "M2_step_success", "M2_duration", "robustness", "optuna_pd", "train_seconds")}
+                     | {"M3_effect": eff.get("M3_uplift"), "M3_days": eff.get("M3_days")}, ensure_ascii=False, indent=1, default=str))
 
 
 if __name__ == "__main__":

@@ -73,7 +73,8 @@ def classify(tile: str, why: str | None, text: str) -> dict:
     return out
 
 
-def goal_props(goal: dict) -> dict:
+def goal_props(goal: dict, ai: dict | None = None) -> dict:
+    """Three layers, as on the screen: what the client corrected · what the language model understood · the word model."""
     nb = classify(goal["type"], goal.get("why"), goal.get("what", ""))
-    over = goal.get("over") or {}
-    return {p["k"]: over.get(p["k"]) or nb[p["k"]]["v"] for p in PROP} | {"_nb": nb}
+    over, ai = goal.get("over") or {}, ai or {}
+    return {p["k"]: over.get(p["k"]) or ai.get(p["k"]) or nb[p["k"]]["v"] for p in PROP} | {"_nb": nb}

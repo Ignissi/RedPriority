@@ -509,6 +509,8 @@
   details.limits .body { margin-top: 8px; }
   .paylim { display: flex; align-items: center; gap: 10px; padding: 10px 0 0; font-size: 14px; color: var(--mut); border-top: 1px solid var(--line); }
   .paylim .inp { width: 150px; font-size: 15px; padding: 9px 12px; }
+  .payhint { margin: 6px 0 0; font-size: 12.5px; color: var(--mut); line-height: 1.4; }
+  .payhint.warn { color: var(--red); }
 
   /* ---------- page 2: route ---------- */
   .sentence { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 26px; }
@@ -523,6 +525,7 @@
   .kpi { padding: 18px 22px; display: grid; gap: 4px; border-left: 1px solid var(--line); min-width: 0; }
   .kpi:first-child { border-left: 0; }
   .kpi .v { font: 500 26px/1.15 var(--f-d); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .bksrc { margin: 8px 2px 0; }
   .kpi .s { font-size: 13px; color: var(--mut); }
   .kpi.hot .v { color: var(--red); }
   .kpi .s.late { color: var(--red); }
@@ -841,7 +844,7 @@
             <div class="found" id="coFound"><b>ООО «Цех № 7»</b><span>Производство мебели · ЕГРЮЛ: действует ✓ · отчётность 2025 ✓ · арбитраж: нет</span></div>
             <div class="stm"><button type="button" class="btn" id="gStmt">Подключить выписку из своего банка</button><span class="fine" id="gStmtS">1 минута · расчёт точнее, лимит выше</span></div>
           </div>
-          <div class="prelim" id="prelim"><span class="label" id="prelimL">Сразу, за 1 день</span><b id="prelimV">до 1,5 млн ₽</b><span class="s" id="prelimS">без документов · 8 мес. с Альфой: +9% к одобрению</span></div>
+          <div class="prelim" id="prelim"><span class="label" id="prelimL">Сразу, за 1 день</span><b id="prelimV">до 1,5 млн ₽</b><span class="s" id="prelimS">без документов · 8 мес. с Альфой: +9% к лимиту</span></div>
         </div>
 
         <form class="card goal-card" id="goalForm" novalidate>
@@ -859,9 +862,9 @@
           <div class="fb pfb"><span class="label">Как RedEngine понял цель<small id="pchipsW">&nbsp;</small></span><div class="pchips" id="pchips1"></div></div>
           <div class="fb whyrow"><span class="label">Ради чего<small>один тап, можно пропустить</small></span><div class="chips" id="gWhy"></div></div>
           <div class="fb">
-            <div class="row"><span class="label">Сумма</span><output id="gAmtWords">3 млн ₽</output></div>
-            <input class="inp huge" id="gAmt" inputmode="numeric" value="3 000 000 ₽" autocomplete="off" aria-label="Сумма в рублях">
-            <div class="rng"><input type="range" id="gAmtR" min="500000" max="20000000" step="100000" value="3000000" aria-label="Сумма, ползунок"><i class="lim" id="limTick" data-l="лимит"></i></div>
+            <div class="row"><span class="label">Сумма</span><output id="gAmtWords">8 млн ₽</output></div>
+            <input class="inp huge" id="gAmt" inputmode="numeric" value="8 000 000 ₽" autocomplete="off" aria-label="Сумма в рублях">
+            <div class="rng"><input type="range" id="gAmtR" min="500000" max="20000000" step="100000" value="8000000" aria-label="Сумма, ползунок"><i class="lim" id="limTick" data-l="лимит"></i></div>
             <span class="limhint" id="limHint">&nbsp;</span>
           </div>
           <div class="fb">
@@ -880,6 +883,7 @@
               <label class="toggle"><span>Без залога имущества<small>Не готов закладывать помещение</small></span><input type="checkbox" id="gNoCol"><i class="sw"></i></label>
               <label class="toggle"><span>Без лизинга<small>Хочу, чтобы имущество сразу было моим</small></span><input type="checkbox" id="gNoLease"><i class="sw"></i></label>
               <div class="paylim">Платёж не больше <input class="inp" id="gMaxPay" inputmode="numeric" placeholder="без лимита" autocomplete="off"> ₽/мес</div>
+              <p class="payhint" id="gPayHint"></p>
             </div>
           </details>
           <button type="submit" class="btn primary big">Проложить маршрут <span class="arr">→</span></button>
@@ -895,7 +899,7 @@
       <div class="sentence" id="sentence">
         <span class="s-l">Цель</span>
         <button type="button" class="spill" data-pop="what" aria-expanded="false"><span id="sWhat">Станок ЧПУ</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="m3 4.5 3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
-        <button type="button" class="spill" data-pop="amount" aria-expanded="false"><span id="sAmt">3 млн ₽</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="m3 4.5 3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <button type="button" class="spill" data-pop="amount" aria-expanded="false"><span id="sAmt">8 млн ₽</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="m3 4.5 3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
         <button type="button" class="spill" data-pop="deadline" aria-expanded="false"><span class="k">нужно</span><span id="sDead">к 1 декабря</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="m3 4.5 3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
         <button type="button" class="spill" data-pop="limits" aria-expanded="false"><span class="k">ограничения</span><span id="sLim">нет</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="m3 4.5 3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
       </div>
@@ -945,7 +949,7 @@
           <div class="xsave"><span class="tg-av">α</span><span id="xSave">&nbsp;</span></div>
         </div>
         <div class="xline" id="xline" hidden><span id="xlineT">&nbsp;</span><button type="button" class="lnk" id="xwhyB">Получить тот же результат раньше →</button><span class="chips" id="xwhyC" hidden></span></div>
-        <div class="tenw"><span class="tenure" id="tenure"><i>α</i><span><span id="tenureM">8 мес.</span> с Альфой уже учтены: <b id="tenureB">+9% к одобрению</b><span class="s2" id="tenureS">&nbsp;</span></span></span></div>
+        <div class="tenw"><span class="tenure" id="tenure"><i>α</i><span><span id="tenureM">8 мес.</span> с Альфой уже учтены: <b id="tenureB">+9% к лимиту банка</b><span class="s2" id="tenureS">&nbsp;</span></span></span></div>
       </div>
       <div class="stage-wrap">
         <div class="stage-top">
@@ -1039,7 +1043,7 @@
     <div class="wrap">
       <div class="p4-hero">
         <p class="eyebrow">Деньги</p>
-        <div class="bigsum" id="bigSum">3 000 000 <em>₽</em></div>
+        <div class="bigsum" id="bigSum">8 000 000 <em>₽</em></div>
         <p class="p4-sub" id="p4Sub">&nbsp;</p>
         <span class="stpill" id="p4St"><i></i><span id="p4StT">Условное решение</span></span>
       </div>
@@ -1050,7 +1054,7 @@
         <div class="card" id="load"></div>
       </div>
       <div class="nextg" id="nextg" hidden>
-        <p class="eyebrow" style="margin-top:20px">Следующая цель<span class="ai">ИИ подобрал · RedEngine проверил</span></p>
+        <p class="eyebrow" style="margin-top:20px">Следующая цель<span class="ai" id="ngSrc">суммы посчитал RedEngine</span></p>
         <div class="grid" id="ngGrid"></div>
         <p class="fine" style="margin-top:12px">Цели предлагает языковая модель по истории компании, сезону и открытым тендерам. Суммы, сроки и «сразу, без документов» проверяет RedEngine — модель сама ничего не обещает.</p>
       </div>
@@ -1068,19 +1072,15 @@
         </div>
         <button type="button" class="btn" data-lens="client">← Вернуться к клиенту</button>
       </div>
-      <div class="kpis bk">
-        <div class="kpi hot"><span class="label">Удержание через год</span><span class="v">×2,1</span><span class="s">87% клиентов на маршруте остаются в банке против 41% без маршрута</span></div>
-        <div class="kpi"><span class="label">Продуктов на клиента</span><span class="v">3,4</span><span class="s">против 1,6 у обычной выдачи</span></div>
-        <div class="kpi"><span class="label">Выдачи после скоринга</span><span class="v">74 / мес</span><span class="s">312 млн ₽ из заявок, не прошедших скоринг сразу</span></div>
-        <div class="kpi"><span class="label">Риск на маршруте</span><span class="v">PD 2,9%</span><span class="s">в среднем · лимит банка 12%</span></div>
-      </div>
+      <div class="kpis bk" id="bkKpi"></div>
+      <p class="fine bksrc" id="bkSrc"></p>
       <div class="pb-grid">
         <div class="card" id="deal"></div>
-        <div class="card pipe"><h3>Красный конвейер: будущие выдачи по неделям</h3><svg id="pipe" viewBox="0 0 640 250" role="img" aria-label="Будущие выдачи"></svg><p class="fine" style="margin-top:8px">Каждый клиент на маршруте — дата и сумма будущей выдачи. Красным — ООО «Цех № 7».</p></div>
+        <div class="card pipe"><h3>Красный конвейер: будущие выдачи по неделям</h3><svg id="pipe" viewBox="0 0 640 250" role="img" aria-label="Будущие выдачи"></svg><p class="fine" style="margin-top:8px" id="pipeS">Каждый клиент на маршруте — дата и сумма будущей выдачи, взвешенная шансом маршрута.</p></div>
       </div>
       <div class="pb-grid2">
-        <div class="card funnel"><h3>Вторая жизнь заявки, за месяц</h3><svg id="funnel" viewBox="0 0 560 230" role="img" aria-label="Воронка"></svg></div>
-        <div class="card stuck"><h3>Где клиенты застревают</h3><svg id="stuck" viewBox="0 0 560 230" role="img" aria-label="Узкие места"></svg><p class="fine" style="margin-top:8px">Сюда банк направляет менеджеров и упрощения процесса.</p></div>
+        <div class="card funnel"><h3>Вторая жизнь заявки</h3><svg id="funnel" viewBox="0 0 560 230" role="img" aria-label="Воронка"></svg></div>
+        <div class="card stuck"><h3>Где клиенты застревают</h3><svg id="stuck" viewBox="0 0 560 230" role="img" aria-label="Узкие места"></svg><p class="fine" style="margin-top:8px">Доля ожидаемых сходов с маршрута по шагам — по моделям M1 и M2. Сюда банк направляет менеджеров и упрощения процесса.</p></div>
       </div>
       <div class="card" style="margin-top:14px"><h3>Клиенты на маршруте</h3><div class="tscroll"><table class="ctab" id="clientsTab"></table></div></div>
     </div>
@@ -1122,7 +1122,7 @@
   const plural = (n, a, b, c) => { const k = Math.abs(n) % 100, j = k % 10; return k > 10 && k < 20 ? c : j > 1 && j < 5 ? b : j === 1 ? a : c; };
   const dn = n => { n = Math.round(n); return n + ' ' + plural(n, 'день', 'дня', 'дней'); };
   const rub = v => Math.round(v).toLocaleString('ru-RU') + ' ₽';
-  const th = v => Math.round(v / 1000).toLocaleString('ru-RU') + ' тыс. ₽';      // v in rubles
+  const th = v => Math.abs(v) < 1000 ? (Math.round(v / 10) * 10).toLocaleString('ru-RU') + ' ₽' : Math.round(v / 1000).toLocaleString('ru-RU') + ' тыс. ₽';      // v in rubles; under a thousand — in rubles, never «0 тыс.»
   const mln = v => v >= 1e6 ? (Math.round(v / 1e5) / 10).toLocaleString('ru-RU') + ' млн ₽' : Math.round(v / 1e4) * 10 + ' тыс. ₽';
   const pct = p => Math.round(p * 100) + '%';
 
@@ -1130,19 +1130,29 @@
   // three demo businesses, one engine: the engine sees only what a goal does to the cash
   const COMPANIES = {
     ceh: { id: 'ceh', name: 'ООО «Цех № 7»', short: 'Цех № 7', ini: 'Ц7', okved: 'Производство мебели', rev: 2800000, months: 8,
-           peers: [340, 'мебельных цехов'], noFk: false,
+           noFk: false,
            whats: { equipment: ['Станок ЧПУ', 'Станок у вас', 'станок', 0], working: ['Плита и фурнитура на сезон', 'Склад полон', 'оборот', 0], expand: ['Ремонт цеха', 'Цех готов', 'цех', 0], tender: ['Обеспечение контракта', 'Контракт ваш', 'контракт', 0], gap: ['Зарплата и налоги', 'Разрыв закрыт', 'поступления', 2] },
-           def: { type: 'equipment', amount: 3000000, deadline: 38, maxPay: null, why: 'speed' } },
+           def: { type: 'equipment', amount: 8000000, deadline: 38, maxPay: null, why: 'speed' } },
     zerno: { id: 'zerno', name: 'Кофейня «Зерно»', short: 'Зерно', ini: 'КЗ', okved: 'Кофейня · ИП Морозова', rev: 900000, months: 14,
-           peers: [1200, 'кофеен'], noFk: true,
+           noFk: true,
            whats: { equipment: ['Кофемашина', 'Машина в зале', 'кофемашина', 1], working: ['Зерно и молоко на сезон', 'Запас на складе', 'оборот', 0], expand: ['Вторая точка', 'Точка открыта', 'точка', 1], tender: ['Кофе для бизнес-центра', 'Контракт ваш', 'контракт', 0], gap: ['Аренда и зарплата', 'Разрыв закрыт', 'поступления', 2] },
            def: { type: 'expand', amount: 4000000, deadline: 60, maxPay: 60000, why: 'queue' } },
     polka: { id: 'polka', name: 'Магазин «Полка»', short: 'Полка', ini: 'П', okved: 'Детские товары · розница', rev: 1600000, months: 11,
-           peers: [860, 'магазинов детских товаров'], noFk: true,
+           noFk: true,
            whats: { equipment: ['Кассы и стеллажи', 'Зал обновлён', 'техника', 1], working: ['Товар на сезон', 'Товар на полках', 'оборот', 0], expand: ['Второй магазин', 'Магазин открыт', 'магазин', 0], tender: ['Поставка в детские сады', 'Контракт ваш', 'контракт', 0], gap: ['Предоплата поставщику', 'Разрыв закрыт', 'поступления', 2] },
            def: { type: 'working', amount: 2500000, deadline: 45, maxPay: 50000, why: 'season' } },
   };
   let CO = COMPANIES.ceh;
+  // how the screen names the companies the effect model learned on (M3 peers): one · few · many
+  const PEER_NOUN = { manufacturing: ['производство', 'производства', 'производств'], cafe: ['кафе', 'кафе', 'кафе'], retail: ['магазин', 'магазина', 'магазинов'],
+                      services: ['компания сферы услуг', 'компании сферы услуг', 'компаний сферы услуг'], construction: ['строительная компания', 'строительные компании', 'строительных компаний'],
+                      transport: ['перевозчик', 'перевозчика', 'перевозчиков'] };
+  function peersW(bold) {   // «732 производства с выручкой 2–4 млн в месяц» — the real count behind the effect model
+    const pe = mlOf().eff.peers, wide = pe.n < 30, n = wide ? pe.n_all : pe.n, nn = PEER_NOUN[pe.okved] || ['компания', 'компании', 'компаний'];
+    const b = pe.band || [0, null], mB = v => (v / 1e6).toLocaleString('ru-RU'), band = wide ? 'всех размеров' : b[1] == null ? `с выручкой от ${mB(b[0])} млн в месяц` : b[0] ? `с выручкой ${mB(b[0])}–${mB(b[1])} млн в месяц` : `с выручкой до ${mB(b[1])} млн в месяц`;
+    const w = `${n.toLocaleString('ru-RU')} ${plural(n, ...nn)}`;
+    return (bold ? `<b>${w}</b>` : w) + ' ' + band;
+  }
   // goal classes: what a goal does to the cash. gain = monthly effect as a share of the amount (the client's estimate),
   // delay = months until it starts to pay; the bank counts only half of the estimate
   const CLASS = {
@@ -1293,15 +1303,26 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   const paysSelf = () => ['платит сам ', 'платит сама ', 'платят сами '][pg()] + payer();
   const paysRest = () => (pg() === 2 ? 'платят ' : 'платит ') + payer();
   const whyChip = () => (CLASS[G.type].chips.find(c => c[0] === G.why) || null);
-  const G = { type: 'equipment', what: 'Станок ЧПУ', amount: 3000000, deadline: 38, noCol: false, noLease: false, maxPay: null, client: true, stmt: false, why: null, termM: null, over: {} };
-  // the goal as the engine sees it: the model's reading; every value the client corrected wins
-  function GP() {
-    const nb = classify(G.type, G.why, G.what), r = { nb, src: {} };
-    for (const p of PROP) { r[p.k] = G.over[p.k] ?? nb[p.k].v; r.src[p.k] = G.over[p.k] ? 'вы' : 'ИИ'; }
+  const G = { type: 'equipment', what: 'Станок ЧПУ', amount: 8000000, deadline: 38, noCol: false, noLease: false, maxPay: null, client: true, stmt: false, why: null, termM: null, over: {}, touched: {} };
+  // what the language model said, by goal: words only. AI.state: off — no server (this page alone) · none — the stand has no
+  // model configured · wait — asking · ok · down — not reachable · error — its answer did not pass the checks
+  const AI = { state: 'off', model: null };
+  const AI_SAY = { off: 'На этой странице модели нет — она работает на стенде с сервером.', none: 'На стенде языковая модель не подключена — шагов нет, и мы говорим это прямо.',
+                   down: 'Модель сейчас недоступна — стенд показывает это честно, без подмены.', error: 'Ответ модели не прошёл проверку — непроверенные шаги RedEngine не берёт.',
+                   loading: 'Модель ещё загружается на стенде — ход появится, как только она ответит.', ok: '', wait: '' };
+  const STATION_TXT = {}, GOAL_AI = {}, NEXT_AI = {};
+  const goalKey = () => CO.id + '|' + G.type + '|' + String(G.what || '').trim().toLowerCase();
+  // the goal as the engine sees it: every value the client corrected wins, then the language model, then the word model
+  function GP() {   // three layers: what the client corrected · what the language model understood · the word model on 74 goals
+    const nb = classify(G.type, G.why, G.what), ai = GOAL_AI[goalKey()] || null, r = { nb, ai, src: {} };
+    for (const p of PROP) {
+      const a = ai && ai.props ? ai.props[p.k] : null;
+      r[p.k] = G.over[p.k] ?? a ?? nb[p.k].v;
+      r.src[p.k] = G.over[p.k] ? 'вы' : a ? 'ИИ' : 'модель';
+    }
     return r;
   }
   const GAIN = { rev: { asset: 0.04, liq: 0.06, cash: 0.025, guar: 0.05 }, save: { asset: 0.02, liq: 0.02, cash: 0.015, guar: 0.02 } };
-  const GAIN_CLS = { equipment: 0.04, working: 0.06, expand: 0.025, tender: 0.05, gap: 0 };   // transfer stations come from the model with a class of their own
   const gainRate = () => { const g = GP(); return (GAIN[g.effect] || {})[g.form] || 0; };    // the client's monthly effect, as a share of the amount
   const lagM = () => +GP().lag;
   const leasable = () => { const g = GP(); return g.form === 'asset' && g.pledge === 'self'; };   // leasing: a thing that is its own pledge
@@ -1332,24 +1353,50 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   // chance to get the WHOLE amount if the client applies today, without a route
   function directP() {
     if (isInstant()) return metrics(['c1']).P;   // within the express limit, «today» is the express credit itself
-    const base = G.client ? 0.3 + tb() : G.stmt ? 0.3 : 0.22;
-    return Math.max(0.08, Math.min(0.6, base * sizeF(G.amount)));
+    return appr('credit', G.amount, st0(), 36);  // M1: the whole sum as a plain credit, no pledge, no guarantor
   }
-  const directP0 = () => { const base = G.client ? 0.3 : G.stmt ? 0.3 : 0.22; return Math.max(0.08, Math.min(0.6, base * sizeF(G.amount))); };
+  const directP0 = () => appr('credit', G.amount, { ...st0(), ten: 0 }, 36);   // the same without the months with Alfa
 
   // ================= stub product table =================
   // days, step probability, effort; money and cost are functions of the goal amount A
   const annuity = (P, rate, n) => { const r = rate / 12; const pay = P * r / (1 - Math.pow(1 + r, -n)); return { pay, over: pay * n - P }; };
   const odAmt = A => gapLike() && A <= 0.35 * CO.rev ? A : Math.max(100000, Math.round(A * 0.1333 / 10000) * 10000);
-  const sizeF = A => { const eq = A * 2800000 / CO.rev; return Math.min(1.05, Math.max(0.45, 1 - 0.04 * (eq / 1e6 - 3))); };   // relative to the size of the business
+  // ================= the models, as both engines see them =================
+  // M2 — success and days of every preparatory step for this company; M1 — approval of one financing request, distilled into a
+  // formula (the browser cannot run CatBoost: the server fits the formula per company, both engines evaluate the same one);
+  // M3 — how much a step of each kind and size grows this company's revenue, and when. For the three demo businesses the
+  // server's answer is baked in (tools/bake_ml.py) — the page works without the server, and with it shows the same numbers.
+  const ML_BAKED = /*ml-baked*/{"ceh":{"steps":{"acc":{"p":0.979,"days":1},"od":{"p":0.9699,"days":1},"fk":{"p":0.8705,"days":3},"ls":{"p":0.8852,"days":7},"gr":{"p":0.8917,"days":5},"ob":{"p":0.897,"days":14},"cr":{"p":0.9151,"days":5},"zl":{"p":0.7767,"days":14},"gg":{"p":0.7891,"days":21},"bg":{"p":0.9316,"days":3},"ord":{"p":0.9425,"days":3}},"appr":{"equipment":{"b0":-0.93977,"lease":1.7814,"overdraft":-0.14248,"guarantee":2.37562,"line":-0.14348,"lr":-0.41825,"h0":-0.16029,"h1":-0.79192,"h2":-2.06556,"h3":-2.18704,"h4":3.00878,"h5":2.33229,"h6":-0.22116,"lease_lr":0.343,"guar_lr":0.58564,"lease_h":-0.28709,"guar_h":-0.34222,"cl_lr":0.38758,"col_lr":-0.06962,"gr_lr":-0.01024,"client":1.89868,"ten":0.25837,"col":0.33224,"gr":0.27127,"term":-0.00449},"working":{"b0":-0.96632,"lease":1.47676,"overdraft":-0.14526,"guarantee":2.32093,"line":0.06449,"lr":-0.42972,"h0":-0.14654,"h1":-0.80074,"h2":-2.16655,"h3":-2.13312,"h4":3.09462,"h5":2.23403,"h6":-0.20026,"lease_lr":0.31821,"guar_lr":0.57579,"lease_h":-0.12846,"guar_h":-0.29546,"cl_lr":0.37579,"col_lr":-0.06157,"gr_lr":-0.00441,"client":1.84647,"ten":0.25546,"col":0.33438,"gr":0.29815,"term":-0.00544},"expand":{"b0":-0.92444,"lease":1.48585,"overdraft":-0.14765,"guarantee":2.33425,"line":-0.14861,"lr":-0.42729,"h0":-0.15124,"h1":-0.81274,"h2":-2.1582,"h3":-2.1045,"h4":3.27717,"h5":1.97076,"h6":-0.13414,"lease_lr":0.3227,"guar_lr":0.5834,"lease_h":-0.12889,"guar_h":-0.30346,"cl_lr":0.37385,"col_lr":-0.06161,"gr_lr":-0.00912,"client":1.83919,"ten":0.24944,"col":0.33697,"gr":0.29108,"term":-0.00777},"tender":{"b0":-0.98541,"lease":1.61677,"overdraft":-0.14651,"guarantee":2.67979,"line":-0.14774,"lr":-0.43683,"h0":-0.12449,"h1":-0.74633,"h2":-2.19166,"h3":-2.22048,"h4":3.46171,"h5":1.81874,"h6":-0.09157,"lease_lr":0.3645,"guar_lr":0.62296,"lease_h":-0.1388,"guar_h":-0.45645,"cl_lr":0.4156,"col_lr":-0.06713,"gr_lr":-0.01715,"client":1.95274,"ten":0.24813,"col":0.33991,"gr":0.26219,"term":0.014},"gap":{"b0":-0.99281,"lease":1.48651,"overdraft":0.06261,"guarantee":2.34123,"line":-0.14877,"lr":-0.4471,"h0":-0.13333,"h1":-0.81217,"h2":-2.15793,"h3":-2.16354,"h4":3.40194,"h5":1.79628,"h6":-0.08992,"lease_lr":0.3246,"guar_lr":0.58729,"lease_h":-0.05799,"guar_h":-0.23853,"cl_lr":0.39026,"col_lr":-0.05923,"gr_lr":-0.00974,"client":1.88738,"ten":0.24537,"col":0.34102,"gr":0.30337,"term":-0.00492}},"eff":{"grid":[0.03,0.06,0.1,0.15,0.22,0.32,0.45,0.65,0.9,1.25,1.75,2.5,3.5],"ops":{"part":{"up":[0.0423,0.0652,0.0867,0.1065,0.1284,0.1533,0.1795,0.2092,0.2371,0.2655,0.2944,0.3238,0.3551],"lo":[0.0326,0.0452,0.0613,0.0747,0.0902,0.1074,0.1241,0.145,0.1643,0.1841,0.2043,0.2229,0.2544],"hi":[0.0653,0.0997,0.1331,0.1616,0.1964,0.2338,0.2723,0.3188,0.3606,0.4028,0.4452,0.4906,0.5216],"days":[20,21,21,22,22,24,25,28,31,35,41,44,43]},"rent":{"up":[0.0349,0.0538,0.0714,0.0878,0.1064,0.1268,0.149,0.1735,0.1969,0.2205,0.2447,0.2717,0.2996],"lo":[0.0268,0.0374,0.0508,0.0621,0.0751,0.0896,0.1036,0.1209,0.137,0.1539,0.1705,0.186,0.2159],"hi":[0.0553,0.0843,0.1122,0.1359,0.1652,0.1966,0.2287,0.2684,0.3036,0.3391,0.3748,0.4131,0.438],"days":[7,7,7,7,8,8,8,9,10,12,14,15,15]},"used":{"up":[0.0493,0.0753,0.0994,0.1225,0.1477,0.1757,0.2058,0.2398,0.2716,0.3042,0.3365,0.3697,0.3984],"lo":[0.0365,0.0507,0.0689,0.0839,0.1011,0.1205,0.1396,0.1628,0.1844,0.2062,0.2287,0.2491,0.2697],"hi":[0.0751,0.114,0.151,0.1822,0.2205,0.2609,0.3032,0.3549,0.4015,0.4483,0.4946,0.5454,0.5784],"days":[14,14,14,14,15,16,17,18,20,23,27,29,29]},"demand":{"up":[0.0297,0.0458,0.0608,0.0748,0.0901,0.1074,0.126,0.1469,0.1664,0.1863,0.2066,0.2299,0.2524],"lo":[0.0228,0.0315,0.0427,0.052,0.0627,0.0747,0.0862,0.1005,0.1139,0.1276,0.1414,0.1543,0.1779],"hi":[0.0454,0.07,0.0933,0.1137,0.1381,0.1644,0.1911,0.2237,0.2529,0.2824,0.3121,0.344,0.365],"days":[14,14,14,14,15,16,17,18,20,23,27,29,29]},"bottleneck":{"up":[0.0554,0.0845,0.1125,0.1383,0.1668,0.1989,0.233,0.272,0.3078,0.3447,0.3822,0.4179,0.4544],"lo":[0.0409,0.057,0.0768,0.0936,0.1128,0.1343,0.1552,0.1813,0.2054,0.23,0.2552,0.2769,0.3163],"hi":[0.0857,0.1301,0.173,0.2097,0.2546,0.3029,0.3524,0.4125,0.4666,0.5224,0.5774,0.6363,0.6763],"days":[10,10,10,11,11,12,12,14,15,17,20,22,22]}},"peers":{"n":732,"n_all":1733,"okved":"manufacturing","band":[2000000.0,4000000.0]},"version":"m3-20261025-1643"},"pd":{"ratios":[0.02,0.05,0.1,0.2,0.35,0.6,1.0,1.6,2.5,4.0],"by_type":{"equipment":[0.01824,0.01871,0.01904,0.02227,0.02377,0.02915,0.03407,0.04765,0.04765,0.04765],"working":[0.01899,0.01948,0.01982,0.02347,0.02505,0.03071,0.03588,0.05014,0.05014,0.05014],"expand":[0.01899,0.01948,0.01982,0.02347,0.02505,0.03071,0.03588,0.05014,0.05014,0.05014],"tender":[0.0189,0.01938,0.01972,0.02464,0.0263,0.03223,0.03765,0.05257,0.05257,0.05257],"gap":[0.01884,0.01932,0.01966,0.02466,0.02631,0.03225,0.03767,0.05261,0.05261,0.05261]}},"version":"rp-20261025-1220"},"zerno":{"steps":{"acc":{"p":0.9782,"days":1},"od":{"p":0.9712,"days":1},"fk":{"p":0.8296,"days":3},"ls":{"p":0.8818,"days":7},"gr":{"p":0.8873,"days":5},"ob":{"p":0.8946,"days":14},"cr":{"p":0.9107,"days":5},"zl":{"p":0.6431,"days":14},"gg":{"p":0.7851,"days":21},"bg":{"p":0.9266,"days":3},"ord":{"p":0.9416,"days":3}},"appr":{"equipment":{"b0":-1.31749,"lease":1.93851,"overdraft":0.10852,"guarantee":2.57186,"line":0.08774,"lr":-0.46125,"h0":0.03184,"h1":-0.90154,"h2":-1.90702,"h3":-2.55183,"h4":3.66833,"h5":1.62425,"h6":-0.19693,"lease_lr":0.33456,"guar_lr":0.58791,"lease_h":-0.22864,"guar_h":-0.34941,"cl_lr":0.36864,"col_lr":-0.05513,"gr_lr":-0.05169,"client":1.8681,"ten":0.2625,"col":0.38831,"gr":0.19483,"term":-0.0196},"working":{"b0":-1.12963,"lease":1.62671,"overdraft":0.08106,"guarantee":2.44385,"line":0.17418,"lr":-0.41847,"h0":-0.00248,"h1":-0.92222,"h2":-2.09469,"h3":-2.37658,"h4":3.71823,"h5":1.56941,"h6":-0.17185,"lease_lr":0.30604,"guar_lr":0.57342,"lease_h":-0.09704,"guar_h":-0.31033,"cl_lr":0.35416,"col_lr":-0.05424,"gr_lr":-0.05294,"client":1.80955,"ten":0.2595,"col":0.38245,"gr":0.20303,"term":-0.01998},"expand":{"b0":-1.0734,"lease":1.651,"overdraft":0.07799,"guarantee":2.47041,"line":0.05717,"lr":-0.41775,"h0":-0.01247,"h1":-0.94314,"h2":-2.1046,"h3":-2.27379,"h4":3.73842,"h5":1.49479,"h6":-0.1407,"lease_lr":0.31663,"guar_lr":0.58656,"lease_h":-0.10989,"guar_h":-0.32992,"cl_lr":0.35661,"col_lr":-0.05464,"gr_lr":-0.06287,"client":1.81748,"ten":0.25663,"col":0.3844,"gr":0.18855,"term":-0.02334},"tender":{"b0":-1.36712,"lease":1.80964,"overdraft":0.10601,"guarantee":2.87493,"line":0.08508,"lr":-0.47445,"h0":0.05447,"h1":-0.78994,"h2":-2.1449,"h3":-2.38148,"h4":3.82377,"h5":1.33303,"h6":-0.10479,"lease_lr":0.34529,"guar_lr":0.62873,"lease_h":-0.08648,"guar_h":-0.44856,"cl_lr":0.38206,"col_lr":-0.05364,"gr_lr":-0.06203,"client":1.90643,"ten":0.24621,"col":0.39261,"gr":0.1841,"term":-0.02188},"gap":{"b0":-1.12293,"lease":1.64104,"overdraft":0.19489,"guarantee":2.46596,"line":0.06052,"lr":-0.43089,"h0":-0.01311,"h1":-0.91013,"h2":-2.11322,"h3":-2.32932,"h4":3.84596,"h5":1.32404,"h6":-0.09678,"lease_lr":0.31297,"guar_lr":0.58464,"lease_h":-0.03634,"guar_h":-0.26204,"cl_lr":0.37189,"col_lr":-0.05234,"gr_lr":-0.06266,"client":1.86272,"ten":0.24841,"col":0.38773,"gr":0.20376,"term":-0.01954}},"eff":{"grid":[0.03,0.06,0.1,0.15,0.22,0.32,0.45,0.65,0.9,1.25,1.75,2.5,3.5],"ops":{"part":{"up":[0.0439,0.0658,0.087,0.1065,0.128,0.1522,0.1779,0.2077,0.2352,0.2633,0.2916,0.3205,0.352],"lo":[0.032,0.0437,0.059,0.0717,0.0868,0.103,0.1196,0.1406,0.1599,0.1791,0.1987,0.2173,0.2601],"hi":[0.0629,0.0978,0.1287,0.1548,0.1882,0.2247,0.263,0.3082,0.349,0.3899,0.4348,0.4778,0.5032],"days":[17,17,17,18,18,19,21,23,25,29,34,36,36]},"rent":{"up":[0.0421,0.0631,0.0831,0.102,0.123,0.1461,0.1697,0.198,0.2246,0.2514,0.2787,0.3064,0.3393],"lo":[0.03,0.0415,0.056,0.0685,0.083,0.0985,0.1142,0.1344,0.1521,0.1709,0.1899,0.2076,0.2489],"hi":[0.0608,0.0936,0.1227,0.1474,0.1791,0.2138,0.2499,0.2919,0.3305,0.3693,0.4118,0.4525,0.4753],"days":[6,6,6,6,6,7,7,8,8,10,11,12,12]},"used":{"up":[0.049,0.0733,0.0965,0.118,0.142,0.1683,0.196,0.2288,0.2591,0.29,0.3205,0.3517,0.3814],"lo":[0.0358,0.049,0.0663,0.0808,0.0978,0.1161,0.1346,0.1579,0.1787,0.1998,0.2215,0.2418,0.2794],"hi":[0.0698,0.1083,0.1417,0.1694,0.2052,0.2434,0.2843,0.3332,0.3772,0.4214,0.4699,0.5166,0.5427],"days":[11,11,12,12,12,13,14,15,17,19,23,24,24]},"demand":{"up":[0.042,0.0624,0.0822,0.1008,0.1214,0.1442,0.1682,0.1965,0.2225,0.2491,0.2759,0.3035,0.3352],"lo":[0.0305,0.0406,0.0548,0.0669,0.0808,0.0959,0.1109,0.13,0.1471,0.1648,0.1825,0.1995,0.2375],"hi":[0.0584,0.0911,0.1197,0.1445,0.1756,0.2096,0.2449,0.287,0.3255,0.3637,0.4056,0.4457,0.4684],"days":[11,11,12,12,12,13,14,15,17,19,22,24,24]},"bottleneck":{"up":[0.0543,0.0806,0.1061,0.1302,0.1568,0.1863,0.2169,0.2531,0.2861,0.3203,0.3548,0.3888,0.4255],"lo":[0.0392,0.0534,0.0723,0.0882,0.1066,0.1264,0.1468,0.1725,0.1952,0.2186,0.2424,0.2636,0.3079],"hi":[0.0797,0.1228,0.161,0.1938,0.2354,0.2808,0.3283,0.3847,0.4356,0.4872,0.5432,0.5969,0.6239],"days":[8,8,9,9,9,10,10,11,13,14,17,18,18]}},"peers":{"n":744,"n_all":1615,"okved":"cafe","band":[500000.0,1000000.0]},"version":"m3-20261025-1643"},"pd":{"ratios":[0.02,0.05,0.1,0.2,0.35,0.6,1.0,1.6,2.5,4.0],"by_type":{"equipment":[0.01586,0.01591,0.01651,0.01757,0.01843,0.02518,0.03094,0.05485,0.06087,0.06127],"working":[0.01651,0.01656,0.01719,0.01852,0.01943,0.02653,0.03259,0.05769,0.064,0.06442],"expand":[0.01687,0.01692,0.01756,0.01892,0.01985,0.0271,0.03329,0.0589,0.06533,0.06576],"tender":[0.01678,0.01684,0.01747,0.01875,0.01967,0.02845,0.03493,0.06173,0.06845,0.0689],"gap":[0.01673,0.01678,0.01742,0.01877,0.01969,0.02847,0.03496,0.06177,0.06849,0.06894]}},"version":"rp-20261025-1220"},"polka":{"steps":{"acc":{"p":0.9582,"days":1},"od":{"p":0.9462,"days":1},"fk":{"p":0.7061,"days":3},"ls":{"p":0.8005,"days":7},"gr":{"p":0.8005,"days":5},"ob":{"p":0.8097,"days":15},"cr":{"p":0.8389,"days":5},"zl":{"p":0.4522,"days":15},"gg":{"p":0.652,"days":23},"bg":{"p":0.8689,"days":3},"ord":{"p":0.8914,"days":3}},"appr":{"equipment":{"b0":-1.14656,"lease":1.75228,"overdraft":0.05785,"guarantee":2.51639,"line":0.03943,"lr":-0.34295,"h0":-0.04343,"h1":-1.02003,"h2":-1.67746,"h3":-2.17745,"h4":2.72893,"h5":2.22347,"h6":-0.26526,"lease_lr":0.30788,"guar_lr":0.53042,"lease_h":-0.17276,"guar_h":-0.23241,"cl_lr":0.30724,"col_lr":-0.08074,"gr_lr":-0.00193,"client":1.61655,"ten":0.23149,"col":0.25459,"gr":0.25202,"term":-0.01604},"working":{"b0":-1.26637,"lease":1.50234,"overdraft":0.04192,"guarantee":2.41892,"line":0.10171,"lr":-0.37353,"h0":-0.00389,"h1":-0.99899,"h2":-1.81812,"h3":-2.12316,"h4":2.86902,"h5":2.0873,"h6":-0.23243,"lease_lr":0.27148,"guar_lr":0.51415,"lease_h":-0.02559,"guar_h":-0.19561,"cl_lr":0.29453,"col_lr":-0.07797,"gr_lr":0.00122,"client":1.55869,"ten":0.2283,"col":0.25471,"gr":0.29746,"term":-0.01573},"expand":{"b0":-1.25023,"lease":1.53234,"overdraft":0.03947,"guarantee":2.45194,"line":0.02113,"lr":-0.38087,"h0":0.00089,"h1":-1.03726,"h2":-1.80583,"h3":-2.02575,"h4":2.9303,"h5":1.93786,"h6":-0.22556,"lease_lr":0.28404,"guar_lr":0.52951,"lease_h":-0.02468,"guar_h":-0.2005,"cl_lr":0.2975,"col_lr":-0.07813,"gr_lr":-0.00666,"client":1.56889,"ten":0.22525,"col":0.25675,"gr":0.28957,"term":-0.01923},"tender":{"b0":-1.17585,"lease":1.67313,"overdraft":0.0552,"guarantee":2.72575,"line":0.03654,"lr":-0.35553,"h0":0.00235,"h1":-0.92691,"h2":-1.93622,"h3":-2.03615,"h4":2.99383,"h5":1.83881,"h6":-0.19801,"lease_lr":0.30377,"guar_lr":0.55687,"lease_h":0.02746,"guar_h":-0.30871,"cl_lr":0.32284,"col_lr":-0.07916,"gr_lr":-0.01196,"client":1.66386,"ten":0.20281,"col":0.25897,"gr":0.26603,"term":-0.01144},"gap":{"b0":-1.289,"lease":1.51412,"overdraft":0.12072,"guarantee":2.4397,"line":0.02452,"lr":-0.38965,"h0":0.00258,"h1":-0.99092,"h2":-1.85937,"h3":-2.03487,"h4":3.01215,"h5":1.7633,"h6":-0.17835,"lease_lr":0.2774,"guar_lr":0.52478,"lease_h":0.06002,"guar_h":-0.12171,"cl_lr":0.31037,"col_lr":-0.07614,"gr_lr":-0.00686,"client":1.60695,"ten":0.21679,"col":0.25976,"gr":0.30293,"term":-0.01547}},"eff":{"grid":[0.03,0.06,0.1,0.15,0.22,0.32,0.45,0.65,0.9,1.25,1.75,2.5,3.5],"ops":{"part":{"up":[0.0409,0.064,0.085,0.1045,0.126,0.1497,0.1748,0.204,0.2311,0.2585,0.2859,0.3144,0.3515],"lo":[0.0302,0.0428,0.0578,0.0701,0.0851,0.1014,0.1177,0.1372,0.1554,0.1743,0.1935,0.2121,0.245],"hi":[0.068,0.0961,0.1251,0.1525,0.1862,0.2218,0.2584,0.3028,0.3428,0.3825,0.4223,0.4654,0.4925],"days":[18,18,18,19,19,20,22,24,27,30,35,38,38]},"rent":{"up":[0.0333,0.0517,0.0687,0.0846,0.1021,0.1213,0.1414,0.1648,0.1868,0.209,0.2313,0.2546,0.2846],"lo":[0.0244,0.0349,0.0471,0.0575,0.0698,0.0832,0.0963,0.1125,0.1276,0.1435,0.1591,0.1747,0.2022],"hi":[0.0555,0.0777,0.1021,0.1243,0.1516,0.1805,0.21,0.2452,0.2774,0.3096,0.3418,0.3766,0.3975],"days":[6,6,6,6,7,7,7,8,9,10,12,13,13]},"used":{"up":[0.037,0.0571,0.0755,0.0926,0.1116,0.1323,0.1546,0.1803,0.204,0.2282,0.253,0.278,0.3033],"lo":[0.026,0.0371,0.05,0.0612,0.0742,0.0884,0.1029,0.1197,0.1358,0.152,0.1687,0.1853,0.2166],"hi":[0.0609,0.0858,0.1124,0.1364,0.1659,0.1963,0.2282,0.2675,0.3025,0.3375,0.3732,0.4115,0.4344],"days":[12,12,12,13,13,14,15,16,18,20,24,25,25]},"demand":{"up":[0.0347,0.0535,0.071,0.0872,0.105,0.1248,0.1459,0.1704,0.1927,0.2156,0.2385,0.2626,0.2952],"lo":[0.0245,0.0352,0.0476,0.0579,0.0702,0.0836,0.0965,0.1128,0.1279,0.1434,0.1591,0.1749,0.2024],"hi":[0.0555,0.0777,0.1024,0.1254,0.1531,0.1818,0.2115,0.2479,0.2808,0.3133,0.3459,0.3812,0.4027],"days":[12,12,12,12,13,14,15,16,18,20,24,25,25]},"bottleneck":{"up":[0.0438,0.0672,0.0891,0.1093,0.1318,0.1565,0.1829,0.2133,0.2409,0.2695,0.2981,0.327,0.3661],"lo":[0.0332,0.047,0.0636,0.0774,0.0938,0.1119,0.1299,0.1514,0.1717,0.1926,0.2138,0.2348,0.2662],"hi":[0.0727,0.1018,0.1338,0.163,0.1988,0.2366,0.2753,0.3226,0.365,0.4076,0.45,0.496,0.5209],"days":[9,9,9,9,10,10,11,12,13,15,18,19,19]}},"peers":{"n":1110,"n_all":2377,"okved":"retail","band":[1000000.0,2000000.0]},"version":"m3-20261025-1643"},"pd":{"ratios":[0.02,0.05,0.1,0.2,0.35,0.6,1.0,1.6,2.5,4.0],"by_type":{"equipment":[0.03009,0.0309,0.03176,0.03324,0.03845,0.04357,0.05297,0.10087,0.1153,0.1153],"working":[0.03132,0.03215,0.03305,0.035,0.04048,0.04586,0.05572,0.10583,0.12089,0.12089],"expand":[0.03185,0.0327,0.03361,0.0356,0.04117,0.04664,0.05665,0.1075,0.12276,0.12276],"tender":[0.03169,0.03254,0.03344,0.03529,0.04319,0.04891,0.05938,0.11239,0.12825,0.12825],"gap":[0.03159,0.03244,0.03334,0.03531,0.04322,0.04894,0.05942,0.11246,0.12832,0.12832]}},"version":"rp-20261025-1220"},"_default":{"steps":{"acc":{"p":0.9539,"days":1},"od":{"p":0.9361,"days":1},"fk":{"p":0.6877,"days":4},"ls":{"p":0.7663,"days":9},"gr":{"p":0.7841,"days":7},"ob":{"p":0.7925,"days":19},"cr":{"p":0.8247,"days":7},"zl":{"p":0.4158,"days":19},"gg":{"p":0.6273,"days":28},"bg":{"p":0.8481,"days":4},"ord":{"p":0.8834,"days":4}},"appr":{"equipment":{"b0":-0.79417,"lease":1.49178,"overdraft":-0.08959,"guarantee":2.07415,"line":-0.10831,"lr":-0.20874,"h0":-0.16976,"h1":-0.71772,"h2":-1.81496,"h3":-2.49166,"h4":2.98745,"h5":2.10162,"h6":-0.14389,"lease_lr":0.21447,"guar_lr":0.40527,"lease_h":-0.0686,"guar_h":-0.05722,"cl_lr":0.29289,"col_lr":-0.05248,"gr_lr":-0.05807,"client":1.48799,"ten":0.21096,"col":0.14066,"gr":0.16692,"term":-0.01171},"working":{"b0":-0.89812,"lease":1.17105,"overdraft":-0.12839,"guarantee":1.93552,"line":-0.01395,"lr":-0.21999,"h0":-0.14008,"h1":-0.59724,"h2":-2.11561,"h3":-2.34107,"h4":3.0635,"h5":2.00023,"h6":-0.13086,"lease_lr":0.17825,"guar_lr":0.38272,"lease_h":0.09947,"guar_h":-0.01174,"cl_lr":0.27637,"col_lr":-0.04886,"gr_lr":-0.0549,"client":1.4206,"ten":0.20611,"col":0.14391,"gr":0.19546,"term":-0.01094},"expand":{"b0":-0.91572,"lease":1.1848,"overdraft":-0.13117,"guarantee":1.9432,"line":-0.14972,"lr":-0.21981,"h0":-0.14729,"h1":-0.59087,"h2":-2.09119,"h3":-2.35684,"h4":3.25989,"h5":1.72697,"h6":-0.05963,"lease_lr":0.18528,"guar_lr":0.38698,"lease_h":0.10148,"guar_h":-0.00944,"cl_lr":0.27441,"col_lr":-0.04982,"gr_lr":-0.05829,"client":1.43942,"ten":0.20119,"col":0.1456,"gr":0.20219,"term":-0.01395},"tender":{"b0":-0.88493,"lease":1.36395,"overdraft":-0.06882,"guarantee":2.37074,"line":-0.08797,"lr":-0.20941,"h0":-0.14944,"h1":-0.56681,"h2":-1.87083,"h3":-2.81153,"h4":3.61395,"h5":1.54235,"h6":0.00293,"lease_lr":0.19332,"guar_lr":0.38153,"lease_h":0.09682,"guar_h":-0.16987,"cl_lr":0.3195,"col_lr":-0.04994,"gr_lr":-0.06264,"client":1.60157,"ten":0.18227,"col":0.14967,"gr":0.20027,"term":-0.00706},"gap":{"b0":-0.96683,"lease":1.17563,"overdraft":0.00769,"guarantee":1.93981,"line":-0.14342,"lr":-0.23153,"h0":-0.13134,"h1":-0.58555,"h2":-2.10202,"h3":-2.39385,"h4":3.35595,"h5":1.54961,"h6":-0.01069,"lease_lr":0.18119,"guar_lr":0.3847,"lease_h":0.18881,"guar_h":0.07307,"cl_lr":0.2865,"col_lr":-0.04702,"gr_lr":-0.05813,"client":1.47795,"ten":0.19453,"col":0.14952,"gr":0.21638,"term":-0.0108}},"eff":{"grid":[0.03,0.06,0.1,0.15,0.22,0.32,0.45,0.65,0.9,1.25,1.75,2.5,3.5],"ops":{"part":{"up":[0.0374,0.0582,0.0767,0.0937,0.1133,0.1351,0.1588,0.1852,0.2098,0.2352,0.2633,0.2999,0.3267],"lo":[0.0276,0.0396,0.0533,0.0648,0.0778,0.0928,0.1074,0.1253,0.1424,0.1601,0.1777,0.1957,0.2092],"hi":[0.0531,0.0849,0.1141,0.1386,0.1685,0.2015,0.236,0.2767,0.3131,0.3505,0.3897,0.4293,0.4518],"days":[20,20,20,21,22,23,25,27,30,34,40,43,43]},"rent":{"up":[0.0358,0.0565,0.0745,0.0907,0.1094,0.1304,0.1524,0.178,0.2019,0.2263,0.2537,0.2891,0.316],"lo":[0.0271,0.0385,0.0519,0.0632,0.0759,0.0907,0.1048,0.1223,0.1384,0.1561,0.1731,0.1906,0.2061],"hi":[0.0515,0.0816,0.1093,0.1329,0.1608,0.1922,0.2249,0.2643,0.299,0.3347,0.3721,0.4099,0.4302],"days":[7,7,7,7,7,8,8,9,10,11,13,14,14]},"used":{"up":[0.0415,0.0651,0.0855,0.1048,0.1262,0.15,0.1757,0.2049,0.232,0.2601,0.2905,0.3304,0.349],"lo":[0.0312,0.0447,0.0602,0.0731,0.0879,0.1048,0.1215,0.141,0.1595,0.1794,0.1992,0.219,0.2365],"hi":[0.0585,0.0934,0.1248,0.1506,0.182,0.2161,0.2528,0.2964,0.3352,0.3752,0.4178,0.4605,0.4834],"days":[13,13,14,14,15,16,17,18,20,23,27,29,29]},"demand":{"up":[0.035,0.0549,0.0724,0.0885,0.1068,0.1272,0.1493,0.1742,0.1973,0.2211,0.2476,0.2823,0.3078],"lo":[0.0263,0.0375,0.0505,0.0614,0.0735,0.0876,0.1018,0.1188,0.1344,0.151,0.1676,0.1844,0.1982],"hi":[0.0488,0.0789,0.106,0.1292,0.1571,0.1877,0.2196,0.2575,0.291,0.3258,0.3622,0.399,0.4191],"days":[13,13,14,14,15,15,16,18,20,23,27,29,28]},"bottleneck":{"up":[0.0463,0.0717,0.0947,0.1157,0.1395,0.1661,0.1946,0.2265,0.2557,0.2866,0.3209,0.3658,0.3974],"lo":[0.0347,0.0492,0.0663,0.0806,0.0967,0.115,0.1332,0.1553,0.1757,0.1975,0.2193,0.2411,0.2513],"hi":[0.0662,0.1055,0.1414,0.172,0.2089,0.2495,0.292,0.3424,0.3873,0.4339,0.4824,0.5314,0.5591],"days":[10,10,10,11,11,12,12,14,15,17,20,22,21]}},"peers":{"n":73,"n_all":1615,"okved":"cafe","band":[2000000.0,4000000.0]},"version":"m3-20261025-1643"},"pd":{"ratios":[0.02,0.05,0.1,0.2,0.35,0.6,1.0,1.6,2.5,4.0],"by_type":{"equipment":[0.05459,0.05594,0.05853,0.06537,0.07795,0.08755,0.11223,0.13321,0.13321,0.13321],"working":[0.05675,0.05815,0.06084,0.06872,0.08189,0.09193,0.11769,0.13953,0.13953,0.13953],"expand":[0.05769,0.05911,0.06185,0.06985,0.08322,0.0934,0.11952,0.14164,0.14164,0.14164],"tender":[0.05811,0.05954,0.0623,0.07405,0.08814,0.09886,0.12629,0.14946,0.14946,0.14946],"gap":[0.05793,0.05936,0.06211,0.07409,0.0882,0.09892,0.12636,0.14954,0.14954,0.14954]}},"version":"rp-20261025-1220"}}/*/ml-baked*/;
+  const mlOf = () => CO.ml || ML_BAKED[CO.id] || ML_BAKED._default;
+  const APPR_KNOTS = [-3.0, -2.3, -1.7, -1.2, -0.7, -0.2, 0.3];
+  const APPR_TERMS = ['b0', 'lease', 'overdraft', 'guarantee', 'line', 'lr', 'h0', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'lease_lr', 'guar_lr', 'lease_h', 'guar_h', 'cl_lr', 'col_lr', 'gr_lr', 'client', 'ten', 'col', 'gr', 'term'];
+  // the bank's view of the business at a moment of the route: revenue, client or not, months with the bank, a pledge, a guarantor
+  const st0 = () => ({ rev: CO.rev, client: G.client ? 1 : 0, ten: G.client ? CO.months : 0, col: 0, gr: 0 });
+  function appr(product, amount, st, term) {   // M1: the chance the bank approves this request now
+    const ml = mlOf(), c = ml.appr[G.type] || ml.appr.equipment, lr = Math.log(Math.max(1e-4, amount / (12 * st.rev)));
+    const ls = product === 'lease' ? 1 : 0, gu = product === 'guarantee' ? 1 : 0;
+    const x = [1, ls, product === 'overdraft' ? 1 : 0, gu, product === 'line' ? 1 : 0, lr, ...APPR_KNOTS.map(k => Math.max(0, lr - k)),
+      ls * lr, gu * lr, ls * Math.max(0, lr + 0.7), gu * Math.max(0, lr + 0.7), st.client * lr, st.col * lr, st.gr * lr,
+      st.client, st.client ? Math.min(36, st.ten) / 12 : 0, st.col, st.gr, term / 12];
+    let z = 0; for (let i = 0; i < APPR_TERMS.length; i++) z += c[APPR_TERMS[i]] * x[i];
+    return Math.min(0.98, Math.max(0.02, 1 / (1 + Math.exp(-z))));
+  }
+  function applyML() {   // M2 into the step table: the preparatory steps' chance and days for this company
+    const s = mlOf().steps || {};
+    for (const id of Object.keys(s)) if (S[id]) { S[id].p = s[id].p; S[id].days = s[id].days; }
+  }
+  const SELF_MIN = 0.1;   // the goal never pays all of its own payment: a tenth always comes from the client's pocket
+  // the lowest payment a route to this goal can have: a tenth of the payment on the longest term, and never under 2 000 ₽
+  const payFloor = (A = G.amount) => Math.max(2000, Math.ceil(SELF_MIN * annuity(A, 0.21, 84).pay / 1000) * 1000);
+  const clampPay = () => { if (G.maxPay != null) G.maxPay = Math.max(G.maxPay, payFloor()); };
+  const pocketOf = (pay, gain) => Math.max(SELF_MIN * pay, pay - gain);
   const c1Half = A => { const L = limitOf(); return L ? Math.min(A / 2, L) : A / 2; };
   const CREDIT_BASE = 0.21, CUT = { gr: 0.02, ob: 0.01, zl: 0.03, gg: 0.02 };
   const S = {
     acc: { kind: 'prep', days: 1, p: 0.97, eff: 1, label: 'Счёт в Альфе',
           title: 'Открыть счёт в Альфе', todo: 'Онлайн за 15 минут, без визита в офис. Устав и реквизиты подтянем из ЕГРЮЛ — нужен только паспорт директора.',
           docs: [['Паспорт директора', 0], ['Устав и реквизиты', 1, 'подтянем из ЕГРЮЛ']],
-          gives: () => 'счёт, Альфа-Бизнес и эквайринг — банк начинает видеть обороты',
-          why: [['Компания действует 2 года', 0.12], ['Нет арбитражей', 0.08], ['Нет истории в банке', -0.1]] },
+          gives: () => 'счёт, Альфа-Бизнес и эквайринг — банк начинает видеть обороты', },
     od: { kind: 'fin', days: 1, p: 0.96, eff: 1, label: 'Овердрафт',
           title: 'Подключить овердрафт', get todo() { return `Подтвердите лимит в Альфа-Бизнес одной кнопкой. Решение за минуту — обороты за ${tenureM()} мес. уже у банка.`; },
           docs: [['Выписка по счёту за 6 месяцев', 1, 'уже в банке']],
@@ -1360,40 +1407,33 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
           title: 'Факторинг дебиторки', todo: 'Передайте банку счета крупных покупателей — деньги по ним придут сразу, без ожидания оплаты 60 дней.',
           docs: [['Договоры с покупателями', 0], ['Акты и накладные за квартал', 0]],
           money: A => Math.round(A * 0.4 / 10000) * 10000, cost: A => A * 0.4 * 0.025,
-          gives: A => `+${mln(A * 0.4)} дебиторки деньгами сейчас`,
-          why: [['Крупные покупатели', 0.15], ['Один ключевой покупатель', -0.08]] },
+          gives: A => `+${mln(A * 0.4)} дебиторки деньгами сейчас`, },
     ls: { kind: 'fin', days: 7, p: 0.84, eff: 3, label: 'Лизинг оборудования', product: 'Лизинг', rate: 0.23, term: 36,
           title: 'Оформить лизинг станка', todo: 'Пришлите счёт поставщика — Альфа-Лизинг сам оплатит станок. Станок служит залогом, имущество не нужно.',
           docs: [['Счёт поставщика на станок', 0], ['Спецификация оборудования', 0], ['Отчётность за год', 1, 'уже в банке']],
           money: A => A, fin: A => A * 0.9,
-          gives: A => `станок у вас · платёж ${th(annuity(A * 0.9, 0.23, 36).pay)}/мес`,
-          why: [['Залог — сам предмет лизинга', 0.24], ['Поставщик из реестра', 0.11], ['Аванс из заёмных средств', -0.06]] },
+          gives: A => `станок у вас · платёж ${th(annuity(A * 0.9, 0.23, 36).pay)}/мес`, },
     gr: { kind: 'prep', days: 5, p: 0.85, eff: 3, label: 'Поручитель',
           title: 'Поручительство собственника', todo: 'Собственник подписывает поручительство онлайн через Госуслуги. Это снижает ставку на 2 п.п.',
           docs: [['Паспорт поручителя', 0], ['Согласие на проверку кредитной истории', 0]],
-          gives: () => 'ставка −2 п.п. · одобрение выше',
-          why: [['Поручительство собственника', 0.19], ['Стаж собственника', 0.07], ['Личная долговая нагрузка', -0.05]] },
+          gives: () => 'ставка −2 п.п. · одобрение выше', },
     ob: { kind: 'prep', days: 14, p: 0.86, eff: 2, label: 'Обороты через Альфу',
           title: 'Перевести обороты в Альфу', todo: 'Подключите эквайринг и расчёты с поставщиками через счёт в Альфе. Банк увидит реальную выручку.',
           docs: [['Заявка на эквайринг', 0], ['Реквизиты двух крупных поставщиков', 0]],
-          gives: () => 'ставка −1 п.п. · одобрение +12%',
-          why: [['Рост оборотов в банке', 0.26], ['Подключён эквайринг', 0.08], ['Сезонность продаж', -0.03]] },
+          gives: () => 'ставка −1 п.п. · одобрение +12%', },
     cr: { kind: 'fin', days: 5, p: 0.88, eff: 2, label: 'Кредит', product: 'Кредит',
           get title() { return MODE === 'split' && SPLIT && SPLIT.kind === 'cycle' ? 'Открыть возобновляемую линию' : 'Получить кредит'; }, get todo() { return MODE === 'split' && SPLIT && SPLIT.kind === 'cycle' ? 'Подтвердите заявку — обороты банк уже видит. Линия оплачивает партию 1, выручка от неё возвращает линию, и она открывается снова.' : 'Подтвердите заявку — отчётность и обороты банк уже видит. Деньги придут на счёт и уйдут поставщику.'; },
           docs: [['Отчётность за год', 1, 'уже в банке'], ['Счёт поставщика', 0]],
           money: A => A, term: 36,
-          gives: A => `+${mln(A)} на цель`,
-          why: [['Обороты + обеспечение', 0.31], ['История в банке', 0.12], ['Сумма к выручке', -0.07]] },
+          gives: A => `+${mln(A)} на цель`, },
     zl: { kind: 'prep', days: 14, p: 0.62, eff: 4, label: 'Залог помещения',
           title: 'Оформить залог помещения', todo: 'Оценщик банка приедет сам. Нужна выписка ЕГРН — закажем её за вас.',
           docs: [['Выписка ЕГРН', 0, 'закажем сами'], ['Отчёт об оценке', 0, 'организуем']],
-          cost: () => 30000, gives: () => 'ставка −3 п.п.',
-          why: [['Залог недвижимости', 0.27], ['Срок оценки', -0.12]] },
+          cost: () => 30000, gives: () => 'ставка −3 п.п.', },
     gg: { kind: 'prep', days: 21, p: 0.72, eff: 4, label: 'Гарантия МСП',
           title: 'Гарантия Корпорации МСП', todo: 'Банк сам подаёт заявку в Корпорацию МСП: она покрывает половину суммы. Это снижает ставку на 2 п.п.',
           docs: [['Анкета для Корпорации МСП', 0, 'заполним за вас']],
-          cost: A => A * 0.5 * 0.0075 * 3, gives: () => 'ставка −2 п.п. · половина риска на гарантии',
-          why: [['Гарантия покрывает риск', 0.20], ['Срок рассмотрения', -0.09]] },
+          cost: A => A * 0.5 * 0.0075 * 3, gives: () => 'ставка −2 п.п. · половина риска на гарантии', },
     c1: { kind: 'fin', p: 0.93, eff: 1,
           get days() { return MODE === 'xfer' ? XFER.days1 : 2; },
           get label() { return MODE === 'xfer' ? XFER.short : 'Кредит'; },
@@ -1403,16 +1443,14 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
           get todo() { return MODE === 'xfer' ? (XFER.express ? 'Экспресс-кредит без документов — сумма в пределах лимита по вашим оборотам. ' : 'Кредит по оборотам, которые банк уже видит. ') + XFER.why : 'Без дополнительных документов: сумма в пределах экспресс-лимита по вашим оборотам.'; },
           get docs() { return MODE === 'xfer' && !XFER.express ? [['Счёт поставщика', 0], ['Отчётность за год', 1, 'уже в банке']] : [['Ничего не нужно', 1, 'всё есть в банке']]; },
           money: A => MODE === 'xfer' ? XFER.a : isInstant() ? A : c1Half(A), fin: A => MODE === 'xfer' ? XFER.a : isInstant() ? A : c1Half(A),
-          gives: A => MODE === 'xfer' ? `+${mln(XFER.a)} на «${XFER.short.toLowerCase()}» · ${XFER.express ? 'экспресс' : 'кредит'}` : isInstant() ? `+${mln(A)} сразу — вся сумма` : `+${mln(c1Half(A))} сразу`,
-          why: [['Сумма в пределах лимита', 0.18], ['Счёт в Альфе', 0.10], ['Короткая история', -0.02]] },
+          gives: A => MODE === 'xfer' ? `+${mln(XFER.a)} на «${XFER.short.toLowerCase()}» · ${XFER.express ? 'экспресс' : 'кредит'}` : isInstant() ? `+${mln(A)} сразу — вся сумма` : `+${mln(c1Half(A))} сразу`, },
     pm: { kind: 'prep', p: 0.90, eff: 0,
-          get days() { return MODE === 'xfer' ? SEASON + XFER.growM * 30 : 60; },
+          get days() { return MODE === 'xfer' ? XFER.eff + SEASON + XFER.growM * 30 : 60; },   // the effect arrives, then three months of turnover
           get label() { return MODE === 'xfer' ? `Выручка +${Math.round(XFER.up * 100)}%` : '2 платежа в срок'; },
           get title() { return MODE === 'xfer' ? `Выручка +${Math.round(XFER.up * 100)}% — три месяца в Альфе` : 'Два платежа в срок'; },
           get todo() { return MODE === 'xfer' ? `Проводите выручку через счёт в Альфе — RedEngine видит рост каждый день. Как только лимит дорастёт до ${mln(G.amount)}, банк сам предложит следующий шаг.` : 'Автоплатёж уже настроен. Два месяца без просрочек открывают докредитование.'; },
           get docs() { return MODE === 'xfer' ? [['Выручка через счёт в Альфе', 1, 'видим автоматически']] : [['Автоплатёж', 1, 'включён']]; },
-          gives: () => MODE === 'xfer' ? `лимит банка растёт: ${mln(CAP())} → ${mln(Math.max(XFER.cap2, G.amount))}` : 'история в банке · лимит выше',
-          why: [['Платежи без просрочек', 0.29], ['Стабильный остаток', 0.06]] },
+          gives: () => MODE === 'xfer' ? `лимит банка растёт: ${mln(CAP())} → ${mln(Math.max(XFER.cap2, G.amount))}` : 'история в банке · лимит выше', },
     c2: { kind: 'fin', p: 0.90, eff: 1,
           get days() { return MODE === 'xfer' ? 14 : 3; },
           get label() { return MODE === 'xfer' ? (leasable() ? 'Лизинг' : guarLike() ? 'Гарантия' : 'Кредит') : 'Докредитование'; },
@@ -1423,28 +1461,26 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
           get todo() { return MODE === 'xfer' ? 'Условия зафиксированы сегодня. Когда лимит дорастёт, подтвердите одной кнопкой — деньги уйдут поставщику.' : 'После двух платежей банк сам предложит вторую часть — подтвердите одной кнопкой.'; },
           get docs() { return MODE === 'xfer' ? [['Счёт поставщика', 0], ['Отчётность', 1, 'уже в банке']] : [['Ничего не нужно', 1, 'предложение придёт само']]; },
           money: A => MODE === 'xfer' ? A : A - c1Half(A), get fin() { return MODE === 'xfer' && guarLike() ? null : (A => MODE === 'xfer' ? A : A - c1Half(A)); },
-          gives: A => MODE === 'xfer' ? (guarLike() ? `гарантия на ${mln(A)} — деньги из оборота не выводятся` : `${G.what} — ваш`) : `+${mln(A - c1Half(A))} — сумма собрана`,
-          why: [['Положительная история', 0.22], ['Рост выручки', 0.09]] },
+          gives: A => MODE === 'xfer' ? (guarLike() ? `гарантия на ${mln(A)} — деньги из оборота не выводятся` : `${G.what} — ваш`) : `+${mln(A - c1Half(A))} — сумма собрана`, },
     // a tender needs security, not cash: the bank issues a guarantee into the procurement register
     bg: { kind: 'fin', days: 3, p: 0.9, eff: 1, label: 'Банковская гарантия', product: 'Гарантия',
           title: 'Банковская гарантия под контракт', todo: 'Банк выпускает гарантию в реестр ЕИС — заказчик видит её сам. Деньги из оборота не выводятся.',
           docs: [['Извещение о закупке', 0], ['Отчётность', 1, 'уже в банке']],
           money: A => A, cost: A => A * 0.03,
-          gives: A => `гарантия на ${mln(A)} · комиссия ${th(A * 0.03)} разово`,
-          why: [['Опыт исполнения контрактов', 0.20], ['Обороты в Альфе', 0.12], ['Сумма к выручке', -0.06]] },
+          gives: A => `гарантия на ${mln(A)} · комиссия ${th(A * 0.03)} разово`, },
     // self-pay: the bank counts the goal's own revenue — first it wants to see that the demand is real
     ord: { kind: 'prep', days: 3, p: 0.92, eff: 1, label: 'Спрос подтверждён',
           get title() { return MODE === 'split' && SPLIT && SPLIT.kind === 'cycle' ? 'Подтвердить спрос на сезон' : { asset: 'Подтвердить заказы под ' + payer(), liq: gapLike() ? 'Подтвердить поступления' : 'Подтвердить продажи прошлого сезона', cash: 'Подтвердить поток клиентов', guar: 'Подтвердить контракт' }[GP().form]; },
           get todo() { return MODE === 'split' && SPLIT && SPLIT.kind === 'cycle' ? 'Договоры покупателей на сезон или продажи прошлого сезона в эквайринге Альфы — банк засчитает их вторым источником возврата линии.' : { asset: 'Пришлите 2–3 письма или договора с покупателями под новый выпуск — банк засчитает выручку в платёж.', liq: gapLike() ? 'Покажите ожидаемые поступления от клиентов.' : 'Продажи прошлого сезона уже видны в эквайринге Альфы — подтвердите одной кнопкой.', cash: 'Эквайринг Альфы видит выручку по часам — подтвердите поток одной кнопкой.', guar: 'Пришлите проект контракта — платежи заказчика пойдут в счёт кредита.' }[GP().form]; },
           get docs() { return GP().form === 'asset' || guarLike() || (MODE === 'split' && SPLIT && SPLIT.kind === 'cycle') ? [['Письма или договоры с покупателями', 0]] : [['Выручка в эквайринге Альфы', 1, 'уже в банке']]; },
-          gives: () => `${payer()} берёт часть платежа на себя`,
-          why: [['Спрос подтверждён документами', 0.15], ['Выручка видна в Альфе', 0.08]] },
+          gives: () => `${payer()} берёт часть платежа на себя`, },
   };
+  const S_BASE = Object.fromEntries(Object.keys(S).map(k => [k, S[k].p]));   // the product table before M2: an average company
   // the graph of the first version
   const POS_BASE = { start: [90, 320], od: [330, 180], fk: [550, 88], ls: [760, 180], gr: [330, 320], ob: [580, 320], cr: [830, 320],
                      zl: [470, 440], gg: [690, 440], c1: [330, 550], pm: [580, 550], c2: [830, 550], goal: [1090, 320] };
   const EDGES_BASE = [['start','od'],['od','ls'],['od','fk'],['fk','ls'],['ls','goal'],['start','gr'],['gr','ob'],['ob','cr'],['cr','goal'],
-                      ['start','zl'],['zl','cr'],['gr','gg'],['gg','cr'],['start','c1'],['c1','pm'],['pm','c2'],['c2','goal'],['c1','goal']];
+                      ['start','zl'],['zl','cr'],['start','cr'],['gr','gg'],['gg','cr'],['start','c1'],['c1','pm'],['pm','c2'],['c2','goal'],['c1','goal']];
   // with a transfer: three platforms below — the chosen one and two alternatives — merging into «revenue grows»
   const POS_X = { ...POS_BASE, c1: [330, 505], x2: [330, 610], x3: [330, 715], pm: [600, 610], c2: [850, 610] };
   const EDGES_X = [...EDGES_BASE.filter(([a, b]) => a !== 'c1' && b !== 'c1'), ['start','c1'],['start','x2'],['start','x3'],['c1','pm'],['x2','pm'],['x3','pm'],['pm','c2'],['c2','goal']];
@@ -1453,7 +1489,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   // tender: the guarantee takes the factoring slot on top, its own line straight to the goal
   const POS_T = Object.fromEntries(Object.entries({ ...POS_BASE, bg: [550, 88] }).filter(([k]) => k !== 'fk'));
   const EDGES_T = [...EDGES_BASE.filter(([a, b]) => a !== 'fk' && b !== 'fk'), ['start','bg'], ['bg','goal']];
-  const EDGE_D = { 'c1-goal': 'M 330 550 C 430 550, 445 505, 530 505 L 870 505 C 985 505, 985 320, 1090 320',
+  const EDGE_D = { 'start-cr': 'M 90 320 C 170 388, 240 388, 330 388 L 700 388 C 780 388, 790 320, 830 320',   // the plain credit: one application
+                   'c1-goal': 'M 330 550 C 430 550, 445 505, 530 505 L 870 505 C 985 505, 985 320, 1090 320',
                    'start-bg': 'M 90 320 C 150 320, 175 88, 270 88 L 550 88', 'bg-goal': 'M 550 88 L 900 88 C 1000 88, 1000 320, 1090 320' };
   const graphMode = () => MODE === 'xfer' ? 'x' : gapLike() ? 'gap' : guarLike() ? 'tender' : 'base';
   let builtMode = null;
@@ -1521,30 +1558,45 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     if (gainRate() > 0) { for (const T of [null, 60, 84]) { const k = metrics(ids, T, true); if (k.payOk) return k; } }
     return metrics(ids, 84);
   }
+  const FIN_PRODUCT = { od: 'overdraft', ls: 'lease', bg: 'guarantee', c1: 'credit' };
   function metrics(ids, TM = null, selfPay = false) {
-    const A = amt(), f = sizeF(A) * (G.client ? 1 : G.stmt ? 0.92 : 0.82);
+    const A = amt();
     const xr = MODE === 'xfer' && ids.join('>') === 'c1>pm>c2';
     let t = 0, P = 1, cost = 0, eff = 0, pay = 0, firstDay = null, firstSum = 0, cut = 0;
-    const steps = [], loans = [];
+    const steps = [], loans = [], st = st0();
     for (const id of [...(G.client ? [] : ['acc']), ...(selfPay || (MODE === 'split' && SPLIT.ord) ? ['ord'] : []), ...ids]) {
       const s = S[id];
-      // a new client has no turnover history: an overdraft is much less likely
-      // on the transfer route the station is small, and by the big loan the limit has grown to the goal
-      const fx = xr && id === 'c1' ? sizeF(XFER.a) * f / sizeF(A) : xr && id === 'c2' ? 1 : f;
-      const p = s.kind === 'fin' ? Math.min(0.98, s.p * fx * (id === 'od' && !G.client ? 0.65 : 1)) : s.p;
-      const t0 = t; t += s.days; P *= p; eff += s.eff;
       if (CUT[id]) cut += CUT[id];
       let c = s.cost ? s.cost(A) : 0, loan = null;
       if (id === 'cr') { const rate = CREDIT_BASE - cut, T = TM || 36; const a = annuity(A, rate, T); loan = { id, product: 'Кредит', amount: A, rate, term: T, pay: a.pay, over: a.over }; c += a.over; }
       else if (s.fin) { const T = TM && !xr ? Math.min(id === 'ls' ? 60 : 84, Math.max(s.term, TM)) : s.term;   // the term follows the product's policy: leasing up to 60 months
         const a = annuity(s.fin(A), s.rate, T); loan = { id, product: s.product, amount: s.fin(A), rate: s.rate, term: T, pay: a.pay, over: a.over }; c += a.over; }
       if (loan && MODE === 'split' && SPLIT.kind === 'cycle') { loan.product = 'Возобновляемая линия'; loan.pay = loan.amount * SPLIT.util * loan.rate / 12; }   // a revolving line: interest for the days the money works
+      // the chance of the step: a financing step — M1 for this product, sum and term at the state the route has reached;
+      // factoring and the preparatory steps — M2 for this company
+      let p = s.p, q = null;
+      if (id === 'od') q = ['overdraft', odAmt(A), 12];
+      else if (id === 'bg') q = ['guarantee', A, 12];
+      else if (id === 'cr') q = [MODE === 'split' && SPLIT.kind === 'cycle' ? 'line' : 'credit', A, loan.term];
+      else if (id === 'ls' || id === 'c1') q = [FIN_PRODUCT[id], loan.amount, loan.term];
+      else if (id === 'c2') q = [guarLike() ? 'guarantee' : leasable() ? 'lease' : 'credit', loan ? loan.amount : s.money(A), loan ? loan.term : 12];
+      if (q) { p = appr(q[0], q[1], st, q[2]); q = { product: q[0], amount: q[1], term: q[2], st: { ...st } }; }
+      p = Math.min(0.98, p);
+      // what the step changes in the bank's view of the business
+      if (id === 'acc') st.client = 1;
+      else if (id === 'gr') st.gr = 1;
+      else if (id === 'zl' || id === 'gg') st.col = 1;
+      else if (id === 'ob') { st.client = 1; st.ten += 1; }
+      else if (id === 'pm' && !xr) { st.client = 1; st.ten += 2; }
+      else if (id === 'pm' && xr) { st.client = 1; st.ten += Math.round((XFER.eff + SEASON) / 30) + XFER.growM; st.rev = CO.rev * (1 + XFER.up) * Math.pow(1 + GROW, XFER.growM); }
+      const t0 = t; t += s.days; eff += s.eff;
+      if (!(xr && id === 'c2' && !XFER.cross)) P *= p;   // stage 2 behind a threshold is decided at the review, not today
       if (loan) { loans.push(loan); pay += loan.pay; }
       cost += c;
       if (s.money && firstDay === null) { firstDay = t; firstSum = s.money(A); }
-      steps.push({ id, t0, t1: t, p, cost: c, loan });
+      steps.push({ id, t0, t1: t, p, cost: c, loan, q });
     }
-    const disc = selfPay ? 0.5 * gainOf() : 0, pocket = xr ? XFER.pocket : Math.max(0, pay - disc);
+    const disc = selfPay ? 0.5 * gainOf() : 0, pocket = xr ? XFER.pocket : pocketOf(pay, disc);
     return { key: ids.join('>'), ids, all: steps.map(x => x.id), steps, loans, days: t, P, cost, eff, pay, pocket, disc, xr, termExt: TM, selfPay, firstDay: firstDay ?? t, firstSum,
              onTime: t <= G.deadline, capOk: xr || A <= capOf(ids), payOk: G.maxPay == null || gapLike() || (selfPay || xr ? pocket : pay) <= G.maxPay };
   }
@@ -1625,7 +1677,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   // STAGE: stage 1 within today's limit and payment; stage 2 when the limit, net of what is still owed, has grown to it
   function stageOp() {
     const A = G.amount, rev = CO.rev, M = G.maxPay, gr = gainRate(), lag = lagM();
-    const pocket = S => Math.max(0, annuity(S, 0.21, 84).pay - 0.5 * gr * S);
+    const pocket = S => pocketOf(annuity(S, 0.21, 84).pay, 0.5 * gr * S);
     let S1 = Math.min(A, round1e5(CAP()));
     if (M != null) while (S1 > 0 && pocket(S1) > M) S1 -= 1e5;
     const out = { kind: 'stage', now: S1, S1, S2: A - S1, lag, gr, pocket1: pocket(S1), d2: null, room: 0, owed: S1, capAt: CAP(), full: false, free: 0, rev: 0 };
@@ -1652,7 +1704,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     return p;
   }
   function plan() {
-    MODE = 'ok'; XFER = null; SPLIT = null; TRACE = [];
+    MODE = 'ok'; XFER = null; SPLIT = null; TRACE = []; clampPay();
     // one row per operator: what it checked and with which numbers; cap — the caption under its station;
     // vd — its own verdict under the station; why — the same verdict as a sentence on the station's card
     const T = (op, st, short, math, gate, cap, vd, why) => { const r = { op, name: OPS[op], st, short, math: math || '', gate: gate || '', cap: cap || short, vd: vd || '', why: why || '' }; TRACE.push(r); return r; };
@@ -1727,14 +1779,21 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       `делимость: ${pv('split').toLowerCase()}`, g.split === 'batches' ? 'партиями, не очередями → мимо' : 'не делится → мимо', g.split === 'batches' ? `«${G.what}» делится на партии одного и того же, а не на очереди, полезные по отдельности, — очередями не про неё, проезжаем мимо.` : `«${G.what}» работает только целиком — очередями не про неё, проезжаем мимо.`);
     // ---- 5 TRANSFER: a step that grows the revenue, so the limit grows to the goal — the final stop stays the same
     if (g.effect !== 'keep') {
-      let xs = stationsFor(false); if (!xs.length) xs = stationsFor(true);
-      if (xs.length) {
+      const sw = stationWords();
+      let xs = sw.rows.length ? stationsFor(false) : []; if (sw.rows.length && !xs.length) xs = stationsFor(true);
+      if (!sw.rows.length) {
+        const wait = AI.state === 'wait' || AI.state === 'loading';
+        T('xfer', 'na', AI.state === 'loading' ? 'ИИ загружается на стенде…' : wait ? 'ИИ подбирает шаги под цель…' : 'нужен ИИ: шаги под цель называет он',
+          `Пересадка — меньший шаг для этого же бизнеса, который растит выручку, а с ней лимит. Какие шаги бывают у «${esc(G.what)}», называет языковая модель; RedEngine их проверяет и считает — сам он шагов не придумывает. ${AI.state === 'wait' ? 'Модель уже читает цель — ход появится через несколько секунд.' : AI_SAY[AI.state] || ''}`, 'ИИ',
+          wait ? 'ИИ подбирает шаги' : 'нужен ИИ', wait ? 'ИИ думает → ждём' : 'нужен ИИ → мимо',
+          wait ? `Языковая модель читает «${G.what}» и называет шаги — RedEngine посчитает их, как только она ответит.` : `Шаги пересадки под «${G.what}» называет языковая модель, а сейчас её нет — проезжаем мимо, ничего не выдумывая.`);
+      } else if (xs.length) {
         const x0 = xs[Math.min(ST.xi || 0, xs.length - 1)], full = !!(x0.cross || xs[0].cross);
         const run = () => { MODE = 'xfer'; XFER = x0; XFER.list = xs; const p = basePlan(); p.mode = 'xfer'; p.xs = xs; p.red = p.all.find(m => m.key === 'c1>pm>c2') || null; return p; };
-        const math = `Пересадка — шаг не к цели, а к лимиту. «${esc(x0.what)}»: ${mln(x0.a)}, из кармана ${th(x0.pocket)}/мес → выручка +${Math.round(x0.up * 100)}% через ${dn(x0.days1 + x0.eff)} → 3 мес. оборотов в Альфе → лимит <span class="f">(${capK().toLocaleString('ru-RU', { maximumFractionDigits: 1 })} + 0,5 история) × ${mln(CO.rev * (1 + x0.up))}${x0.mult > 1 ? ` × ${String(x0.mult).replace('.', ',')}` : ''} = ${mln(x0.capNow)}${x0.cross ? ` → ${mln(x0.cap2)} ≥ ${mln(A)}` : ` → ${mln(x0.cap2)}`}</span> → ${loanW()} ${mln(A)} на «${esc(G.what)}»${x0.cross ? ' ' + whenW(x0.totalDays) : ', когда лимит дорастёт'}. Конечная та же — цель не подменяется.`;
+        const math = `Пересадка — шаг не к цели, а к лимиту. «${esc(x0.what)}»: смета до ${mln(x0.a)}, из кармана ${th(x0.pocket)}/мес → выручка +${Math.round(x0.up * 100)}% (M3: ${Math.round(x0.lo * 100)}–${Math.round(x0.hi * 100)}%, ${peersW(false)}) через ${dn(x0.days1 + x0.eff)} → 3 мес. оборотов в Альфе → лимит <span class="f">(${capK().toLocaleString('ru-RU', { maximumFractionDigits: 1 })} + 0,5 история) × ${mln(CO.rev * (1 + x0.up))}${x0.mult > 1 ? ` × ${String(x0.mult).replace('.', ',')}` : ''} = ${mln(x0.capNow)}${x0.cross ? ` → ${mln(x0.cap2)} ≥ ${mln(A)}` : ` → ${mln(x0.cap2)}`}</span> → ${loanW()} ${mln(A)} на «${esc(G.what)}»${x0.cross ? ' ' + whenW(x0.totalDays) : ', когда лимит дорастёт'}. Конечная та же — цель не подменяется.`;
         cand.xfer = { full, share: full ? 1 : x0.share, run, s1: `лимит вырастет до ${mln(x0.cap2)}`,
           row: T('xfer', '', full ? `${x0.short} → лимит ${mln(Math.min(x0.cap2, A * 1.2))}${x0.cross ? ' ' + chipW(x0.totalDays) : ''}` : `этап 1: лимит ${mln(CAP() * x0.mult)} → ${mln(x0.cap2)}`, math, '', full ? `${x0.short} → лимит` : `${x0.short} → лимит ${mS(x0.cap2)}`) };
-      } else T('xfer', 'fail', 'нет шага, который поднимет лимит', 'Ни одна пересадка из профиля компании не помещается в лимит и платёж.', '', 'нет шага в платёж', 'нет шага → дальше', `Ни одна пересадка из профиля компании не помещается в лимит и платёж. ${on('watch')}`);
+      } else T('xfer', 'fail', 'ни один шаг не прошёл проверку', `Шаги, которые назвал ${sw.src === 'ai' ? 'ИИ' : 'демо-ответ'}, RedEngine проверил: ни один не помещается в лимит${G.maxPay != null ? ' и платёж' : ''}.`, '', 'нет шага в лимит', 'нет шага → дальше', `Ни один названный шаг не помещается в лимит${G.maxPay != null ? ' и платёж' : ''}. ${on('watch')}`);
     } else T('xfer', 'na', 'разрыву нужны деньги на время, не рост',
       `Пересадка растит выручку, а с ней лимит. У этой цели эффект «${pv('effect')}» — ей нужна ликвидность, а не рост.`, 'Эффект',
       `эффект: ${pv('effect').toLowerCase()}`, 'нужен не рост → мимо', 'Цели нужны деньги на время, а не рост выручки — пересадка не про неё, проезжаем мимо.');
@@ -1762,119 +1821,128 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   }
   // ---- transfer stations: the language model names them from the company's profile, the engine computes each one
   const SEASON = 90, GROW = 0.02;   // three months of turnover in Alfa; natural growth of revenue per month
+  // the demo goals' stations: the saved answer for these three businesses — words and the kind of step only. Sizes, effects,
+  // the limit after: RedEngine and M3. For any other goal the words come from the language model, or there are none
   const STATIONS = {
     ceh: { equipment: [
-      { what: 'Малый станок под узкое место', short: 'Малый станок', amount: 1200000, cls: 'equipment', up: 0.30, eff: 9, fit: ['speed', 'orders'], why: 'Второй станок на раскрой снимает узкое место — выпуск растёт без нового цеха.', peer: 'второй станок на раскрой даёт +30% выпуска' },
-      { what: 'Станок б/у с гарантией', short: 'Станок б/у', amount: 2000000, cls: 'equipment', up: 0.42, eff: 14, fit: ['replace', 'orders'], why: 'Станок с пробегом и гарантией поставщика закрывает основной объём раскроя.', peer: 'станок б/у окупается в среднем за 14 месяцев' },
-      { what: 'Аутсорс раскроя', short: 'Аутсорс раскроя', amount: 300000, cls: 'working', up: 0.15, eff: 5, fit: ['speed', 'new'], why: 'Часть раскроя уходит подрядчику — цех берёт больше заказов уже в этом месяце.', peer: 'аутсорс раскроя даёт +15% заказов' },
+      { op: 'bottleneck', what: 'Малый станок под узкое место', short: 'Малый станок', fit: ['speed', 'orders'], why: 'Второй станок на раскрой снимает узкое место — выпуск растёт без нового цеха.' },
+      { op: 'used', what: 'Станок б/у с гарантией', short: 'Станок б/у', fit: ['replace', 'orders'], why: 'Станок с пробегом и гарантией поставщика закрывает основной объём раскроя.' },
+      { op: 'rent', what: 'Аутсорс раскроя', short: 'Аутсорс раскроя', fit: ['speed', 'new'], why: 'Часть раскроя уходит подрядчику — цех берёт больше заказов уже в этом месяце.' },
     ] },
-    // the language model writes these from the company profile; for the demo they are written by hand
     zerno: { equipment: [
-      { what: 'Кофемашина с пробегом от дилера', short: 'Машина с пробегом', amount: 250000, cls: 'equipment', up: 0.15, eff: 5, fit: ['orders', 'replace'], why: 'Дилер даёт гарантию на год — вторая группа варки в часы пик уже на этой неделе.', peer: 'вторая группа варки даёт +15% выручки' },
-      { what: 'Кофемолка и холодильная витрина', short: 'Кофемолка и витрина', amount: 180000, cls: 'equipment', up: 0.12, eff: 4, fit: ['speed', 'new'], why: 'Витрина с десертами поднимает средний чек, кофемолка ускоряет выдачу.', peer: 'витрина с десертами даёт +12% к среднему чеку' },
-      { what: 'Аренда кофемашины с выкупом', short: 'Аренда с выкупом', amount: 90000, cls: 'equipment', up: 0.10, eff: 3, fit: ['replace'], why: 'Машина работает с первого дня, выкуп — из её же выручки.', peer: 'аренда с выкупом окупается за 9 месяцев' },
+      { op: 'used', what: 'Кофемашина с пробегом от дилера', short: 'Машина с пробегом', fit: ['orders', 'replace'], why: 'Дилер даёт гарантию на год — вторая группа варки в часы пик уже на этой неделе.' },
+      { op: 'bottleneck', what: 'Кофемолка и холодильная витрина', short: 'Кофемолка и витрина', fit: ['speed', 'new'], why: 'Витрина с десертами поднимает средний чек, кофемолка ускоряет выдачу.' },
+      { op: 'rent', what: 'Аренда кофемашины с выкупом', short: 'Аренда с выкупом', fit: ['replace'], why: 'Машина работает с первого дня, выкуп — из её же выручки.' },
     ], working: [
-      { what: 'Зерно под сезон у обжарщика с отсрочкой', short: 'Зерно с отсрочкой', amount: 120000, cls: 'working', up: 0.08, eff: 3, fit: ['season', 'bulk'], why: 'Обжарщик даёт 30 дней — зерно оплачивается из выручки за эти чашки.', peer: 'закупка у обжарщика с отсрочкой экономит 8%' },
-      { what: 'Сиропы и десерты под заказ', short: 'Десерты под заказ', amount: 80000, cls: 'working', up: 0.10, eff: 5, fit: ['assort'], why: 'Новые позиции в меню без большого склада.', peer: 'новые позиции в меню дают +10% к чеку' },
-      { what: 'Молоко по договору с фермой', short: 'Молоко с фермы', amount: 60000, cls: 'working', up: 0.06, eff: 3, fit: ['bulk', 'bigorder'], why: 'Фиксированная цена на сезон — маржа не плавает.', peer: 'договор с фермой даёт −6% к себестоимости' },
+      { op: 'part', what: 'Зерно под сезон у обжарщика с отсрочкой', short: 'Зерно с отсрочкой', fit: ['season', 'bulk'], why: 'Обжарщик даёт 30 дней — зерно оплачивается из выручки за эти чашки.' },
+      { op: 'demand', what: 'Сиропы и десерты под заказ', short: 'Десерты под заказ', fit: ['assort'], why: 'Новые позиции в меню без большого склада.' },
+      { op: 'part', what: 'Молоко по договору с фермой', short: 'Молоко с фермы', fit: ['bulk', 'bigorder'], why: 'Фиксированная цена на сезон — маржа не плавает.' },
     ], tender: [
-      { what: 'Кофе-брейки для одного офиса', short: 'Один офис', amount: 150000, cls: 'tender', up: 0.15, eff: 10, fit: ['next', 'bid'], why: 'Один исполненный договор — и бизнес-центр видит вас как поставщика.', peer: 'первый корпоративный клиент приводит второго за 2 месяца' },
-      { what: 'Кофейный угол в коворкинге', short: 'Угол в коворкинге', amount: 250000, cls: 'expand', up: 0.18, eff: 14, fit: ['adv', 'noadv'], why: 'Своя стойка у арендаторов бизнес-центра — постоянный поток.', peer: 'стойка в коворкинге даёт +18% выручки' },
-      { what: 'Корпоративные абонементы', short: 'Абонементы', amount: 50000, cls: 'working', up: 0.08, eff: 5, fit: ['bid'], why: 'Офисы платят вперёд за месяц кофе.', peer: 'абонементы дают +8% предоплаченной выручки' },
+      { op: 'demand', what: 'Кофе-брейки для одного офиса', short: 'Один офис', fit: ['next', 'bid'], why: 'Один исполненный договор — и бизнес-центр видит вас как поставщика.' },
+      { op: 'demand', what: 'Кофейный угол в коворкинге', short: 'Угол в коворкинге', fit: ['adv', 'noadv'], why: 'Своя стойка у арендаторов бизнес-центра — постоянный поток.' },
+      { op: 'demand', what: 'Корпоративные абонементы', short: 'Абонементы', fit: ['bid'], why: 'Офисы платят вперёд за месяц кофе.' },
     ], expand: [
-      { what: 'Вторая кофемашина и бариста', short: 'Вторая кофемашина', amount: 350000, cls: 'equipment', up: 0.28, eff: 6, fit: ['queue', 'seats'], why: 'В часы пик очередь — вторая машина и бариста забирают её за неделю.', peer: 'вторая кофемашина даёт +28% выручки в часы пик' },
-      { what: 'Окно выдачи навынос', short: 'Окно навынос', amount: 600000, cls: 'expand', up: 0.18, eff: 21, fit: ['queue', 'area'], why: 'Отдельное окно для кофе с собой разгружает зал и ловит прохожих.', peer: 'окно навынос даёт +18% выручки' },
-      { what: 'Доставка через агрегаторы', short: 'Доставка', amount: 150000, cls: 'working', up: 0.12, eff: 10, fit: ['delivery', 'area'], why: 'Доставка приносит заказы из соседних районов — без новой аренды.', peer: 'доставка даёт +12% выручки за 2 месяца' },
+      { op: 'bottleneck', what: 'Вторая кофемашина и бариста', short: 'Вторая кофемашина', fit: ['queue', 'seats'], why: 'В часы пик очередь — вторая машина и бариста забирают её за неделю.' },
+      { op: 'part', what: 'Окно выдачи навынос', short: 'Окно навынос', fit: ['queue', 'area'], why: 'Отдельное окно для кофе с собой разгружает зал и ловит прохожих.' },
+      { op: 'demand', what: 'Доставка через агрегаторы', short: 'Доставка', fit: ['delivery', 'area'], why: 'Доставка приносит заказы из соседних районов — без новой аренды.' },
     ] },
   };
   Object.assign(STATIONS.ceh, {
     working: [
-      { what: 'Плита под подписанные заказы', short: 'Плита под заказы', amount: 800000, cls: 'working', up: 0.18, eff: 10, fit: ['bigorder', 'season'], why: 'Берёте плиту только под подписанные заказы — деньги возвращаются с первой отгрузкой.', peer: 'закупка под заказы оборачивается за 35 дней' },
-      { what: 'Рассрочка у поставщика плиты', short: 'Рассрочка поставщика', amount: 400000, cls: 'working', up: 0.10, eff: 5, fit: ['bulk'], why: 'Поставщик даёт 45 дней — банк закрывает только разницу.', peer: 'поставщики плиты дают отсрочку 30–45 дней' },
-      { what: 'Фурнитура оптом со скидкой', short: 'Фурнитура оптом', amount: 600000, cls: 'working', up: 0.12, eff: 7, fit: ['bulk', 'assort'], why: 'Опт на фурнитуру даёт скидку — маржа растёт с каждого заказа.', peer: 'оптовая фурнитура даёт −12% к себестоимости' },
+      { op: 'part', what: 'Плита под подписанные заказы', short: 'Плита под заказы', fit: ['bigorder', 'season'], why: 'Берёте плиту только под подписанные заказы — деньги возвращаются с первой отгрузкой.' },
+      { op: 'rent', what: 'Рассрочка у поставщика плиты', short: 'Рассрочка поставщика', fit: ['bulk'], why: 'Поставщик даёт 45 дней — банк закрывает только разницу.' },
+      { op: 'used', what: 'Фурнитура оптом со скидкой', short: 'Фурнитура оптом', fit: ['bulk', 'assort'], why: 'Опт на фурнитуру даёт скидку — маржа растёт с каждого заказа.' },
     ],
     expand: [
-      { what: 'Сначала участок покраски', short: 'Участок покраски', amount: 900000, cls: 'expand', up: 0.20, eff: 21, fit: ['seats', 'area'], why: 'Свой участок покраски вместо подрядчика — заказы выходят быстрее и дешевле.', peer: 'свой покрасочный участок даёт +20% выпуска' },
-      { what: 'Вытяжка и свет для второй смены', short: 'Вторая смена', amount: 450000, cls: 'equipment', up: 0.12, eff: 10, fit: ['queue', 'seats'], why: 'Тот же цех работает в две смены — без стройки.', peer: 'вторая смена даёт +12% выпуска' },
-      { what: 'Аренда соседнего бокса под склад', short: 'Соседний бокс', amount: 300000, cls: 'expand', up: 0.15, eff: 14, fit: ['area'], why: 'Заготовки переезжают в бокс — в цехе освобождается место под второй станок.', peer: 'вынос склада освобождает до 20% площади' },
+      { op: 'part', what: 'Сначала участок покраски', short: 'Участок покраски', fit: ['seats', 'area'], why: 'Свой участок покраски вместо подрядчика — заказы выходят быстрее и дешевле.' },
+      { op: 'bottleneck', what: 'Вытяжка и свет для второй смены', short: 'Вторая смена', fit: ['queue', 'seats'], why: 'Тот же цех работает в две смены — без стройки.' },
+      { op: 'rent', what: 'Аренда соседнего бокса под склад', short: 'Соседний бокс', fit: ['area'], why: 'Заготовки переезжают в бокс — в цехе освобождается место под второй станок.' },
     ],
     tender: [
-      { what: 'Тендер поменьше на школьную мебель', short: 'Тендер поменьше', amount: 2500000, cls: 'tender', up: 0.25, eff: 21, fit: ['next', 'bid'], why: 'Исполненный контракт в реестре поднимает лимит под следующий.', peer: 'первый исполненный госконтракт поднимает лимит на 25%' },
-      { what: 'Субподряд у крупного поставщика', short: 'Субподряд', amount: 1200000, cls: 'tender', up: 0.18, eff: 14, fit: ['adv', 'noadv'], why: 'Часть большого контракта под чужой гарантией — опыт и выручка без риска.', peer: 'субподряд даёт +18% выручки за квартал' },
-      { what: 'Контракт с частной школой', short: 'Частный заказ', amount: 800000, cls: 'tender', up: 0.12, eff: 10, fit: ['bid'], why: 'Частный заказчик платит аванс — обеспечение не нужно.', peer: 'частные школы платят аванс 30–50%' },
+      { op: 'demand', what: 'Тендер поменьше на школьную мебель', short: 'Тендер поменьше', fit: ['next', 'bid'], why: 'Исполненный контракт в реестре поднимает лимит под следующий.' },
+      { op: 'part', what: 'Субподряд у крупного поставщика', short: 'Субподряд', fit: ['adv', 'noadv'], why: 'Часть большого контракта под чужой гарантией — опыт и выручка без риска.' },
+      { op: 'demand', what: 'Контракт с частной школой', short: 'Частный заказ', fit: ['bid'], why: 'Частный заказчик платит аванс — обеспечение не нужно.' },
     ],
   });
   STATIONS.polka = {
     equipment: [
-      { what: 'Вторая касса и сканер', short: 'Вторая касса', amount: 150000, cls: 'equipment', up: 0.08, eff: 3, fit: ['speed', 'orders'], why: 'Вторая линия в часы пик — очередь не уходит к соседям.', peer: 'вторая касса даёт +8% выручки в выходные' },
-      { what: 'Стеллажи под ходовой товар у входа', short: 'Стеллажи у входа', amount: 200000, cls: 'equipment', up: 0.10, eff: 5, fit: ['new', 'orders'], why: 'Ходовой товар у входа продаётся быстрее — оборот растёт без новой площади.', peer: 'выкладка у входа даёт +10% к обороту' },
-      { what: 'Витрина для импульсных покупок', short: 'Витрина у кассы', amount: 120000, cls: 'equipment', up: 0.06, eff: 4, fit: ['replace'], why: 'Мелочи у кассы — плюс к каждому чеку.', peer: 'прикассовая зона даёт +6% к чеку' },
+      { op: 'bottleneck', what: 'Вторая касса и сканер', short: 'Вторая касса', fit: ['speed', 'orders'], why: 'Вторая линия в часы пик — очередь не уходит к соседям.' },
+      { op: 'part', what: 'Стеллажи под ходовой товар у входа', short: 'Стеллажи у входа', fit: ['new', 'orders'], why: 'Ходовой товар у входа продаётся быстрее — оборот растёт без новой площади.' },
+      { op: 'part', what: 'Витрина для импульсных покупок', short: 'Витрина у кассы', fit: ['replace'], why: 'Мелочи у кассы — плюс к каждому чеку.' },
     ],
     working: [
-      { what: 'Ходовые позиции к школе', short: 'Ходовые к школе', amount: 900000, cls: 'working', up: 0.20, eff: 10, fit: ['season', 'assort'], why: 'Сначала то, что разбирают в августе первым, — оборот растёт с первой недели.', peer: 'август даёт детской рознице +35% к выручке' },
-      { what: 'Поставка партиями от поставщика', short: 'Поставка партиями', amount: 600000, cls: 'working', up: 0.12, eff: 7, fit: ['bulk', 'bigorder'], why: 'Поставщик отгружает частями — каждую партию оплачивает выручка предыдущей.', peer: 'поставка партиями снижает склад на 40%' },
-      { what: 'Товар под предзаказ родителей', short: 'Предзаказ', amount: 300000, cls: 'working', up: 0.10, eff: 5, fit: ['bigorder'], why: 'Родители платят заранее — партия окупается до прихода.', peer: 'предзаказ закрывает до 30% партии' },
+      { op: 'part', what: 'Ходовые позиции к школе', short: 'Ходовые к школе', fit: ['season', 'assort'], why: 'Сначала то, что разбирают в августе первым, — оборот растёт с первой недели.' },
+      { op: 'rent', what: 'Поставка партиями от поставщика', short: 'Поставка партиями', fit: ['bulk', 'bigorder'], why: 'Поставщик отгружает частями — каждую партию оплачивает выручка предыдущей.' },
+      { op: 'demand', what: 'Товар под предзаказ родителей', short: 'Предзаказ', fit: ['bigorder'], why: 'Родители платят заранее — партия окупается до прихода.' },
     ],
     expand: [
-      { what: 'Островок в торговом центре', short: 'Островок в ТЦ', amount: 500000, cls: 'expand', up: 0.20, eff: 21, fit: ['area', 'queue'], why: 'Маленькая точка проверяет район до большой аренды.', peer: 'островок в ТЦ даёт +20% к выручке сети' },
-      { what: 'Пункт выдачи и онлайн-витрина', short: 'Онлайн-витрина', amount: 250000, cls: 'working', up: 0.15, eff: 10, fit: ['delivery'], why: 'Покупатели из соседних районов заказывают онлайн — без второй аренды.', peer: 'онлайн-витрина даёт +15% выручки за квартал' },
-      { what: 'Отдел в соседнем магазине', short: 'Отдел-партнёр', amount: 350000, cls: 'expand', up: 0.12, eff: 14, fit: ['seats', 'area'], why: 'Свой отдел у партнёра — новый поток без ремонта.', peer: 'отдел у партнёра окупается за 8 месяцев' },
+      { op: 'rent', what: 'Островок в торговом центре', short: 'Островок в ТЦ', fit: ['area', 'queue'], why: 'Маленькая точка проверяет район до большой аренды.' },
+      { op: 'demand', what: 'Пункт выдачи и онлайн-витрина', short: 'Онлайн-витрина', fit: ['delivery'], why: 'Покупатели из соседних районов заказывают онлайн — без второй аренды.' },
+      { op: 'rent', what: 'Отдел в соседнем магазине', short: 'Отдел-партнёр', fit: ['seats', 'area'], why: 'Свой отдел у партнёра — новый поток без ремонта.' },
     ],
     tender: [
-      { what: 'Поставка в один детский сад', short: 'Один детсад', amount: 300000, cls: 'tender', up: 0.12, eff: 14, fit: ['next', 'bid'], why: 'Первый исполненный договор открывает остальные сады района.', peer: 'первый муниципальный договор приводит ещё 2–3' },
-      { what: 'Заказ от частной школы', short: 'Частная школа', amount: 250000, cls: 'tender', up: 0.10, eff: 10, fit: ['adv'], why: 'Частная школа платит аванс — обеспечение не нужно.', peer: 'частные заказчики платят аванс 30%' },
-      { what: 'Комплекты к 1 сентября для родкомитетов', short: 'Комплекты к школе', amount: 400000, cls: 'working', up: 0.15, eff: 14, fit: ['noadv'], why: 'Родкомитеты собирают деньги заранее — оборот без риска.', peer: 'школьные комплекты дают +15% выручки в августе' },
+      { op: 'demand', what: 'Поставка в один детский сад', short: 'Один детсад', fit: ['next', 'bid'], why: 'Первый исполненный договор открывает остальные сады района.' },
+      { op: 'demand', what: 'Заказ от частной школы', short: 'Частная школа', fit: ['adv'], why: 'Частная школа платит аванс — обеспечение не нужно.' },
+      { op: 'demand', what: 'Комплекты к 1 сентября для родкомитетов', short: 'Комплекты к школе', fit: ['noadv'], why: 'Родкомитеты собирают деньги заранее — оборот без риска.' },
     ],
-  };
-  const STATION_TPL = {
-    equipment: [{ what: 'Модель поменьше под узкое место', short: 'Модель поменьше', frac: 0.12, up: 0.30, eff: 10, fit: ['speed', 'orders'], why: 'Снимает узкое место — выручка растёт без большой покупки.' },
-                { what: 'Техника б/у с гарантией', short: 'Б/у с гарантией', frac: 0.35, up: 0.40, eff: 14, fit: ['replace'], why: 'Закрывает основной объём за треть цены.' },
-                { what: 'Аренда с выкупом', short: 'Аренда с выкупом', frac: 0.06, up: 0.18, eff: 7, fit: ['new', 'orders'], why: 'Техника работает сразу, выкуп — из выручки.' }],
-    working:   [{ what: 'Первая партия — ходовые позиции', short: 'Ходовые позиции', frac: 0.25, up: 0.20, eff: 14, fit: ['season', 'assort'], why: 'Сначала то, что продаётся быстрее всего, — оборот растёт с первой недели.' },
-                { what: 'Рассрочка поставщика и малая партия', short: 'Рассрочка поставщика', frac: 0.12, up: 0.12, eff: 10, fit: ['bulk', 'bigorder'], why: 'Поставщик даёт отсрочку, банк — остаток.' },
-                { what: 'Товар под предзаказ', short: 'Предзаказ', frac: 0.08, up: 0.10, eff: 7, fit: ['bigorder'], why: 'Покупатели платят заранее — партия окупается до прихода.' }],
-    expand:    [{ what: 'Островок в торговом центре', short: 'Островок в ТЦ', frac: 0.15, up: 0.22, eff: 21, fit: ['area', 'queue'], why: 'Маленькая точка проверяет район до большой аренды.' },
-                { what: 'Доставка через агрегаторы', short: 'Доставка', frac: 0.04, up: 0.12, eff: 10, fit: ['delivery'], why: 'Новые клиенты без новой площади.' },
-                { what: 'Сначала оборудование, потом площадь', short: 'Сначала оборудование', frac: 0.20, up: 0.20, eff: 12, fit: ['seats', 'queue'], why: 'Больше выпуска на той же площади.' }],
-    tender:    [{ what: 'Тендер поменьше по вашему ОКВЭД', short: 'Тендер поменьше', frac: 0.30, up: 0.25, eff: 21, fit: ['next', 'bid'], why: 'Исполненный контракт поднимает лимит под следующий.' },
-                { what: 'Субподряд части контракта', short: 'Субподряд', frac: 0.15, up: 0.18, eff: 14, fit: ['adv', 'noadv'], why: 'Часть работ у партнёра — меньше денег нужно сразу.' },
-                { what: 'Гарантия вместо живых денег', short: 'Гарантия', frac: 0.05, up: 0.20, eff: 5, fit: ['bid'], why: 'Обеспечение заявки без вывода денег из оборота.' }],
-    gap:       [{ what: 'Отсрочка у поставщика', short: 'Отсрочка поставщику', frac: 0.10, up: 0.08, eff: 3, fit: ['supplier'], why: 'Поставщик ждёт 30 дней — разрыв закрывается поступлениями.' },
-                { what: 'Предоплата от постоянных клиентов', short: 'Предоплата клиентов', frac: 0.05, up: 0.06, eff: 5, fit: ['wait'], why: 'Постоянные клиенты платят вперёд за скидку.' },
-                { what: 'Овердрафт на часть разрыва', short: 'Овердрафт на часть', frac: 0.30, up: 0.05, eff: 1, fit: ['salary', 'tax'], why: 'Самое срочное закрывается сразу.' }],
   };
   // stage 2 of a transfer that does not cross the threshold within six months: no date — only the threshold
   const gated = id => MODE === 'xfer' && !!XFER && !XFER.cross && (id === 'c2' || id === 'goal');
   // the hand-written stations belong to the demo goals; a goal in the client's own words takes the template (numbers scale
   // with the sum), and the online layer may bring the wording for it from the language model — numbers never
-  const STATION_TXT = {};
+  // what the language model said, by goal: words only. AI.state: off — no server (static page) · wait — asking · ok · down
   const customWhat = () => !(CO.whats && CO.whats[G.type] && CO.whats[G.type][0] === G.what);
+  // the kinds of step a transfer can be — the language model picks among them, the engine bounds each by a share of the goal
+  const OPS_X = ['part', 'rent', 'used', 'demand', 'bottleneck'];
+  const OP_MAX = { part: 0.5, rent: 0.15, used: 0.45, demand: 0.12, bottleneck: 0.3 };
+  const OP_FIT = { part: ['season', 'bulk', 'bigorder', 'assort', 'area', 'seats', 'next', 'bid'], rent: ['new', 'replace', 'area', 'delivery', 'noadv'],
+                   used: ['replace', 'orders', 'bulk'], demand: ['orders', 'bigorder', 'next', 'bid', 'adv', 'delivery'], bottleneck: ['speed', 'orders', 'queue', 'seats'] };
+  const STEP_FR = [0.02, 0.03, 0.04, 0.06, 0.08, 0.1, 0.13, 0.17, 0.22, 0.28, 0.35, 0.45, 0.5, 0.6];
+  const rStep = x => x >= 2e6 ? Math.round(x / 50000) * 50000 : Math.round(x / 10000) * 10000;
+  function effAt(op, a) {   // M3 for this company: a step of this kind and size → revenue uplift (median and 80% band) and days to effect
+    const e = mlOf().eff, g = e.grid, c = e.ops[op] || e.ops.part, s = a / CO.rev, n = g.length;
+    if (s <= g[0]) { const k = Math.pow(s / g[0], 0.7); return { up: c.up[0] * k, lo: c.lo[0] * k, hi: c.hi[0] * k, days: c.days[0] }; }
+    let i = 0; while (i < n - 2 && g[i + 1] < s) i++;
+    const w = Math.min(1, (Math.log(s) - Math.log(g[i])) / (Math.log(g[i + 1]) - Math.log(g[i]))), f = k => c[k][i] + (c[k][i + 1] - c[k][i]) * w;
+    return { up: f('up'), lo: f('lo'), hi: f('hi'), days: Math.round(f('days')) };
+  }
+  // the words of the candidate steps: the language model's answer for this goal, else the demo's saved answer, else none —
+  // the page never makes a step up
+  function stationWords() {
+    const ai = STATION_TXT[goalKey()];
+    if (ai && ai.rows && ai.rows.length) return { src: 'ai', rows: ai.rows, model: ai.model };
+    if (!customWhat() && STATIONS[CO.id] && STATIONS[CO.id][G.type]) return { src: 'demo', rows: STATIONS[CO.id][G.type] };
+    return { src: 'none', rows: [] };
+  }
   function stationsFor(relax) {
     const A = G.amount, M = G.maxPay, cap = CAP(), L = limitOf();
-    const txt = STATION_TXT[G.type + '|' + G.what] || [];
-    const raw = (!customWhat() && STATIONS[CO.id] && STATIONS[CO.id][G.type]) || (STATION_TPL[G.type] || STATION_TPL.equipment).map((t, i) => {
-      const w = { ...t, ...(txt[i] || {}) };
-      return { ...w, cls: G.type, amount: Math.max(150000, Math.round(A * t.frac / 50000) * 50000), peer: w.peer || `${w.short.toLowerCase()} даёт +${Math.round(t.up * 100)}% выручки` };
-    });
-    const directM = Math.ceil(Math.log(A / cap) / Math.log(1 + GROW));
+    const mult = guarLike() ? 2 : leasable() ? 1.5 : 1;               // a guarantee covers twice the cash limit, a self-pledged lease one and a half
+    const directM = A > cap ? Math.ceil(Math.log(A / cap) / Math.log(1 + GROW)) : 0;   // months of natural growth until the limit reaches the goal without a transfer
     const out = [];
-    for (const t of raw) {
-      const a = t.amount;
-      if (a >= A * 0.6 || a > cap) continue;
-      const express = !!L && a <= L, rate = express ? 0.22 : 0.20, days1 = express ? 2 : 7;
-      const pay = annuity(a, rate, 36).pay, sGain = 0.5 * GAIN_CLS[t.cls] * a, pocket = Math.max(0, pay - sGain);
-      if (M != null && pocket > M && !relax) continue;               // a station that does not fit never reaches the map
-      const over = M != null ? Math.max(0, pocket - M) : 0;
-      const mult = guarLike() ? 2 : leasable() ? 1.5 : 1;               // a guarantee covers twice the cash limit, a self-pledged lease one and a half
-      const cap2 = mult * (capK() + HIST) * CO.rev * (1 + t.up);
-      const growMax = Math.max(0, Math.floor((HORIZON - (days1 + t.eff + SEASON + 14)) / 30));   // months of growth that fit the horizon
-      const need = cap2 >= A ? 0 : Math.ceil(Math.log(A / cap2) / Math.log(1 + GROW));
-      const cross = need <= growMax, growM = Math.min(need, growMax);
-      const capH = cap2 * Math.pow(1 + GROW, growM), share = Math.min(1, capH / A);        // the limit at the horizon
-      const totalDays = cross ? days1 + t.eff + SEASON + growM * 30 + 14 : HORIZON, directDays = directM * 30 + 14;
-      const big = annuity(A, CREDIT_BASE - 0.02, leasable() ? 60 : 84).pay, gainBig = 0.5 * gainRate() * A + sGain, pocketBig = Math.max(0, big - gainBig);
-      out.push({ ...t, a, express, rate, days1, pay, sGain, pocket, over, cap2: capH, capNow: cap2, mult, cross, share, growM, totalDays, directDays, directM,
-                 closer: Math.max(1, Math.round((directDays - totalDays) / 30)), big, pocketBig });
+    for (const w of stationWords().rows) {
+      const op = OPS_X.includes(w.op) ? w.op : 'part';
+      const lo = Math.max(100000, 0.02 * A), hi = Math.min(OP_MAX[op] * A, 0.6 * A, cap);
+      const sizes = [...new Set(STEP_FR.map(f => rStep(f * A)))].filter(a => a >= lo && a <= hi);
+      let best = null; const seen = [];
+      for (const a of sizes) {   // the smallest step that carries the limit to the goal; if none does — the smallest that carries it (almost) as far as the largest
+        const e = effAt(op, a), express = !!L && a <= L, rate = express ? 0.22 : 0.20, days1 = express ? 2 : 7;
+        const pay = annuity(a, rate, 36).pay, sGain = 0.5 * e.up * CO.rev, pocket = pocketOf(pay, sGain);
+        if (M != null && pocket > M && !relax) continue;               // a step the client cannot pay never reaches the map
+        const over = M != null ? Math.max(0, pocket - M) : 0;
+        const capNow = mult * (capK() + HIST) * CO.rev * (1 + e.up);
+        const growMax = Math.max(0, Math.floor((HORIZON - (days1 + e.days + SEASON + 14)) / 30));   // months of growth that fit the horizon
+        const need = capNow >= A ? 0 : Math.ceil(Math.log(A / capNow) / Math.log(1 + GROW));
+        const cross = need <= growMax, growM = Math.min(need, growMax);
+        const capH = capNow * Math.pow(1 + GROW, growM), share = Math.min(1, capH / A);   // the limit at the horizon
+        const x = { ...w, op, fit: w.fit && w.fit.length ? w.fit : OP_FIT[op], a, express, rate, days1, pay, sGain, pocket, over, up: e.up, lo: e.lo, hi: e.hi, eff: e.days,
+                    cap2: capH, capNow, mult, cross, share, growM, totalDays: cross ? days1 + e.days + SEASON + growM * 30 + 14 : HORIZON, directM };
+        x.closer = Math.max(1, Math.round((directM * 30 + 14 - x.totalDays) / 30));   // how much sooner than waiting for the limit to grow by itself
+        if (relax) { if (!best || x.over < best.over) best = x; continue; }
+        if (cross) { best = x; break; }
+        seen.push(x);
+      }
+      if (!best && seen.length) { const top = Math.max(...seen.map(x => x.share)); best = seen.find(x => x.share >= top - 0.03); }   // returns diminish: no bigger step for 3% of the goal
+      if (best) out.push(best);
     }
     const fitW = x => (G.why && x.fit && x.fit.includes(G.why) ? 1 : 0);
     out.sort(relax ? (x, y) => x.over - y.over : (x, y) => (y.cross - x.cross) || fitW(y) - fitW(x) || y.share - x.share || y.up - x.up);
@@ -1954,7 +2022,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     const L = limitOf();
     $('prelimL').textContent = L ? 'Сразу, за 1 день' : 'Экспресс-лимит';
     $('prelimV').textContent = L ? 'до ' + mln(L) : 'после выписки';
-    $('prelimS').textContent = G.client ? `без документов · ${tenureM()} мес. с Альфой: +${tenureBonus()}% к одобрению` : L ? 'по выписке из вашего банка · первым шагом откроем счёт в Альфе' : 'подключите выписку — и сумма появится сразу';
+    $('prelimS').textContent = G.client ? `без документов · ${tenureM()} мес. с Альфой: +${tenureBonus()}% к лимиту` : L ? 'по выписке из вашего банка · первым шагом откроем счёт в Альфе' : 'подключите выписку — и сумма появится сразу';
   }
   function syncLimit() {
     const L = limitOf(), tick = $('limTick'), r = $('gAmtR');
@@ -1982,9 +2050,10 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   function flashMove() { setTimeout(() => { const li = document.querySelector('#engOps li.red'); if (li) { li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash'); } }, 450); }
   function syncWhyChips() {
     $('gWhy').innerHTML = CLASS[G.type].chips.map(c => `<button type="button" class="chip" data-why="${c[0]}" aria-pressed="${c[0] === G.why}">${esc(c[1])}</button>`).join('');
-    $('gWhy').querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => { ST.xi = 0; ST.op = null; const a = whySnap(plan()); G.why = G.why === b.dataset.why ? null : b.dataset.why; syncWhyChips(); syncProps(); toast(whyNote(a, whySnap(plan()))); }));
+    $('gWhy').querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => { ST.xi = 0; ST.op = null; const a = whySnap(plan()); G.why = G.why === b.dataset.why ? null : b.dataset.why; G.touched = { ...G.touched, why: true }; syncWhyChips(); syncProps(); toast(whyNote(a, whySnap(plan()))); }));
   }
   function syncCompany() {
+    applyML();   // M2 into the step table for this company
     document.querySelectorAll('#coSw button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.co === CO.id)));
     $('coIni').textContent = CO.ini; $('coName').textContent = CO.name;
     $('coSub').textContent = `${CO.okved} · клиент Альфы ${tenureM()} мес.`;
@@ -1992,7 +2061,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   document.querySelectorAll('#coSw button').forEach(b => b.addEventListener('click', () => {
     CO = COMPANIES[b.dataset.co];
     const d = CO.def;
-    Object.assign(G, { type: d.type, what: CO.whats[d.type][0], amount: d.amount, deadline: d.deadline, maxPay: d.maxPay, why: d.why, client: true, stmt: false, noCol: false, noLease: false, termM: null, over: {} });
+    Object.assign(G, { type: d.type, what: CO.whats[d.type][0], amount: d.amount, deadline: d.deadline, maxPay: d.maxPay, why: d.why, client: true, stmt: false, noCol: false, noLease: false, termM: null, over: {}, touched: {} });
     whatEdited = false; ST.intro = false; ST.chosen = null; ST.done = new Set(); ST.signed = false; ST.pin = null; ST.gain = null; ST.xi = 0; ST.op = null; ST.preferSelf = false; ST.refused = false; ST.accOpened = false; ST.unlocked = 1;
     syncGoalForm(); renderSteps();
     toast(`Демо: ${CO.name} — цель уже заполнена`);
@@ -2010,7 +2079,9 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     $('gDeadWords').textContent = deadWords(G.deadline);
     document.querySelectorAll('#gDeadChips .chip').forEach(c => c.setAttribute('aria-pressed', String(+c.dataset.d === G.deadline)));
     $('gNoCol').checked = G.noCol; $('gNoLease').checked = G.noLease;
+    clampPay();
     $('gMaxPay').value = G.maxPay ? Math.round(G.maxPay).toLocaleString('ru-RU') : '';
+    payHint($('gPayHint'), G.maxPay);
     $('gLimWords').textContent = limWords();
   }
   function fillRange(r) { r.style.setProperty('--fill', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); }
@@ -2018,7 +2089,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   let whatEdited = false;
   document.querySelectorAll('.gtile').forEach(b => b.addEventListener('click', () => {
     if (G.type !== b.dataset.g) { G.why = null; G.over = {}; }
-    G.type = b.dataset.g;
+    G.type = b.dataset.g; G.touched = { ...G.touched, type: true };   // the client's own choice outranks the language model
     if (!whatEdited) G.what = GOAL_TYPES[G.type].what;
     syncGoalForm();
   }));
@@ -2039,7 +2110,13 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   $('gDate').addEventListener('change', e => { const d = Math.round((new Date(e.target.value + 'T00:00:00') - T0) / 864e5); if (d >= 1) { G.deadline = d; syncGoalForm(); } });
   $('gNoCol').addEventListener('change', e => { G.noCol = e.target.checked; $('gLimWords').textContent = limWords(); });
   $('gNoLease').addEventListener('change', e => { G.noLease = e.target.checked; $('gLimWords').textContent = limWords(); });
-  $('gMaxPay').addEventListener('input', e => { const v = parseRub(e.target.value); G.maxPay = v >= 10000 ? v : null; $('gLimWords').textContent = limWords(); });
+  function payHint(el, v) {   // the floor is visible before the client hits it; a lower number is lifted to it, out loud
+    const f = payFloor(); el.classList.toggle('warn', v != null && v < f);
+    el.textContent = v != null && v < f ? `Меньше ${th(f)} в месяц к цели ${mln(G.amount)} не построить: даже на самом долгом сроке и с выручкой самой цели десятая часть платежа идёт из кармана. Считаем от ${th(f)}.` : `Минимум для этой цели — ${th(f)} в месяц. Пусто — без лимита.`;
+  }
+  const readPay = raw => { const t = String(raw).trim(); if (!t) return null; const v = parseRub(t); return Number.isFinite(v) ? Math.max(v, payFloor()) : null; };
+  $('gMaxPay').addEventListener('input', e => { const t = e.target.value.trim(); G.maxPay = readPay(t); payHint($('gPayHint'), t ? parseRub(t) || 0 : null); $('gLimWords').textContent = limWords(); });
+  $('gMaxPay').addEventListener('change', e => { if (G.maxPay != null) e.target.value = Math.round(G.maxPay).toLocaleString('ru-RU'); });
   $('goalForm').addEventListener('submit', e => {
     e.preventDefault();
     G.what = ($('gWhat').value.trim() || GOAL_TYPES[G.type].what);
@@ -2206,11 +2283,11 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       cometRaf = requestAnimationFrame(step);
     }, delay);
   }
-  const stepW = id => Math.max(0.1, (S[id].why && S[id].why[0][1]) || 0.1);
+  const riskW = st => Math.max(0.02, -Math.log(Math.max(0.02, st.p)));   // the risk a step removes, by the models: −ln(chance)
   // confidence after the steps in `done` (a Set); all steps done = 1 (the conditional decision becomes a decision)
   function readyAt(m, done) {
-    const d0 = directP(), ws = m.all.map(stepW), sum = ws.reduce((a, b) => a + b, 0);
-    const got = m.all.reduce((a, id, i) => a + (done.has(id) ? ws[i] : 0), 0);
+    const d0 = directP(), ws = m.steps.map(riskW), sum = ws.reduce((a, b) => a + b, 0);
+    const got = m.steps.reduce((a, st, i) => a + (done.has(st.id) ? ws[i] : 0), 0);
     return got >= sum - 1e-9 ? 1 : d0 + (1 - d0) * got / sum;
   }
   const SHORT = { bg: 'Гарантия', acc: 'Счёт в Альфе', od: 'Овердрафт', fk: 'Факторинг', ls: 'Лизинг', gr: 'Поручитель', ob: 'Обороты в Альфе', cr: 'Кредит', zl: 'Залог', gg: 'Гарантия МСП', c1: 'Экспресс-кредит', pm: 'Платежи в срок', c2: 'Докредитование', ord: 'Спрос' };
@@ -2348,10 +2425,10 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     { const nc = TRACE.filter(r => r.op !== 'watch' && r.st !== 'na').length; $('p2Sub').innerHTML = `<b>RedEngine просчитал ${nc} ${plural(nc, 'ход', 'хода', 'ходов')} и провёл через пересадку.</b> «${esc(x.short)}» растит выручку, выручка — лимит, ${x.cross ? `и банк выдаёт ${mln(A).replace(/ /g, '&nbsp;')} на «${esc(G.what)}»` : `и лимит идёт к порогу ${mln(A).replace(/ /g, '&nbsp;')} — RedEngine пересчитывает его каждый месяц`}. Конечная та же.`; }
     $('xw1').textContent = x.express ? 'завтра' : fmtL(x.days1);
     $('xb1').textContent = x.what;
-    $('xs1').innerHTML = `${mln(x.a)} · ${x.express ? 'экспресс, без документов' : 'кредит по оборотам'} · из кармана <em>${th(x.pocket)}</em> в месяц` + (x.over > 0 ? ` — на ${th(x.over)} выше вашего лимита, зато цель не урезана` : '');
+    $('xs1').innerHTML = `смета до ${mln(x.a)} · ${x.express ? 'экспресс, без документов' : 'кредит по оборотам'} · из кармана <em>${th(x.pocket)}</em> в месяц` + (x.over > 0 ? ` — на ${th(x.over)} выше вашего лимита, зато цель не урезана` : '');
     $('xw2').textContent = 'через ' + dn(x.days1 + x.eff);
     $('xb2').textContent = ch ? ch[2] : 'Выручка растёт';
-    $('xs2').innerHTML = `выручка <em>+${Math.round(x.up * 100)}%</em> · по данным ${CO.peers[0].toLocaleString('ru-RU')} ${esc(CO.peers[1])} в Альфе`;
+    $('xs2').innerHTML = `выручка <em>+${Math.round(x.up * 100)}%</em> · по данным ${esc(peersW(false))} в Альфе`;
     $('xw3').textContent = '3 месяца';
     $('xb3').textContent = x.cross ? 'Лимит дорастает до цели' : `Лимит растёт до ${mln(x.cap2).replace(' ₽', '')}`;
     $('xs3').innerHTML = x.cross ? `обороты идут через Альфу — банк видит рост сам, присылать ничего не нужно` : `обороты через Альфу · это этап 1: лимит растёт каждый месяц, банк пересчитывает его сам`;
@@ -2372,7 +2449,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     $('xwhyC').innerHTML = (CLASS[G.type] || CLASS.equipment).chips.map(c => `<button type="button" class="chip" data-why="${c[0]}" aria-pressed="${c[0] === G.why}">${esc(c[1])}</button>`).join('');
     $('xwhyC').querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
       const a = whySnap(lastPl);
-      G.why = G.why === b.dataset.why ? null : b.dataset.why; ST.xi = 0; ST.op = null;
+      G.why = G.why === b.dataset.why ? null : b.dataset.why; G.touched = { ...G.touched, why: true }; ST.xi = 0; ST.op = null;
       renderRoute(true); syncWhyChips();
       const z = whySnap(lastPl); toast(whyNote(a, z)); if (a.op !== z.op || a.st !== z.st) flashMove();
     }));
@@ -2386,29 +2463,29 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     box.innerHTML = PROP.map(p => {
       const nb = g.nb[p.k], you = g.src[p.k] === 'вы', low = !you && nb.p < 0.65;
       const ev = you ? 'вы' : nb.by.length ? '«' + nb.by.join('», «') + '»' : 'по типу цели';
-      return `<button type="button" class="pchip${you ? ' you' : ''}${low ? ' low' : ''}" data-k="${p.k}" title="${esc(p.q)} · ${you ? 'вы поправили' : `ИИ: ${pct(nb.p)}, ${ev}`}"><small>${esc(p.n)}</small>${esc(pv(p.k))}${compact ? '' : `<i>${you ? 'вы' : pct(nb.p)}</i>`}</button>`;
+      return `<button type="button" class="pchip${you ? ' you' : ''}${low ? ' low' : ''}" data-k="${p.k}" title="${esc(p.q)} · ${you ? 'вы поправили' : g.src[p.k] === 'ИИ' ? 'ИИ понял по смыслу цели' : `модель по словам: ${pct(nb.p)}, ${ev}`}"><small>${esc(p.n)}</small>${esc(pv(p.k))}${compact ? '' : `<i>${you ? 'вы' : g.src[p.k] === 'ИИ' ? 'ИИ' : pct(nb.p)}</i>`}</button>`;
     }).join('');
     box.querySelectorAll('.pchip').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openPmenu(b); }));
   }
   function syncProps() {
     propChips($('pchips1'), false);
     if ($('pchips2')) propChips($('pchips2'), false);
-    const g = GP(), ev = [...new Set(PROP.flatMap(p => g.src[p.k] === 'вы' ? [] : g.nb[p.k].by))].slice(0, 4);
-    $('pchipsW').textContent = ev.length ? `по словам ${ev.map(w => '«' + w + '»').join(', ')}` : 'по типу цели — уточните «Что именно»';
+    const g = GP(), ev = [...new Set(PROP.flatMap(p => g.src[p.k] === 'модель' ? g.nb[p.k].by : []))].slice(0, 4), byAi = PROP.some(p => g.src[p.k] === 'ИИ');
+    $('pchipsW').textContent = byAi ? `ИИ понял по смыслу${AI.model ? ' · ' + AI.model : ''}` : AI.state === 'wait' ? 'ИИ читает цель… пока — модель по словам' : ev.length ? `модель по словам ${ev.map(w => '«' + w + '»').join(', ')}` : 'по типу цели — уточните «Что именно»';
   }
   const pmenu = document.createElement('div'); pmenu.id = 'pmenu'; pmenu.setAttribute('role', 'menu'); document.body.appendChild(pmenu);
   pmenu.addEventListener('click', e => e.stopPropagation());
   function closePmenu() { pmenu.classList.remove('on'); }
   function openPmenu(btn) {
-    const k = btn.dataset.k, p = PROP.find(x => x.k === k), g = GP(), nb = g.nb[k];
-    pmenu.innerHTML = `<div class="q">${esc(p.q)}</div>` + p.v.map(([v, w]) => `<button type="button" data-v="${v}" aria-pressed="${g[k] === v}">${esc(w)}<span>ИИ ${pct(nb.pr[v])}</span></button>`).join('')
-      + (G.over[k] ? `<button type="button" class="reset" data-v="">Вернуть, как понял ИИ · ${esc(pv(k, nb.v))}</button>` : '');
+    const k = btn.dataset.k, p = PROP.find(x => x.k === k), g = GP(), nb = g.nb[k], aiV = g.ai && g.ai.props ? g.ai.props[k] : null, base = aiV || nb.v;
+    pmenu.innerHTML = `<div class="q">${esc(p.q)}</div>` + p.v.map(([v, w]) => `<button type="button" data-v="${v}" aria-pressed="${g[k] === v}">${esc(w)}<span>${aiV === v ? 'ИИ' : 'модель ' + pct(nb.pr[v])}</span></button>`).join('')
+      + (G.over[k] ? `<button type="button" class="reset" data-v="">Вернуть, как ${aiV ? 'понял ИИ' : 'поняла модель'} · ${esc(pv(k, base))}</button>` : '');
     const r = btn.getBoundingClientRect();
     pmenu.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - 268)) + 'px';
     pmenu.style.top = (window.scrollY + r.bottom + 6) + 'px';
     pmenu.classList.add('on');
     pmenu.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-      if (b.dataset.v && b.dataset.v !== nb.v) G.over[k] = b.dataset.v; else delete G.over[k];
+      if (b.dataset.v && b.dataset.v !== base) G.over[k] = b.dataset.v; else delete G.over[k];
       closePmenu(); syncProps();
       if (ST.page === 2) { ST.pin = null; ST.xi = 0; ST.op = null; engSel = null; renderRoute(true); toast(`${p.n}: «${pv(k)}» — RedEngine пересчитал маршрут`); }
     }));
@@ -2503,7 +2580,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     const rows = [{ k: 'Сегодня', v: dp, gray: true, ten: G.client ? dp - directP0() : 0 }];
     const steps = m.steps.filter(st => !(xf && !XFER.cross && st.id === 'c2'));
     const own = xf ? 1 : SPLIT.now / (full ? A : SPLIT.covered);   // a partial plan is measured against its own stage 1
-    const ws = steps.map(st => stepW(st.id)), sum = ws.reduce((a, b) => a + b, 0) || 1;
+    const ws = steps.map(riskW), sum = ws.reduce((a, b) => a + b, 0) || 1;
     let acc = 0;
     steps.forEach((st, i) => { acc += ws[i]; rows.push({ k: '+ ' + (xf && st.id === 'c1' ? '⇄ ' : '') + (xf || st.id === 'cr' ? nodeLabel(st.id).replace(' ₽', '') : stepName(st.id)), d: chipW(st.t1), v: dp + (1 - dp) * own * acc / sum }); });
     if (!xf && SPLIT.covered > SPLIT.now) {
@@ -2572,8 +2649,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     $('mtL').textContent = pl.partial && (xf || sp) ? 'Уверенность банка · этап 1' : `Уверенность банка в ${mln(A)}`;
     $('tenure').hidden = !G.client;
     $('tenureM').textContent = `${tenureM()} мес.`;
-    $('tenureB').textContent = `+${tenureBonus()}% к уверенности банка`;
-    $('tenureS').textContent = `+${mln(CAP() - CAP0())} к лимиту банка` + (limitOf() !== limit0() ? ` · экспресс-лимит ${mln(limit0())} → ${mln(limitOf())}` : '') + ' · есть только в Альфе · на лестнице выше — красным';
+    $('tenureB').textContent = `+${tenureBonus()}% к лимиту банка`;
+    $('tenureS').textContent = `+${mln(CAP() - CAP0())} к лимиту · уверенность +${Math.max(0, Math.round((dp - directP0()) * 100))} п.п. по модели M1` + (limitOf() !== limit0() ? ` · экспресс-лимит ${mln(limit0())} → ${mln(limitOf())}` : '') + ' · есть только в Альфе · на лестнице выше — красным';
     $('xline').hidden = !xf;
     if (m && !xf && !sp) {
       const n = m.all.length;
@@ -2613,7 +2690,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     $('why3').hidden = !xf; if (!xf) $('why3').innerHTML = '';
     if (xf) {
       const n = pl.xs.length;
-      $('why3').innerHTML = `<b>${n === 1 ? 'Пересадка одна' : n === 2 ? 'Две пересадки' : 'Три пересадки'} — и все ведут к «${esc(G.what)}».</b> ИИ подобрал их по профилю компании, RedEngine посчитал каждую: вход, эффект и до какого лимита она доводит. Красная — лучшая под вашу цель, остальные — если важнее дешевле войти или быстрее почувствовать эффект. Выбирать вам.`;
+      const src = stationWords();
+      $('why3').innerHTML = `<b>${n === 1 ? 'Пересадка одна — и ведёт к «' + esc(G.what) + '»' : (n === 2 ? 'Две пересадки' : 'Три пересадки') + ' — и все ведут к «' + esc(G.what) + '»'}.</b> ${src.src === 'ai' ? `ИИ${src.model ? ' (' + esc(src.model) + ')' : ''} назвал шаги под вашу цель` : 'Шаги для демо-цели — сохранённый ответ, для любой другой цели их называет ИИ'}; RedEngine проверил каждый и посчитал: вход по смете, эффект по модели M3 на данных похожих компаний и до какого лимита он доводит. ${n === 1 ? 'Проверку прошёл один — его и показываем.' : 'Красная — лучшая под вашу цель, остальные — если важнее дешевле войти или быстрее почувствовать эффект. Выбирать вам.'}`;
       pl.xs.forEach((x, i) => {
         const card = document.createElement('button'); card.type = 'button';
         card.className = 'card route' + (x === XFER ? ' red' : '');
@@ -2621,8 +2699,9 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
           <div class="h"><span class="nm"><span class="ic x">⇄</span>${esc(x.role || 'Пересадка ' + (i + 1))}</span>${x === XFER ? '<span class="badge">НА КАРТЕ</span>' : ''}</div>
           <div class="path"><b>${esc(x.what)}</b></div>
           <div class="rsn"><b>Почему:</b> ${esc(x.why)}</div>
-          <dl><div><dt>Вход</dt><dd>${mln(x.a)}<small>${x.express ? 'экспресс · завтра' : 'кредит · ' + fmtS(x.days1)} · из кармана ${th(x.pocket)}${x.over > 0 ? ` · выше лимита на ${th(x.over)}` : ''}</small></dd></div><div><dt>Эффект</dt><dd>+${Math.round(x.up * 100)}%<small>к выручке через ${dn(x.days1 + x.eff)}</small></dd></div><div><dt>Лимит после</dt><dd class="${x.cross ? 'ok' : ''}">${mln(Math.min(x.cap2, G.amount * 1.2))}<small>${x.cross ? `порог пройден ✓ · ${whenW(x.totalDays)}` : 'этап 1 · за полгода'}</small></dd></div></dl>
-          <div class="st"><span class="peer">По данным <b>${CO.peers[0].toLocaleString('ru-RU')} ${esc(CO.peers[1])}</b> в Альфе: ${esc(x.peer)}</span></div>`;
+          <dl><div><dt>Вход</dt><dd>до ${mln(x.a)}<small>${x.express ? 'экспресс · завтра' : 'кредит · ' + fmtS(x.days1)} · из кармана ${th(x.pocket)}${x.over > 0 ? ` · выше лимита на ${th(x.over)}` : ''}</small></dd></div><div><dt>Эффект</dt><dd>+${Math.round(x.up * 100)}%<small>к выручке через ${dn(x.days1 + x.eff)} · обычно ${Math.round(x.lo * 100)}–${Math.round(x.hi * 100)}%</small></dd></div><div><dt>Лимит после</dt><dd class="${x.cross ? 'ok' : ''}">${mln(Math.min(x.cap2, G.amount * 1.2))}<small>${x.cross ? `порог пройден ✓ · ${whenW(x.totalDays)}` : 'этап 1 · за полгода'}</small></dd></div></dl>
+          <div class="st"><span class="peer">По данным ${peersW(true)} в Альфе: шаг «${esc(x.short.toLowerCase())}» на ${Math.max(1, Math.round(x.a / CO.rev * 100))}% месячной выручки даёт <b>+${Math.round(x.up * 100)}%</b> к выручке</span></div>
+          <div class="st"><span class="peer">Условие: смета до <b>${mln(x.a)}</b>${x.cond ? ' · ' + esc(x.cond) : ''}${x.unknown ? ` · уточним: ${esc(x.unknown)}` : ''}</span></div>`;
         // hover: the red line jumps to that platform on the map, nothing else moves
         card.addEventListener('mouseenter', () => { if (x !== XFER) previewPlatform('x' + (i + 1)); });
         card.addEventListener('mouseleave', () => previewPlatform(null));
@@ -2708,17 +2787,33 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     if (ST.refused) toast(lastPl.red ? `Без лизинга — путь уже перестроен: ${routeName(lastPl.red)}, цель ${fmtL(lastPl.red.days)}` : 'Без лизинга к этому сроку не успеть — сдвиньте срок');
     else if (before !== redKey) toast('Лизинг снова доступен — маршрут обновлён');
   });
+  // what moves the chance of a step, from the models: a financing step — M1 with and without what the route brought;
+  // a preparatory step — M2 for this company against the bank's product table
+  function whyRows(id, step) {
+    const s = S[id];
+    if (step && step.q) {
+      const { product: pr, amount: a, term: t, st } = step.q, p = step.p, rows = [];
+      if (st.client && st.ten > 0) rows.push([`${st.ten} мес. с Альфой`, p - appr(pr, a, { ...st, ten: 0 }, t)]);
+      if (st.col) rows.push(['Залог в маршруте', p - appr(pr, a, { ...st, col: 0 }, t)]);
+      if (st.gr) rows.push(['Поручитель в маршруте', p - appr(pr, a, { ...st, gr: 0 }, t)]);
+      if (st.rev > CO.rev) rows.push(['Выручка выросла после пересадки', p - appr(pr, a, { ...st, rev: CO.rev }, t)]);
+      rows.push(['Если бы сумма была вдвое меньше', appr(pr, a / 2, st, t) - p]);
+      return { src: 'модель одобрения M1', rows };
+    }
+    const p = step ? step.p : s.p;
+    return { src: 'модель шагов M2', rows: S_BASE[id] != null ? [['Ваша компания против средней по банку', p - S_BASE[id]]] : [] };
+  }
   // tooltip
   const tip = $('tip'), stage = $('stage');
   function showTip(id) {
     const s = S[id]; if (!s) return;
-    const max = 0.35, m = lastPl && lastPl.red, step = m && m.steps.find(x => x.id === id);
+    const m = lastPl && lastPl.red, step = m && m.steps.find(x => x.id === id);
     const b = blockedNode(id);
     tip.innerHTML = `<h4>${esc(nodeLabel(id))}</h4>
       <div class="meta">${b ? esc(b) : `вероятность шага ${pct(step ? step.p : s.p)} · ${s.days > 1 ? '≈ ' + dn(s.days) : 'за день'}`}</div>
       <div class="gives">${esc(s.gives(G.amount))}</div>${(() => { if (b || !m || !m.all.includes(id)) return ''; const i = m.all.indexOf(id), d1 = new Set(m.all.slice(0, i)), d2 = new Set(m.all.slice(0, i + 1)); return `<div class="gives" style="color:var(--red)">Уверенность банка: ${pct(readyAt(m, d1))} → ${pct(readyAt(m, d2))}</div>`; })()}
-      <div class="why">Что влияет на решение банка</div>
-      ${s.why.map(([t, v]) => `<div class="row"><span>${esc(t)}</span><span class="bar ${v < 0 ? 'neg' : ''}" style="width:${Math.round(Math.abs(v) / max * 100)}%"></span><span class="val ${v < 0 ? 'neg' : ''}">${v > 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100)}%</span></div>`).join('')}`;
+      ${(() => { const w = whyRows(id, step), mx = Math.max(0.02, ...w.rows.map(r => Math.abs(r[1])));
+        return `<div class="why">Что влияет на решение банка · ${esc(w.src)}</div>` + w.rows.map(([t, v]) => `<div class="row"><span>${esc(t)}</span><span class="bar ${v < 0 ? 'neg' : ''}" style="width:${Math.round(Math.abs(v) / mx * 100)}%"></span><span class="val ${v < 0 ? 'neg' : ''}">${v >= 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100)} п.п.</span></div>`).join(''); })()}`;
     const r = stage.getBoundingClientRect(), k = map.getBoundingClientRect().width / 1180;
     let x = POS[id][0] * k + 18, y = POS[id][1] * k - 20;
     if (x + 310 > r.width) x = POS[id][0] * k - 318;
@@ -2776,7 +2871,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     if (kind === 'what') html = `<h4>Что нужно</h4><input class="inp" id="pWhat" value="${esc(G.what)}" maxlength="40"><span class="hint">RedEngine читает свойства цели из этих слов — маршрут пересчитается.</span>`;
     if (kind === 'amount') html = `<h4>Сумма</h4><input class="inp huge" id="pAmt" inputmode="numeric" value="${rub(G.amount)}"><input type="range" id="pAmtR" min="500000" max="20000000" step="100000" value="${Math.min(20000000, Math.max(500000, G.amount))}"><div class="chips">${[1, 3, 5, 10].map(v => `<button type="button" class="chip" data-a="${v * 1e6}" aria-pressed="${G.amount === v * 1e6}">${v} млн</button>`).join('')}</div>`;
     if (kind === 'deadline') html = `<h4>Когда нужно</h4><div class="chips">${[3, 7, 14, 30, 60].map(v => `<button type="button" class="chip" data-d="${v}" aria-pressed="${G.deadline === v}">${dn(v)}</button>`).join('')}</div><div class="dl-row">или через <input class="inp" type="number" id="pDays" min="1" max="365" value="${G.deadline}"> дней</div><div class="dl-row">или к дате <input class="inp" type="date" id="pDate" value="${iso(addD(G.deadline))}"></div><span class="hint" id="pDeadHint">${deadWords(G.deadline)}</span>`;
-    if (kind === 'limits') html = `<h4>Мои ограничения</h4><label class="toggle"><span>Без залога имущества</span><input type="checkbox" id="pNoCol" ${G.noCol ? 'checked' : ''}><i class="sw"></i></label><label class="toggle"><span>Без лизинга</span><input type="checkbox" id="pNoLease" ${G.noLease ? 'checked' : ''}><i class="sw"></i></label><div class="paylim">Платёж не больше <input class="inp" id="pMaxPay" inputmode="numeric" placeholder="без лимита" value="${G.maxPay ? Math.round(G.maxPay).toLocaleString('ru-RU') : ''}"> ₽/мес</div>`;
+    if (kind === 'limits') html = `<h4>Мои ограничения</h4><label class="toggle"><span>Без залога имущества</span><input type="checkbox" id="pNoCol" ${G.noCol ? 'checked' : ''}><i class="sw"></i></label><label class="toggle"><span>Без лизинга</span><input type="checkbox" id="pNoLease" ${G.noLease ? 'checked' : ''}><i class="sw"></i></label><div class="paylim">Платёж не больше <input class="inp" id="pMaxPay" inputmode="numeric" placeholder="без лимита" value="${G.maxPay ? Math.round(G.maxPay).toLocaleString('ru-RU') : ''}"> ₽/мес</div><p class="payhint" id="pPayHint"></p>`;
     pop.innerHTML = html;
     const r = anchor.getBoundingClientRect();
     pop.style.left = Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - pop.offsetWidth - 16) + 'px';
@@ -2800,7 +2895,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     if (kind === 'limits') {
       $('pNoCol').addEventListener('change', e => { G.noCol = e.target.checked; live(); });
       $('pNoLease').addEventListener('change', e => { G.noLease = e.target.checked; live(); });
-      let t; $('pMaxPay').addEventListener('input', e => { const v = parseRub(e.target.value); G.maxPay = v >= 10000 ? v : null; clearTimeout(t); t = setTimeout(live, 300); });
+      payHint($('pPayHint'), G.maxPay);
+      let t; $('pMaxPay').addEventListener('input', e => { const s2 = e.target.value.trim(); G.maxPay = readPay(s2); payHint($('pPayHint'), s2 ? parseRub(s2) || 0 : null); clearTimeout(t); t = setTimeout(live, 300); });
     }
     const first = pop.querySelector('input'); if (first && kind !== 'limits') first.focus();
   }
@@ -2915,7 +3011,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     if (cur) {
       const s = S[cur], need = docsOf(cur).find(d => !d[1]);
       const st = m.steps.find(x => x.id === cur);
-      if (MODE === 'xfer' && cur === 'pm') msg = `<b>Цель сохранена</b> 📍<br>${esc(G.what)}: выручка +12% за месяц.<br>Лимит банка: ${mln(CAP() * XFER.mult)} → ${mln(Math.round((CAP() * XFER.mult + (XFER.cap2 - CAP() * XFER.mult) * 0.6) / 1e5) * 1e5)}. Порог ${mln(G.amount)} — ${XFER.cross ? 'через месяц' : 'пересчитаем через месяц'}.`;
+      if (MODE === 'xfer' && cur === 'pm') msg = `<b>Цель сохранена</b> 📍<br>${esc(XFER.short)}: выручка идёт к +${Math.round(XFER.up * 100)}% — так у похожих компаний.<br>Лимит банка: ${mln(CAP() * XFER.mult)} → ${mln(Math.round((CAP() * XFER.mult + (XFER.cap2 - CAP() * XFER.mult) * 0.6) / 1e5) * 1e5)}. Порог ${mln(G.amount)} — ${XFER.cross ? 'через месяц' : 'пересчитаем через месяц'}.`;
       else msg = `${i === 1 ? 'Сегодня' : 'Завтра'} — шаг ${i} из ${n}: <b>${esc(s.title)}</b>.<br>${need ? 'Пришлите: ' + esc(need[0].toLowerCase()) + '.' : 'Готовить ничего не нужно — подтвердите в Альфа-Бизнес.'}<br>До цели ${dn(m.days - st.t0)} · уверенность банка ${pct(leftP)}`;
       b1 = MODE === 'xfer' && cur === 'pm' ? 'Отметить рост' : need ? 'Загрузить' : 'Подтвердить'; b2 = MODE === 'xfer' && cur === 'pm' ? 'Напомнить через месяц' : 'Напомнить завтра';
     } else { msg = `Все шаги пройдены 🎉<br>Подпишите документы — и <b>${esc(G.what)}</b> ваш ${fmtL(m.days)}.`; b1 = 'Подписать'; b2 = 'Позвать менеджера'; }
@@ -3083,7 +3179,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
         <p>${lag ? `С ${lag + 1}-го месяца работы` : 'С первого месяца'} «${esc(G.what)}» приносит ${th(gain)} в месяц, платёж — ${th(m.pay)}. За полгода: прибыль ${mln(cumG(N))}, платежи банку ${mln(cumP(N))}${lag ? `; первые ${lag} мес. — запуск${lagPay < m.pay ? `, на это время банк откладывает часть платежа, которую платит сама цель: ${th(lagPay)} вместо ${th(m.pay)}` : ''}` : ''}. Дальше полугода не считаем — RedEngine пересчитает по факту.</p>
         <div class="vs"><div class="g"><span>Прибыль от цели / мес</span><b>+${th(gain)}</b></div><div><span>Платёж / мес</span><b>${th(m.pay)}</b></div></div>
         <div class="netline ${net < 0 ? 'bad' : ''}">${net >= 0 ? `С ${lag ? (lag + 1) + '-го месяца' : 'первого месяца'} цель платит за себя сама: <b>+${th(net)}</b> свободных денег ежемесячно.` : `Платёж выше прибыли на ${th(-net)} — RedEngine растянет срок или засчитает выручку цели: оператор «Собрать» на маршруте.`}</div>
-        <label class="gainin">Прибыль в месяц от цели <input class="inp" id="gainIn" inputmode="numeric" value="${Math.round(gain).toLocaleString('ru-RU')}"> ₽ <span class="fine">оценка по данным похожих бизнесов в Альфе — поправьте под себя</span></label>
+        <label class="gainin">Прибыль в месяц от цели <input class="inp" id="gainIn" inputmode="numeric" value="${Math.round(gain).toLocaleString('ru-RU')}"> ₽ <span class="fine">${ST.gain != null ? 'ваша оценка — RedEngine считает от неё' : `оценка RedEngine: ${(gainRate() * 100).toLocaleString('ru-RU')}% суммы цели в месяц для такой цели — поправьте под себя`}</span></label>
       </div>
       <svg id="pbSvg" viewBox="0 0 760 260" role="img" aria-label="Первые полгода по месяцам"></svg>`;
     let t; $('gainIn').addEventListener('input', e => { const v = parseRub(e.target.value); if (v >= 10000) { ST.gain = v; clearTimeout(t); t = setTimeout(() => { renderPayback(m); const i = $('gainIn'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 500); } });
@@ -3107,47 +3203,44 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     const l1 = el('text', { x: L + 6, y: T + 10, fill: '#ef3124', style: 'font:600 11.5px Manrope,sans-serif' }, svg); l1.textContent = '— прибыль от цели, накопленно';
     const l2 = el('text', { x: L + 6, y: T + 28, fill: '#9a9dab', style: 'font:500 11.5px Manrope,sans-serif' }, svg); l2.textContent = '- - платежи банку, накопленно';
   }
-  // next goals: proposed by the language model from the company's context, verified by the engine
-  const NEXT = {
-    equipment: [
-      { type: 'working', what: 'Сырьё на весенний сезон', amount: 1200000, deadline: 45, tag: 'Сразу, без документов', why: 'С новым станком выпуск вырастет примерно на 30% — к весне понадобится больше плиты и фурнитуры.' },
-      { type: 'tender', what: 'Тендер: мебель для школ', amount: 5000000, deadline: 21, tag: '14 тендеров по вашему ОКВЭД', why: 'На госзакупках сейчас 14 тендеров на школьную мебель — банковская гарантия под контракт.' },
-      { type: 'expand', what: 'Второй станок', amount: 3000000, deadline: 180, tag: 'Через 6 платежей', why: 'После шести платежей в срок — лизинг без аванса: история в банке уже будет работать на вас.' },
-    ],
-    working: [
-      { type: 'equipment', what: 'Станок для роста выпуска', amount: 3000000, deadline: 60, tag: 'Под ваш оборот', why: 'Обороты выросли — узким местом теперь становится производство.' },
-      { type: 'tender', what: 'Тендер под новый объём', amount: 4000000, deadline: 30, tag: '9 тендеров по ОКВЭД', why: 'С запасом сырья можно брать крупные контракты — гарантия под тендер.' },
-      { type: 'expand', what: 'Склад рядом с цехом', amount: 6000000, deadline: 120, tag: 'Для роста', why: 'Сырьё на сезон занимает место — склад сократит логистику на 15%.' },
-    ],
-    tender: [
-      { type: 'working', what: 'Сырьё под контракт', amount: 2000000, deadline: 20, tag: 'Под выигранный контракт', why: 'Контракт выигран — сырьё нужно до первой поставки.' },
-      { type: 'equipment', what: 'Оборудование под объём', amount: 3500000, deadline: 60, tag: 'Под контракт', why: 'Объём контракта превышает мощность цеха на 20%.' },
-      { type: 'tender', what: 'Второй тендер', amount: 5000000, deadline: 30, tag: 'История побед', why: 'Первый исполненный контракт поднимает шанс на следующий.' },
-    ],
-    expand: [
-      { type: 'equipment', what: 'Станок для нового цеха', amount: 3000000, deadline: 60, tag: 'Под расширение', why: 'Новый цех без оборудования простаивает — лизинг закроет это быстрее всего.' },
-      { type: 'working', what: 'Сырьё на запуск', amount: 1500000, deadline: 30, tag: 'Сразу, без документов', why: 'Запуск второго цеха удваивает потребность в сырье.' },
-      { type: 'tender', what: 'Тендер под новые мощности', amount: 5000000, deadline: 30, tag: '11 тендеров по ОКВЭД', why: 'С новыми мощностями проходите по объёму в крупные закупки.' },
-    ],
+  // next goals: three slots the bank can open after this goal — RedEngine computes each amount; the words (which goal fills
+  // the slot and why it suits this business) come from the language model, or the demo's saved answer, or the bank's own offer
+  const NEXT_SLOTS = [
+    { slot: 'now', type: 'working', deadline: 30, tag: a => `Сразу, без документов · до ${mln(a)}`, plain: ['Оборот на текущие заказы', 'Экспресс-кредит в пределах лимита по вашим оборотам — без новых документов.'] },
+    { slot: 'after6', type: 'equipment', deadline: 180, tag: a => `Через 6 платежей · до ${mln(a)}`, plain: ['Следующий шаг роста', 'Шесть платежей в срок — история в банке поднимает лимит, и он работает на следующую цель.'] },
+    { slot: 'contract', type: 'tender', deadline: 30, tag: a => `Гарантия под контракт · до ${mln(a)}`, plain: ['Гарантия под крупный заказ', 'Банковская гарантия покрывает вдвое больше живого лимита — под контракт, где нужен не кредит, а обеспечение.'] },
+  ];
+  // saved words for the demo businesses: which goal fits each slot and why — no numbers in them, the amounts are the engine's
+  const NEXT_SAVED = {
+    ceh: { now: ['Плита и фурнитура на весенний сезон', 'С новым станком цех выпускает больше — к весне понадобится больше плиты и фурнитуры.'],
+           after6: ['Второй станок', 'После шести платежей в срок история в банке работает на вас — второй станок закрывает следующее узкое место.'],
+           contract: ['Тендер: мебель для школ', 'Школьная мебель — профиль цеха; гарантия обеспечивает заявку без вывода денег из оборота.'] },
+    zerno: { now: ['Зерно и молоко на сезон', 'Вторая точка увеличит расход зерна — оптовая закупка дешевле.'],
+             after6: ['Кофемашина для второй точки', 'Машина — главный актив точки: в лизинге она сама становится залогом.'],
+             contract: ['Кофе для бизнес-центра', 'Кофе-брейки для офисов рядом — постоянный заказ, обеспечение — гарантией.'] },
+    polka: { now: ['Ассортимент к школе', 'Август — главный сезон детской розницы: ходовой товар к школе продаётся первым.'],
+             after6: ['Второй магазин', 'Оборот растёт — после шести платежей лимит под вторую точку становится ближе.'],
+             contract: ['Поставка в детские сады', 'Муниципальные закупки рядом — гарантия обеспечивает заявку.'] },
   };
-  const NEXT_CO = {
-    zerno: [
-      { type: 'working', what: 'Зерно и молоко на сезон', amount: 300000, deadline: 20, tag: 'Сразу, без документов', why: 'Вторая точка удвоит расход зерна — оптовая закупка даст скидку около 12%.' },
-      { type: 'equipment', what: 'Кофемашина для второй точки', amount: 900000, deadline: 45, tag: 'Лизинг под точку', why: 'Машина — главный актив точки: в лизинге она сама станет залогом.' },
-      { type: 'tender', what: 'Кофе для бизнес-центра', amount: 600000, deadline: 30, tag: '3 закупки рядом с вами', why: 'Два бизнес-центра в вашем районе ищут поставщика кофе-брейков.' },
-    ],
-    polka: [
-      { type: 'working', what: 'Ассортимент к школе', amount: 900000, deadline: 40, tag: 'Сразу, без документов', why: 'По данным магазинов в Альфе, август даёт +35% к выручке детской рознице.' },
-      { type: 'expand', what: 'Второй магазин', amount: 3500000, deadline: 120, tag: 'Через пересадку', why: 'Оборот растёт третий месяц подряд — лимит под вторую точку уже близко.' },
-      { type: 'equipment', what: 'Онлайн-витрина и склад', amount: 700000, deadline: 30, tag: 'Под ваш оборот', why: 'Каждый пятый покупатель спрашивает доставку — витрина заберёт этот спрос.' },
-    ],
-  };
+  function nextSlots() {   // the amounts are RedEngine's: what the bank can open in each slot, after this goal
+    const cap = CAP(), L = limitOf() || 0, A = G.amount, after6 = Math.max(0, (capK() + HIST) * CO.rev * Math.pow(1 + GROW, 6) - owedAfter(Math.min(A, cap), 0.21, 36, 6));
+    const amt = { now: L, after6: round1e5(after6), contract: round1e5(2 * cap) };
+    const ai = NEXT_AI[goalKey()], saved = NEXT_SAVED[CO.id];
+    const src = ai && ai.rows && ai.rows.length ? 'ai' : saved ? 'demo' : 'bank';
+    const out = NEXT_SLOTS.filter(sl => amt[sl.slot] >= 100000).map(sl => {
+      const w = src === 'ai' ? ai.rows.find(r => r.slot === sl.slot) : null, d = src === 'demo' ? saved[sl.slot] : null;
+      const what = w ? w.what : d ? d[0] : sl.plain[0], why = w ? w.why : d ? d[1] : sl.plain[1];
+      return { type: w && w.type ? w.type : sl.type, what, why, amount: amt[sl.slot], deadline: sl.deadline, tag: sl.tag(amt[sl.slot]) };
+    });
+    return { src, model: ai && ai.model, list: out };
+  }
   function renderNext() {
-    const list = NEXT_CO[CO.id] || NEXT[G.type] || NEXT.equipment;
+    const ns = nextSlots(), list = ns.list;
+    $('ngSrc').textContent = ns.src === 'ai' ? `ИИ предложил${ns.model ? ' · ' + ns.model : ''} · суммы посчитал RedEngine` : ns.src === 'demo' ? 'сохранённый ответ для демо · суммы посчитал RedEngine' : AI.state === 'wait' ? 'ИИ подбирает цели… · суммы уже посчитал RedEngine' : 'предложения банка · ' + (AI.state === 'ok' ? 'ИИ подберёт цели под ваш бизнес' : 'нужен ИИ, чтобы подобрать цели под ваш бизнес');
     $('ngGrid').innerHTML = list.map((g, i) => `<button type="button" class="card ng" data-i="${i}"><span class="tag">${esc(g.tag)}</span><b>${esc(g.what)}</b><span class="amt">${mln(g.amount)} · к ${fmtS(g.deadline)}</span><span class="why2"><i>Почему вам:</i> ${esc(g.why)}</span></button>`).join('');
     $('ngGrid').querySelectorAll('.ng').forEach(b => b.addEventListener('click', () => {
       const g = list[+b.dataset.i];
-      Object.assign(G, { type: g.type, what: g.what, amount: g.amount, deadline: g.deadline, why: null, maxPay: null, termM: null });
+      Object.assign(G, { type: g.type, what: g.what, amount: g.amount, deadline: g.deadline, why: null, maxPay: null, termM: null, over: {}, touched: { type: true } });
       whatEdited = true; ST.unlocked = 1; ST.chosen = null; ST.done = new Set(); ST.signed = false; ST.refused = false; ST.intro = false; ST.pin = null; ST.gain = null; ST.xi = 0; ST.op = null; ST.preferSelf = false;
       if (ST.accOpened) { G.client = true; ST.accOpened = false; }
       syncGoalForm(); go(1); toast('Новая цель заполнена — проверьте и проложите маршрут');
@@ -3212,35 +3305,54 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     const box = $('deal');
     if (!m) { box.innerHTML = `<h3>${esc(CO.name)}</h3><p class="fine">Маршрут ещё не построен.</p>`; }
     else {
-      const A = G.amount, pd = 0.018 + 0.004 * m.loans.length + (m.ids.includes('ls') ? 0.004 : 0.006);
-      const lgd = m.ids.includes('ls') || m.ids.includes('zl') ? 0.25 : m.ids.includes('gg') ? 0.3 : 0.45;
+      const A = G.amount, pd = pdAt(G.type, A);   // M0 for this company and this sum
+      const lgd = m.ids.includes('ls') || m.ids.includes('zl') ? 0.25 : m.ids.includes('gg') ? 0.3 : 0.45;   // the bank's assumption: loss given default by collateral
       const el_ = pd * lgd * A, income = m.loans.reduce((a, l) => a + l.over, 0) * 0.42;
       const value = income + (m.ids.includes('bg') ? m.cost * 0.8 : 0) - el_ - 15000 * Math.max(1, m.loans.length);
       const direct = directP();
       const prods = [...new Set(m.ids.filter(id => S[id].kind === 'fin').map(id => ({ od: 'Овердрафт', fk: 'Факторинг', ls: 'Альфа-Лизинг', cr: MODE === 'split' && SPLIT.kind === 'cycle' ? 'Возобновляемая линия' : 'Кредит', c1: 'Кредит', c2: MODE === 'xfer' ? S.c2.product : 'Докредитование', bg: 'Банковская гарантия' }[id])).concat(m.ids.includes('ob') ? ['Эквайринг'] : []).concat(m.ids.includes('gg') ? ['Гарантия МСП через банк'] : []))];
       box.innerHTML = `<h3>${esc(CO.name)} · ${esc(G.what)}, ${mln(A)}</h3>
         <div class="ba">
-          <div><span class="k">Обычная заявка</span><b>${pct(direct)}</b><span>шанс одобрения кредита ${mln(A)} сразу — клиент, скорее всего, уйдёт в другой банк</span></div>
+          <div><span class="k">Обычная заявка</span><b>${pct(direct)}</b><span>шанс одобрения кредита ${mln(A)} сразу — ${direct < 0.5 ? 'клиент, скорее всего, уйдёт в другой банк' : lastPl && lastPl.directWhy ? `но ${esc(lastPl.directWhy)} — RedPriority ведёт иначе` : 'RedPriority выбирает путь по сроку и цене'}</span></div>
           <div class="arrow"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M4 11h13m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
           <div class="after"><span class="k">${MODE === 'xfer' ? 'Маршрут с пересадкой' : MODE === 'split' ? { cycle: 'Линия по оборотам', stage: 'Очередями', liq: 'По частям' }[SPLIT.kind] : 'Маршрут RedPriority'}</span><b>${pct(m.P)}</b><span>${MODE === 'xfer' ? `сейчас ${mln(XFER.a)}, потом ${mln(A)} · клиент остаётся в Альфе на ${Math.round(m.days / 30)}+ мес. · два продукта вместо нуля` : MODE === 'split' ? `${mln(SPLIT.now)} сегодня · ${SPLIT.kind === 'cycle' ? `линия работает ${SPLIT.n} ${plural(SPLIT.n, 'оборот', 'оборота', 'оборотов')}` : SPLIT.kind === 'stage' ? 'очередь 2 — вторая выдача' : 'возобновляемый лимит'} · клиент остаётся` : `условное решение · выдача ${fmtL(m.days)} · клиент идёт по шагам и остаётся в Альфе`}</span></div>
         </div>
         <div class="nums">
           <div><span>Ценность сделки</span><b>+${th(value)}</b></div>
           <div><span>Ожидаемые потери</span><b>${th(el_)}</b></div>
-          <div><span>Риск дефолта, PD</span><b>${(pd * 100).toLocaleString('ru-RU', { maximumFractionDigits: 1 })}% · лимит 12%</b></div>
+          <div><span>Риск дефолта, PD · M0</span><b>${(pd * 100).toLocaleString('ru-RU', { maximumFractionDigits: 1 })}% · лимит 12%</b></div>
           <div><span>Платёжная нагрузка</span><b>${pct(m.pay / CO.rev)} · лимит 45%</b></div>
         </div>
-        <div class="prods">${prods.map(p => `<span>${esc(p)}</span>`).join('')}</div>${engBank()}`;
+        <div class="prods">${prods.map(p => `<span>${esc(p)}</span>`).join('')}</div>
+        <p class="fine">Ценность и потери — по допущениям банка: LGD ${Math.round(lgd * 100)}% при таком обеспечении, 42% процентного дохода — маржа, 15 тыс. ₽ — расходы на выдачу.</p>${engBank()}`;
     }
-    drawPipe(m); drawFunnel(); drawStuck(); drawTable(m);
+    drawKpi(); drawPipe(m); drawFunnel(); drawStuck(); drawTable(m);
+  }
+  // the bank's page is computed: RedEngine and the models on a synthetic portfolio (tools/bank_portfolio.py, baked with the models)
+  const BANK = /*bank-baked*/{"n":240,"at":"2026-10-25","model":"rp-20261025-1220","kpi":{"carried":0.557,"carried_part":0.443,"fail":79,"products":1.9,"products_direct":1.7,"money":78.2,"money_n":44,"conf":3.1,"pd":0.0549},"funnel":[["Не дали бы «напрямую»",79],["Получили маршрут к цели",79],["Пройдут шаги · ожидание моделей",29.1],["Получат деньги за месяц · ожидание",20.1]],"stuck":[["Оформить залог помещения",26],["Получить кредит",21],["Подключить овердрафт",17],["Докредитование",14],["Экспресс-кредит",13]],"pipe":[66.2,125.1,46.2,100.8,0.4,0.0,0.0,0.0],"table":[["ИП Ахмедова Л. Р.","Ремонт торгового зала",6700000.0,"Экспресс-кредит → Два платежа в срок → Докредитование","Экспресс-кредит",173,0.784],["ИП Ковалёв Д. С.","Кромкооблицовочный станок",10700000.0,"Экспресс-кредит → Два платежа в срок → Докредитование","Экспресс-кредит",161,0.703],["ИП Соколова А. В.","Сиропы и десерты",5100000.0,"Открыть счёт в Альфе → Оформить залог помещения → Получить кредит","Открыть счёт в Альфе",25,0.695],["ИП Гусейнов Т. А.","Перфораторы и инструмент бригады",5600000.0,"Открыть счёт в Альфе → Подключить овердрафт → Оформить лизинг","Открыть счёт в Альфе",11,0.673],["ООО «Сервис-Плюс»","Аппарат лазерной эпиляции",17100000.0,"Открыть счёт в Альфе → Подключить овердрафт → Оформить лизинг","Открыть счёт в Альфе",11,0.651]]}/*/bank-baked*/;
+  function pdAt(type, A) {   // M0 for this company: the PD of a request of this sum, read from its grid
+    const g = mlOf().pd || (ML_BAKED[CO.id] || ML_BAKED._default).pd, r = g.ratios, v = g.by_type[type] || g.by_type.equipment, x = Math.log(Math.max(r[0], Math.min(r[r.length - 1], A / (12 * CO.rev))));
+    let i = 0; while (i < r.length - 2 && Math.log(r[i + 1]) < x) i++;
+    const w = (x - Math.log(r[i])) / (Math.log(r[i + 1]) - Math.log(r[i]));
+    return v[i] + (v[i + 1] - v[i]) * w;
+  }
+  function drawKpi() {
+    const k = BANK.kpi, pc = v => Math.round(v * 100) + '%', n1 = v => v.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
+    $('bkKpi').innerHTML = `
+      <div class="kpi hot"><span class="label">Довели до цели</span><span class="v">${pc(k.carried)}</span><span class="s">заявок, которым «напрямую» банк не дал бы всю сумму, RedEngine провёл к цели целиком${k.carried_part ? ` · ещё ${pc(k.carried_part)} — до этапа 1` : ''}</span></div>
+      <div class="kpi"><span class="label">Уверенность банка</span><span class="v">×${n1(k.conf)}</span><span class="s">шанс маршрута против шанса «напрямую» на тех же заявках · M1 и M2</span></div>
+      <div class="kpi"><span class="label">Выдачи после «нет»</span><span class="v">${n1(k.money)} млн ₽</span><span class="s">ожидаемые выдачи по ${k.money_n} ${plural(k.money_n, 'цели', 'целям', 'целям')}, которые скоринг «напрямую» не пропустил бы · ${n1(k.products)} ${plural(Math.round(k.products), 'продукт', 'продукта', 'продуктов')} на клиента</span></div>
+      <div class="kpi"><span class="label">Риск на маршруте</span><span class="v">PD ${(k.pd * 100).toLocaleString('ru-RU', { maximumFractionDigits: 1 })}%</span><span class="s">в среднем по модели M0 · лимит банка 12%</span></div>`;
+    $('bkSrc').textContent = `Посчитано RedEngine и моделями ${BANK.model} на ${BANK.n} синтетических компаниях малого бизнеса · виды шагов пересадки — из сохранённых ответов ИИ для отрасли (производство, общепит, розница), остальные отрасли — без пересадок.`;
   }
   function drawPipe(m) {
     const svg = $('pipe'); svg.innerHTML = '';
-    const base = [18.4, 22.1, 31.6, 27.9, 35.2, 41.8, 38.5, 46.3];
+    const base = BANK.pipe;
     const wk = m ? Math.min(7, Math.floor(m.days / 7)) : -1;
     const vals = base.map((v, i) => i === wk ? v + G.amount / 1e6 : v);
-    const W = 640, H = 250, L = 34, B = 34, bw = 48, gap = (W - L - 8 * bw) / 8, max = 52;
-    [0, 20, 40].forEach(g => { const y = H - B - (H - B - 20) * g / max; el('line', { x1: L, x2: W, y1: y, y2: y, stroke: 'rgba(255,255,255,.06)' }, svg); const t = el('text', { x: L - 8, y: y + 4, 'text-anchor': 'end', fill: '#5f6270', style: 'font:500 10.5px JetBrains Mono,monospace' }, svg); t.textContent = g; });
+    const top = Math.max(...vals, 1), step = top > 60 ? 50 : top > 30 ? 20 : 10, max = Math.ceil(top * 1.12 / step) * step;
+    const W = 640, H = 250, L = 34, B = 34, bw = 48, gap = (W - L - 8 * bw) / 8;
+    Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step).forEach(g => { const y = H - B - (H - B - 20) * g / max; el('line', { x1: L, x2: W, y1: y, y2: y, stroke: 'rgba(255,255,255,.06)' }, svg); const t = el('text', { x: L - 8, y: y + 4, 'text-anchor': 'end', fill: '#5f6270', style: 'font:500 10.5px JetBrains Mono,monospace' }, svg); t.textContent = g; });
     vals.forEach((v, i) => {
       const x = L + gap / 2 + i * (bw + gap), h = (H - B - 20) * v / max, y = H - B - h;
       el('rect', { x, y, width: bw, height: h, rx: 6, fill: 'rgba(255,255,255,.14)' }, svg);
@@ -3252,34 +3364,30 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   }
   function drawFunnel() {
     const svg = $('funnel'); svg.innerHTML = '';
-    const rows = [['Не прошли скоринг сразу', 412], ['Получили маршрут', 208], ['Идут по шагам', 163], ['Уже получили деньги', 74]];
+    const rows = BANK.funnel, top = rows[0][1] || 1;
     rows.forEach(([t, v], i) => {
-      const y = 12 + i * 54, w = 520 * v / 412;
+      const y = 12 + i * 54, w = Math.max(8, 520 * v / top);
       el('rect', { x: 0, y, width: w, height: 38, rx: 10, fill: i === 0 ? 'rgba(255,255,255,.1)' : i === 3 ? '#ef3124' : `rgba(239,49,36,${0.25 + i * 0.12})` }, svg);
       const a = el('text', { x: 14, y: y + 24, fill: '#fff', style: 'font:600 13px Manrope,sans-serif' }, svg); a.textContent = t;
       const b = el('text', { x: Math.max(w, 300) - 12 + (w < 300 ? 220 : 0), y: y + 24, 'text-anchor': 'end', fill: '#fff', style: 'font:500 13px JetBrains Mono,monospace' }, svg);
-      b.textContent = v + (i ? ` · ${Math.round(v / 412 * 100)}%` : '');
+      b.textContent = v.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + (i ? ` · ${Math.round(v / top * 100)}%` : '');
     });
   }
   function drawStuck() {
     const svg = $('stuck'); svg.innerHTML = '';
-    const rows = [['Поручитель', 34], ['Обороты через Альфу', 21], ['Залог помещения', 17], ['Документы поставщика', 15], ['Гарантия МСП', 13]];
+    const rows = BANK.stuck, mx = Math.max(...rows.map(r => r[1]), 1);
     rows.forEach(([t, v], i) => {
       const y = 10 + i * 44;
       const a = el('text', { x: 0, y: y + 15, fill: '#f3f4f8', style: 'font:600 13px Manrope,sans-serif' }, svg); a.textContent = t;
       el('rect', { x: 0, y: y + 22, width: 520, height: 8, rx: 4, fill: 'rgba(255,255,255,.06)' }, svg);
-      el('rect', { x: 0, y: y + 22, width: 520 * v / 40, height: 8, rx: 4, fill: i === 0 ? '#ef3124' : 'rgba(255,255,255,.4)' }, svg);
+      el('rect', { x: 0, y: y + 22, width: 520 * v / mx, height: 8, rx: 4, fill: i === 0 ? '#ef3124' : 'rgba(255,255,255,.4)' }, svg);
       const b = el('text', { x: 560, y: y + 15, 'text-anchor': 'end', fill: '#9a9dab', style: 'font:500 12px JetBrains Mono,monospace' }, svg); b.textContent = v + '%';
     });
   }
   function drawTable(m) {
     const rows = [
       [CO.name, G.what, mln(G.amount), m ? routeName(m) : '—', m ? (m.all.find(id => !ST.done.has(id)) ? S[m.all.find(id => !ST.done.has(id))].title : 'Подписание') : '—', m ? fmtS(m.days) : '—', m ? pct(m.P) : '—', true],
-      ['ИП Соколова А. В.', 'Кофейня, ремонт', '1,8 млн ₽', 'Кредит 0,9 млн → 2 платежа → Докредитование', 'Платежи в срок', fmtS(64), '76%'],
-      ['ООО «Северный двор»', 'Тендер, обеспечение', '5 млн ₽', 'Поручитель → Гарантия МСП → Кредит', 'Гарантия МСП', fmtS(29), '58%'],
-      ['ООО «ТехПласт»', 'Экструдер', '7,5 млн ₽', 'Овердрафт → Лизинг оборудования', 'Счёт поставщика', fmtS(9), '79%'],
-      ['ИП Ахмедов Р. Т.', 'Грузовик', '4,2 млн ₽', 'Овердрафт → Факторинг → Лизинг', 'Факторинг', fmtS(13), '64%'],
-      ['ООО «Грин Фуд»', 'Оборотка на сезон', '2,4 млн ₽', 'Обороты через Альфу → Кредит', 'Эквайринг', fmtS(19), '71%'],
+      ...BANK.table.map(r => [r[0], r[1], mln(r[2]), r[3], r[4], fmtS(r[5]), pct(r[6])]),   // synthetic portfolio, computed by RedEngine
     ];
     $("clientsTab").innerHTML = `<thead><tr><th>Клиент</th><th>Цель</th><th>Сумма</th><th>Красный путь</th><th>Следующий шаг</th><th>Выдача</th><th>Шанс</th></tr></thead><tbody>${rows.map(r => `<tr class="${r[7] ? 'me' : ''}"><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="m">${esc(r[2])}</td><td class="rt">${esc(r[3])}</td><td>${esc(r[4])}</td><td class="m">${esc(r[5])}</td><td class="m">${esc(r[6])}</td></tr>`).join('')}</tbody>`;
   }

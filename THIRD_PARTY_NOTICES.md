@@ -29,9 +29,10 @@
 
 | Модель | Лицензия | Использование |
 |---|---|---|
-| CatBoost-модели RedPriority (PD, одобрение, успех шага, сроки q10/q50/q90, ансамбль PD ×5) | собственные, обучены на синтетике | `artifacts/*.cbm`, переобучение — `make train` |
+| CatBoost-модели RedPriority (PD, одобрение, успех шага, сроки q10/q50/q90, эффект шага пересадки q10/q50/q90 и срок эффекта, ансамбль PD ×5) | собственные, обучены на синтетике | `artifacts/*.cbm`, переобучение — `make train` |
 | Наивный Байес свойств цели (74 размеченные цели) | собственный | `app/engine/goal_nb.py` и тот же классификатор в экране |
-| Qwen2.5-7B-Instruct (Alibaba Cloud), через Ollama — **опционально** | Apache-2.0, открытые веса | разбор цели свободным текстом в `/api/goal/parse`; без него работает разбор правилами |
+| Qwen3-4B-Instruct-2507 (Alibaba Cloud, Qwen Team), GGUF Q4_K_M — сборка `unsloth/Qwen3-4B-Instruct-2507-GGUF` | Apache-2.0, открытые веса | языковая модель стенда по умолчанию: понимает цель, называет шаги, пишет сводку — только слова; скачивается при первом старте сервиса `llm` |
+| Любая другая GGUF-модель с открытыми весами по выбору (`LLM_HF`), например 27B на видеокарте | лицензия выбранной модели | то же назначение; проверяется `make eval-llm` |
 
 ## 4. Сервисы и образы (Docker)
 
@@ -39,7 +40,7 @@
 |---|---|---|
 | PostgreSQL (`postgres:16.6-alpine`) | 16.6 | PostgreSQL License |
 | Python (`python:3.11.11-slim-bookworm`) | 3.11.11 | PSF License; базовый образ Debian — свободные лицензии Debian |
-| Ollama (`ollama/ollama:0.5.4`) — опционально, профиль `llm` | 0.5.4 | MIT |
+| llama.cpp `llama-server` (`ghcr.io/ggml-org/llama.cpp:server`, `:server-cuda` для GPU) | плавающий тег, закрепляется `LLM_IMAGE=…:server-bNNNN` | MIT |
 
 ## 5. Шрифты (локальные копии, `frontend/assets/fonts`)
 

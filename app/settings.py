@@ -15,5 +15,12 @@ AUTO_VERIFY_SECONDS = float(os.getenv("AUTO_VERIFY_SECONDS", "6"))   # 0 — doc
 PD_LIMIT = float(os.getenv("PD_LIMIT", "0.12"))                       # risk appetite: above it a person decides
 PD_STOP = float(os.getenv("PD_STOP", "0.25"))                         # hard policy limit
 MANUAL_AMOUNT = float(os.getenv("MANUAL_REVIEW_AMOUNT", "10000000"))  # large tickets always get a manager
-OLLAMA_URL = os.getenv("OLLAMA_URL", "")                              # optional open-weights LLM for free-text goals
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct")
+# the language model — open weights, a required part of the stand (app/llm.py). Any OpenAI-compatible server (llama.cpp,
+# LM Studio, vLLM, Ollama /v1) or Ollama's own API. Unreachable → the screen says «нужен ИИ», nothing is silently replaced.
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama" if os.getenv("OLLAMA_URL") and not os.getenv("LLM_URL") else "openai")
+LLM_URL = os.getenv("LLM_URL") or os.getenv("OLLAMA_URL", "")
+LLM_MODEL = os.getenv("LLM_MODEL") or os.getenv("OLLAMA_MODEL", "qwen3-4b-instruct-2507")
+LLM_LABEL = os.getenv("LLM_LABEL", "")                              # how the screen names the model; empty → LLM_MODEL
+LLM_API_KEY = os.getenv("LLM_API_KEY", "")
+LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "120"))                 # seconds per answer (a CPU stand is slow; a GPU answers in seconds)
+LLM_WARM_WAIT = float(os.getenv("LLM_WARM_WAIT", "900"))             # how long the warm-up waits for the model to load
