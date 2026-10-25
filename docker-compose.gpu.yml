@@ -1,10 +1,14 @@
-# The language model on an NVIDIA GPU (needs nvidia-container-toolkit). Same stand, bigger model, all layers on the card:
+# The language model on an NVIDIA GPU (needs nvidia-container-toolkit, or Docker from snap — it has NVIDIA support built in). Same stand, bigger model, all layers on the card:
 #   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
 # Your own GGUF from Hugging Face — e.g. a 27B model in UD-Q4_K_XL on a 32 GB card — goes into .env:
 #   LLM_HF=unsloth/<Model>-GGUF:UD-Q4_K_XL     LLM_MODEL=<short-name>     LLM_CTX=16384
 services:
   llm:
+    runtime: nvidia                 # GPU через рантайм NVIDIA: так работает и Docker из snap (режим CDI), и docker-ce после nvidia-ctk
     image: ${LLM_IMAGE_GPU:-ghcr.io/ggml-org/llama.cpp:server-cuda}
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
     command: ["-hf", "${LLM_HF:-unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M}", "--alias", "${LLM_MODEL:-qwen3-4b-instruct-2507}",
               "--host", "0.0.0.0", "--port", "8080", "--jinja", "-ngl", "999", "-c", "${LLM_CTX:-16384}", "-np", "${LLM_SLOTS:-4}"]
     deploy:

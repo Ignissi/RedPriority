@@ -27,7 +27,8 @@ docker compose up --build
 модель загрузится и ответит (`docker compose ps` → `llm … (healthy)`), и только потом открывает http://localhost:8000:
 без языковой модели стенд не запускается. Демо-цели ИИ прочитает сам сразу после старта.
 
-**На видеокарте и с моделью крупнее** (нужен nvidia-container-toolkit; для RTX 50xx — драйвер 570+): `make up-gpu`. Свою GGUF-модель с Hugging Face задайте
+**На видеокарте и с моделью крупнее** (нужен nvidia-container-toolkit; для RTX 50xx — драйвер 570+): `make up-gpu`.
+Проверка видеокарты из Docker: `docker run --rm --runtime=nvidia --gpus all ubuntu nvidia-smi` (Docker из snap без `--runtime=nvidia` ответит «Using requested mode 'cdi'»). Свою GGUF-модель с Hugging Face задайте
 в `.env`, например для 32 ГБ видеопамяти:
 
 ```bash
