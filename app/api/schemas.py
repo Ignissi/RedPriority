@@ -72,6 +72,14 @@ class ActionIn(BaseModel):
     version: int | None = Field(None, description="Версия заявки, которую видел сотрудник (оптимистичная блокировка)")
 
 
+class StationsIn(BaseModel):
+    inn: str
+    type: GoalType = "equipment"
+    what: str = Field("", max_length=60)
+    amount: float = Field(3000000, gt=0, le=5e8)
+    why: str | None = None
+
+
 class ParseIn(BaseModel):
     type: GoalType = "equipment"
     what: str = ""

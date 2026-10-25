@@ -17,11 +17,11 @@ FONTS_OLD = [
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n',
     '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">\n',
 ]
-WRAP = ["choosePath", "markDone", "sign", "renderPlan", "renderBank", "go"]
+WRAP = ["choosePath", "markDone", "sign", "renderPlan", "renderBank", "go", "renderRoute"]
 ANCHOR = "  // ================= init =================\n"
 HOOK = """  // ================= online hook (served build only — tools/build_frontend.py) =================
   window.__RP = {
-    G, ST, S, COMPANIES, OPS,
+    G, ST, S, COMPANIES, OPS, STATION_TXT, customWhat: () => customWhat(),
     get CO() { return CO; }, set CO(v) { CO = v; },
     get MODE() { return MODE; }, get XFER() { return XFER; }, get SPLIT() { return SPLIT; }, get lastPl() { return lastPl; },
     plan: (...a) => plan(...a), go: (...a) => go(...a), renderRoute: (...a) => renderRoute(...a), renderPlan: () => renderPlan(),

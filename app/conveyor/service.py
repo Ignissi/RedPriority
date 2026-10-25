@@ -20,7 +20,8 @@ from sqlalchemy.orm import Session
 from .. import settings
 from ..db.models import Application, Check, Company, Event, RouteStep
 from ..db.session import session
-from ..engine.goal_nb import goal_props
+from .. import llm
+from ..engine.goal_nb import T, goal_props
 from ..engine.redengine import Company as ECompany, Goal as EGoal, RedEngine, State as EState
 from ..ml.runtime import scorer
 from . import companies as C
@@ -57,16 +58,44 @@ def score(inn: str, goal: dict, checks: dict | None = None) -> dict:
     return scorer().score(C.ml_company(inn, checks), goal)
 
 
-def plan(inn: str, goal: dict, state: dict | None = None, ml: dict | None = None, stmt: bool = False, client: bool | None = None) -> dict:
-    """RedEngine on the server. `client` mirrors the screen's «Я клиент / Пока не клиент» switch and is honoured only for the
-    demo businesses; for any other INN the bank's own records decide."""
-    p = C.company_profile(inn); g = norm_goal(goal); st = state or {}
+def _engine(inn: str, g: dict, st: dict, ml: dict | None, stmt: bool, client: bool | None, wording: bool) -> RedEngine:
+    p = C.company_profile(inn)
     is_client = client if (client is not None and p["demo_key"]) else p["is_client"]
     eng = RedEngine(ECompany(p["demo_key"] or inn, p["revenue_month"], p["tenure_months"], is_client, stmt and not is_client, p["no_fk"]),
                     EGoal(g["type"], g["what"], g["amount"], g["deadline"], g["maxPay"], g["noCol"], g["noLease"], g["why"], g["over"]),
                     EState(prio=st.get("prio", "balance"), pin=st.get("pin"), xi=int(st.get("xi") or 0), op=st.get("op"),
                            refused=bool(st.get("refused")), gain=st.get("gain")),
                     {"steps": ml["steps"]} if ml else None)
+    if wording and eng.custom_what():
+        eng.station_txt = station_wording(inn, g) or []
+    return eng
+
+
+def station_wording(inn: str, g: dict) -> list[dict] | None:
+    """Words for the template stations from the language model (cached, so the screen and the submit see the same ones)."""
+    if not llm.available():
+        return None
+    p = C.company_profile(inn)
+    slots = T["STATION_TPL"].get(g["type"]) or T["STATION_TPL"]["equipment"]
+    return llm.station_wording({"inn": inn, "name": p["name"], "okved_title": C.OKVED_TITLE.get(p["okved"], p["okved"]), "revenue_month": p["revenue_month"]}, g, slots)
+
+
+def stations(inn: str, goal: dict) -> dict:
+    """What the screen asks before drawing a transfer: hand-written stations for a demo goal, the template for the client's
+    own words — with the model's wording when it is there. Numbers are not sent: both engines compute them from the same template."""
+    g = norm_goal(goal); eng = _engine(inn, g, {}, None, False, None, True)
+    custom = eng.custom_what()
+    tpl = T["STATION_TPL"].get(g["type"]) or T["STATION_TPL"]["equipment"]
+    rows = [{k: (eng.station_txt[i].get(k) if i < len(eng.station_txt) else None) or t[k] for k in ("what", "short", "why")} for i, t in enumerate(tpl)] if custom else []
+    for i, r in enumerate(rows):
+        r["peer"] = (eng.station_txt[i].get("peer") if i < len(eng.station_txt) else None) or f"{r['short'].lower()} даёт +{round(tpl[i]['up'] * 100)}% выручки"
+    return {"custom": custom, "source": ("llm:" + settings.OLLAMA_MODEL if eng.station_txt else "template") if custom else "hand", "stations": rows}
+
+
+def plan(inn: str, goal: dict, state: dict | None = None, ml: dict | None = None, stmt: bool = False, client: bool | None = None) -> dict:
+    """RedEngine on the server. `client` mirrors the screen's «Я клиент / Пока не клиент» switch and is honoured only for the
+    demo businesses; for any other INN the bank's own records decide."""
+    eng = _engine(inn, norm_goal(goal), state or {}, ml, stmt, client, True)
     out = eng.plan()
     out["props"] = {k: v for k, v in eng.gp.items() if not k.startswith("_")}
     return out

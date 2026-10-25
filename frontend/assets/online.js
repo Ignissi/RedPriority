@@ -188,13 +188,38 @@
     if (msg) R.toast(`${a.number}: ${msg}`);
   }
 
+  // ------------------------------------------------------------------ transfer stations in the client's own words
+  // A goal typed by the client (not a demo goal) takes the template stations; the server words them for this company —
+  // with the open-weights language model when it is there, otherwise the template text. Numbers never travel: both
+  // engines compute every sum and day from the same template, so the path stays identical on both sides.
+  const stKey = () => R.G.type + '|' + R.G.what;
+  const customGoal = () => !!O.synthetic || R.customWhat();
+  O.stWait = {};
+  async function stationsSync() {
+    if (!O.on || !customGoal()) return;
+    const key = stKey();
+    if (R.STATION_TXT[key] || O.stWait[key]) return;
+    O.stWait[key] = true;
+    try {
+      const d = await api('/api/stations', { method: 'POST', body: { inn: innNow(), type: R.G.type, what: R.G.what, amount: R.G.amount, why: R.G.why || null } });
+      const rows = (d.stations || []).map(x => Object.fromEntries(Object.entries(x).filter(([k, v]) => ['what', 'short', 'why', 'peer'].includes(k) && v)));
+      R.STATION_TXT[key] = rows;
+      O.stSource = d.source;
+      if (key === stKey() && R.ST.page === 2 && R.ST.intro) R.renderRoute(false);   // the same route, now in the client's words
+      if (key === stKey() && R.ST.page === 3) R.renderPlan();
+    } catch { delete O.stWait[key]; }
+  }
+
   // wrap the screen's own actions: they do exactly what they did, the server follows
   R.wrap('choosePath', (orig, ...a) => { orig(...a); reconcile(); });
   R.wrap('markDone', (orig, ...a) => { orig(...a); reconcile(); });
   R.wrap('sign', (orig, ...a) => { orig(...a); reconcile(); });
   R.wrap('renderPlan', (orig, ...a) => { orig(...a); tagSteps(); if (O.app && sigNow() && sigNow() !== O.sig && !R.ST.signed) reconcile(); });
   R.wrap('renderBank', (orig, ...a) => { orig(...a); bank(); });
-  R.wrap('go', (orig, ...a) => { orig(...a); if (R.ST.page !== 'B') clearTimeout(O.qTimer); });
+  R.wrap('go', (orig, ...a) => { if (a[0] === 2) stationsSync(); orig(...a); if (R.ST.page !== 'B') clearTimeout(O.qTimer); });
+  R.wrap('renderRoute', (orig, ...a) => { orig(...a); stationsSync(); });
+  // while the client is still typing the goal, the words are already on their way
+  let stT; document.addEventListener('input', e => { if (e.target && (e.target.id === 'gWhat' || e.target.id === 'pWhat')) { clearTimeout(stT); stT = setTimeout(stationsSync, 700); } });
 
   // ------------------------------------------------------------------ client: status pill, drawer, step tags
   function pill(flash) {

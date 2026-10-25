@@ -3,7 +3,6 @@
 Swagger: /docs · OpenAPI: /openapi.json · the screen: /"""
 from __future__ import annotations
 
-import json
 import re
 from contextlib import asynccontextmanager
 from collections import Counter
@@ -16,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from .. import settings
+from .. import llm, settings
 from ..conveyor import companies as C
 from ..conveyor import service as svc
 from ..conveyor.seed import seed
@@ -154,17 +153,21 @@ def _rule_parse(t: str) -> dict:
 
 
 def _llm_parse(t: str) -> dict | None:
-    if not settings.OLLAMA_URL:
+    d = llm.parse_goal(t)
+    if not isinstance(d, dict) or d.get("type") not in ("equipment", "working", "expand", "tender", "gap"):
         return None
-    try:
-        import httpx
-        prompt = ("Верни только JSON {\"type\": one of equipment|working|expand|tender|gap, \"what\": коротко что нужно, \"amount\": число в рублях, "
-                  "\"deadline_days\": число}. Цель предпринимателя: " + t)
-        r = httpx.post(settings.OLLAMA_URL.rstrip("/") + "/api/generate", json={"model": settings.OLLAMA_MODEL, "prompt": prompt, "stream": False, "format": "json"}, timeout=20)
-        d = json.loads(r.json()["response"])
-        return {k: d.get(k) for k in ("type", "what", "amount", "deadline_days")} | {"engine": settings.OLLAMA_MODEL}
-    except Exception:
-        return None
+    return {"type": d["type"], "what": llm.words_only(d.get("what"), 40) or t.strip()[:40], "amount": d.get("amount") if isinstance(d.get("amount"), (int, float)) else None,
+            "deadline_days": d.get("deadline_days") if isinstance(d.get("deadline_days"), (int, float)) else None, "engine": settings.OLLAMA_MODEL}
+
+
+@app.post("/api/stations", tags=["engine"])
+def api_stations(body: S.StationsIn):
+    """The transfer stations for a company and a goal: the hand-written ones for a demo goal, the template — worded by the
+    open-weights language model when OLLAMA_URL is set — for a goal in the client's own words. Words only: the numbers of
+    every station come from the same template in both engines."""
+    if not C.valid_inn(body.inn):
+        raise HTTPException(422, "ИНН — 10 цифр для ООО или 12 для ИП")
+    return svc.stations(body.inn, body.model_dump())
 
 
 @app.post("/api/score", tags=["engine"])
@@ -323,6 +326,7 @@ SUMMARY = {
     "company_steps": "M2: шансы и сроки каждого шага маршрута для компании",
     "mock_egrul": "Симулятор ЕГРЮЛ/ЕГРИП", "mock_bki": "Симулятор бюро кредитных историй", "mock_fns": "Симулятор ФНС «Прозрачный бизнес»",
     "goal_parse": "Шесть свойств цели (наивный Байес; свободный текст — LLM с открытыми весами)",
+    "api_stations": "Пересадки для компании и цели: таблица, шаблон или формулировки LLM (только слова)",
     "api_score": "Скоринг: PD, одобрение напрямую, SHAP, шаги", "api_plan": "RedEngine: путь RedPriority и вердикт шести ходов",
     "my_apps": "Мои заявки", "create_app": "Создать заявку (черновик цели)", "get_app": "Заявка глазами клиента",
     "put_goal": "Изменить цель в черновике", "submit_app": "Подать: сервер пересчитывает и фиксирует путь, запускает конвейер",
