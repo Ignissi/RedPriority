@@ -382,6 +382,46 @@
         }
       }
     },
+    "/api/stations": {
+      "post": {
+        "tags": [
+          "engine"
+        ],
+        "summary": "Пересадки для компании и цели: таблица, шаблон или формулировки LLM (только слова)",
+        "description": "The transfer stations for a company and a goal: the hand-written ones for a demo goal, the template — worded by the\nopen-weights language model when OLLAMA_URL is set — for a goal in the client's own words. Words only: the numbers of\nevery station come from the same template in both engines.",
+        "operationId": "api_stations_api_stations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StationsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/score": {
       "post": {
         "tags": [
@@ -1515,6 +1555,55 @@
           "password"
         ],
         "title": "StaffAuth"
+      },
+      "StationsIn": {
+        "properties": {
+          "inn": {
+            "type": "string",
+            "title": "Inn"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "equipment",
+              "working",
+              "expand",
+              "tender",
+              "gap"
+            ],
+            "title": "Type",
+            "default": "equipment"
+          },
+          "what": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "What",
+            "default": ""
+          },
+          "amount": {
+            "type": "number",
+            "maximum": 500000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "default": 3000000
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "inn"
+        ],
+        "title": "StationsIn"
       },
       "SubmitIn": {
         "properties": {

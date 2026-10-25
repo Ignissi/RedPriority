@@ -70,6 +70,7 @@ def postman():
                 req("Вход клиента по ИНН", "POST", "/api/auth/client", {"inn": "{{inn}}"}, tests=ok + ["pm.collectionVariables.set('client_token', pm.response.json().token);"]),
                 req("Свойства цели (наивный Байес)", "POST", "/api/goal/parse", {"type": "working", "what": "Плита и фурнитура на сезон", "why": "season"}, tests=ok),
                 req("Шаги маршрута: шансы и сроки M2", "GET", "/api/companies/{{inn}}/steps", tests=ok),
+                req("Пересадки для цели в словах клиента (слова — LLM или шаблон, числа — движок)", "POST", "/api/stations", {"inn": "{{inn}}", "type": "equipment", "what": "Печки", "amount": 13600000, "why": "orders"}, tests=ok),
                 req("RedEngine: путь RedPriority и шесть ходов", "POST", "/api/plan", {"inn": "{{inn}}", "goal": {"type": "working", "what": "Плита и фурнитура на сезон", "amount": 20000000, "deadline": 45}}, "client_token", ok),
                 req("Создать заявку (черновик)", "POST", "/api/applications", {"goal": goal}, "client_token", ok + ["pm.collectionVariables.set('app_id', pm.response.json().id);"]),
                 req("Подать: сервер пересчитывает путь", "POST", "/api/applications/{{app_id}}/submit", {"state": {"prio": "balance"}}, "client_token", ok),

@@ -258,6 +258,44 @@
           ]
         },
         {
+          "name": "Пересадки для цели в словах клиента (слова — LLM или шаблон, числа — движок)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/stations",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "stations"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"inn\": \"{{inn}}\",\n  \"type\": \"equipment\",\n  \"what\": \"Печки\",\n  \"amount\": 13600000,\n  \"why\": \"orders\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "RedEngine: путь RedPriority и шесть ходов",
           "request": {
             "method": "POST",
