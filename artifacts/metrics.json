@@ -1,0 +1,198 @@
+{
+  "data": {
+    "applications": 30000,
+    "train": 18000,
+    "valid": 6000,
+    "test": 6000,
+    "period": [
+      "2023-01-01",
+      "2026-09-29"
+    ],
+    "default_rate": 0.0492,
+    "approval_rate": 0.461
+  },
+  "device": "cpu",
+  "optuna_pd": {
+    "trials": 20,
+    "default_logloss": 0.18237,
+    "tuned_logloss": 0.18191,
+    "gain": 0.00046,
+    "used": "tuned",
+    "best_params": {
+      "depth": 4,
+      "learning_rate": 0.09627349081602947,
+      "l2_leaf_reg": 2.972507921583713,
+      "min_data_in_leaf": 47
+    }
+  },
+  "calibration_pd": {
+    "brier_on_holdout_half": {
+      "raw": 0.044621,
+      "platt": 0.044635,
+      "isotonic": 0.04509
+    },
+    "chosen": "raw",
+    "rule": "min Brier on the second half of the validation period"
+  },
+  "M0_pd": {
+    "test_raw": {
+      "roc_auc": 0.7475,
+      "gini": 0.495,
+      "ks": 0.3833,
+      "pr_auc": 0.1889,
+      "brier": 0.04256,
+      "logloss": 0.17128,
+      "ece": 0.00854,
+      "base_rate": 0.048
+    },
+    "test_calibrated": {
+      "roc_auc": 0.7475,
+      "gini": 0.495,
+      "ks": 0.3833,
+      "pr_auc": 0.1889,
+      "brier": 0.04256,
+      "logloss": 0.17128,
+      "ece": 0.00854,
+      "base_rate": 0.048
+    },
+    "psi_train_vs_test": 0.0038,
+    "oracle_true_pd": {
+      "roc_auc": 0.7538,
+      "gini": 0.5076,
+      "ks": 0.3843,
+      "pr_auc": 0.207,
+      "brier": 0.04203,
+      "logloss": 0.16878,
+      "ece": 0.00592,
+      "base_rate": 0.048
+    },
+    "monotone": {
+      "debt_load": 1,
+      "overdue_90d": 1,
+      "bki_score": -1,
+      "tenure_months": -1,
+      "tax_debt": 1,
+      "amount_to_rev": 1
+    },
+    "params": {
+      "depth": 4,
+      "learning_rate": 0.09627349081602947,
+      "l2_leaf_reg": 2.972507921583713,
+      "min_data_in_leaf": 47,
+      "iterations": 1200
+    },
+    "top_features": [
+      [
+        "bki_score",
+        18.5
+      ],
+      [
+        "overdue_90d",
+        17.04
+      ],
+      [
+        "age_months",
+        9.81
+      ],
+      [
+        "debt_load",
+        8.59
+      ],
+      [
+        "revenue_cv",
+        6.15
+      ],
+      [
+        "collateral",
+        4.94
+      ],
+      [
+        "tax_debt",
+        4.63
+      ],
+      [
+        "amount",
+        3.88
+      ]
+    ]
+  },
+  "robustness": {
+    "ensemble": 5,
+    "pd_std_mean": 0.00838,
+    "pd_std_p95": 0.02612
+  },
+  "calibration_approval": {
+    "brier_on_holdout_half": {
+      "raw": 0.149284,
+      "platt": 0.149577,
+      "isotonic": 0.149811
+    },
+    "chosen": "raw",
+    "rule": "min Brier on the second half of the validation period"
+  },
+  "M1_approval": {
+    "test_calibrated": {
+      "roc_auc": 0.8709,
+      "gini": 0.7417,
+      "ks": 0.6068,
+      "pr_auc": 0.8166,
+      "brier": 0.14135,
+      "logloss": 0.42773,
+      "ece": 0.02012,
+      "base_rate": 0.4637
+    },
+    "oracle_true_policy": {
+      "roc_auc": 0.8754,
+      "gini": 0.7508,
+      "ks": 0.6182,
+      "pr_auc": 0.8229,
+      "brier": 0.13826,
+      "logloss": 0.41891,
+      "ece": 0.00893,
+      "base_rate": 0.4637
+    }
+  },
+  "calibration_step": {
+    "brier_on_holdout_half": {
+      "raw": 0.121162,
+      "platt": 0.121177,
+      "isotonic": 0.121614
+    },
+    "chosen": "raw",
+    "rule": "min Brier on the second half of the validation period"
+  },
+  "M2_step_success": {
+    "test_calibrated": {
+      "roc_auc": 0.7242,
+      "gini": 0.4483,
+      "ks": 0.3302,
+      "pr_auc": 0.9256,
+      "brier": 0.12086,
+      "logloss": 0.39392,
+      "ece": 0.00889,
+      "base_rate": 0.8397
+    },
+    "product_table_only": {
+      "roc_auc": 0.6987,
+      "gini": 0.3975,
+      "ks": 0.2781,
+      "pr_auc": 0.9127,
+      "brier": 0.12429,
+      "logloss": 0.4041,
+      "ece": 0.01043,
+      "base_rate": 0.8397
+    },
+    "design": "logit p = logit(product table) + CatBoost correction by company (baseline offset); step one-hot"
+  },
+  "M2_duration": {
+    "target_coverage": 0.8,
+    "coverage_q10_q90_raw": 0.8283,
+    "coverage_after_cqr": 0.8283,
+    "cqr_correction_log": 1e-06,
+    "space": "log(days / table days)",
+    "mae_median_days": 2.266,
+    "mae_table_days": 2.483
+  },
+  "train_seconds": 167.6,
+  "model_version": "rp-20261025-1220"
+}
