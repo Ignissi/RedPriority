@@ -1,0 +1,14 @@
+# runtime — top-level; the exact tree is pinned in requirements.lock
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+sqlalchemy==2.0.36
+psycopg[binary]==3.2.3
+pydantic==2.10.3
+httpx==0.28.1
+catboost==1.2.8
+scikit-learn==1.5.2
+numpy==1.26.4
+pandas==2.2.3
+joblib==1.4.2
+networkx==3.4.2
+optuna==4.1.0

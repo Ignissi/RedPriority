@@ -1,0 +1,75 @@
+# docker compose up --build        → http://localhost:8000 (screen) · /docs (Swagger)
+# docker compose --profile llm up  → + Ollama with an open-weights model for free-text goals (optional)
+# docker compose --profile train run --rm trainer            → retrain the models into ./artifacts (CPU)
+# docker compose --profile train-gpu run --rm trainer-gpu    → the same on an NVIDIA GPU (needs nvidia-container-toolkit)
+name: redpriority
+
+services:
+  db:
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_USER: rp
+      POSTGRES_PASSWORD: rp
+      POSTGRES_DB: redpriority
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rp -d redpriority"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  app:
+    build: .
+    image: redpriority:1.0.0
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://rp:rp@db:5432/redpriority
+      APP_SECRET: ${APP_SECRET:-change-me-before-a-public-stand}
+      PIPELINE_DELAY_MS: ${PIPELINE_DELAY_MS:-700}
+      AUTO_VERIFY_SECONDS: ${AUTO_VERIFY_SECONDS:-6}
+      SEED_DEMO: ${SEED_DEMO:-1}
+      PD_LIMIT: ${PD_LIMIT:-0.12}
+      PD_STOP: ${PD_STOP:-0.25}
+      MANUAL_REVIEW_AMOUNT: ${MANUAL_REVIEW_AMOUNT:-10000000}
+      OLLAMA_URL: ${OLLAMA_URL:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b-instruct}
+    ports:
+      - "${PORT:-8000}:8000"
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:0.5.4
+    profiles: ["llm"]
+    volumes:
+      - ollama:/root/.ollama
+
+  trainer:
+    build: .
+    profiles: ["train"]
+    user: root
+    command: ["python", "-m", "app.ml.pipeline", "--n", "30000", "--trials", "20", "--device", "cpu"]
+    volumes:
+      - ./artifacts:/srv/artifacts
+
+  trainer-gpu:
+    build: .
+    profiles: ["train-gpu"]
+    user: root
+    command: ["python", "-m", "app.ml.pipeline", "--n", "30000", "--trials", "20", "--device", "gpu"]
+    volumes:
+      - ./artifacts:/srv/artifacts
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  pgdata:
+  ollama:
