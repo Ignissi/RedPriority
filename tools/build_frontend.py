@@ -1,0 +1,52 @@
+"""Build the served screen from the standalone one.
+
+frontend/src/app.html is the screen exactly as published (it works alone, on its own numbers). The served build
+  1. swaps Google Fonts for the local OFL copies (frontend/assets/fonts) — the stand runs without internet;
+  2. adds one hook before the screen's init: window.__RP exposes the screen's state and lets the online layer wrap
+     a few functions (choosePath, markDone, sign, renderPlan, renderBank, go) — no line of the screen is changed;
+  3. loads assets/online.js + online.css: the API, the trained models, the application and the bank's conveyor.
+
+python tools/build_frontend.py   →   frontend/index.html"""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC, OUT = ROOT / "frontend/src/app.html", ROOT / "frontend/index.html"
+
+FONTS_OLD = [
+    '<link rel="preconnect" href="https://fonts.googleapis.com">\n',
+    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n',
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">\n',
+]
+WRAP = ["choosePath", "markDone", "sign", "renderPlan", "renderBank", "go"]
+ANCHOR = "  // ================= init =================\n"
+HOOK = """  // ================= online hook (served build only — tools/build_frontend.py) =================
+  window.__RP = {
+    G, ST, S, COMPANIES, OPS,
+    get CO() { return CO; }, set CO(v) { CO = v; },
+    get MODE() { return MODE; }, get XFER() { return XFER; }, get SPLIT() { return SPLIT; }, get lastPl() { return lastPl; },
+    plan: (...a) => plan(...a), go: (...a) => go(...a), renderRoute: (...a) => renderRoute(...a), renderPlan: () => renderPlan(),
+    renderCta: () => renderCta(), chosen: () => chosen(), toast: t => toast(t), syncGoalForm: () => syncGoalForm(),
+    routeName: m => routeName(m), stepName: id => stepName(id),
+    wrap(name, f) { const o = this._fn[name][0](); this._fn[name][1]((...a) => f(o, ...a)); },
+    _fn: { %s },
+  };
+""" % ", ".join(f"{n}: [() => {n}, v => {{ {n} = v; }}]" for n in WRAP)
+
+
+def build() -> str:
+    s = SRC.read_text(encoding="utf-8")
+    for line in FONTS_OLD:
+        assert s.count(line) == 1, line
+    s = s.replace(FONTS_OLD[0], "").replace(FONTS_OLD[1], "").replace(FONTS_OLD[2], '<link rel="stylesheet" href="assets/fonts/fonts.css">\n')
+    assert s.count(ANCHOR) == 1
+    s = s.replace(ANCHOR, HOOK + "\n" + ANCHOR)
+    tail = '<link rel="stylesheet" href="assets/online.css">\n<script src="assets/online.js"></script>\n'
+    head = '<!doctype html>\n<html lang="ru">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+    i = s.index("<style>")
+    s = head + s[:i] + s[i:].replace("</style>\n", "</style>\n</head>\n<body>\n", 1) + "\n" + tail + "</body>\n</html>\n"
+    OUT.write_text(s, encoding="utf-8")
+    return str(OUT)
+
+
+if __name__ == "__main__":
+    print(build())

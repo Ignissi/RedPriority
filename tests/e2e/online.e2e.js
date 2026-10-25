@@ -1,0 +1,138 @@
+// End-to-end on the served screen: the models feed the screen, the screen's RedEngine equals the server's, the client
+// walks a path to the money, a new business lands in manual review, the bank approves it from the conveyor.
+// node tests/e2e/online.e2e.js http://localhost:8000
+const { chromium } = require('playwright');
+
+const BASE = process.argv[2] || 'http://localhost:8000';
+const DEMO_INN = { ceh: '7700000007', zerno: '772900000014', polka: '7703000011' };
+let fails = 0;
+const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) fails++; };
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(BASE + '/');
+  await page.waitForFunction(() => window.__RPO && window.__RPO.on && window.__RPO.mlSteps, null, { timeout: 15000 });
+
+  console.log('M2 feeds the screen');
+  const ml = await page.evaluate(async () => (await (await fetch('/api/companies/7700000007/steps')).json()).steps);
+  const s = await page.evaluate(() => Object.fromEntries(Object.entries(__RP.S).map(([k, v]) => [k, [v.p, v.days]])));
+  ok(Object.keys(ml).every(k => s[k][0] === ml[k].p && s[k][1] === ml[k].days), 'every step of Цех № 7 carries the model’s odds and days');
+
+  console.log('RedEngine parity: screen vs server, on the model numbers');
+  let n = 0, bad = [];
+  for (const co of ['ceh', 'zerno', 'polka']) {
+    await page.click(`#coSw [data-co="${co}"]`);
+    await page.waitForFunction(inn => __RPO.mlInn === inn && __RPO.mlSteps && __RP.CO.id, DEMO_INN[co]);
+    await page.waitForTimeout(150);
+    const res = await page.evaluate(async ({ co, inn }) => {
+      const tok = (await (await fetch('/api/auth/client', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ inn }) })).json()).token;
+      const out = [];
+      const what = __RP.CO.whats;
+      for (const type of ['equipment', 'working', 'expand', 'tender', 'gap'])
+        for (const amount of [600000, 2500000, 6000000, 15000000])
+          for (const client of [true, false])
+            for (const prio of ['balance', 'speed', 'cost'])
+              for (const maxPay of [null, 60000]) {
+                Object.assign(__RP.G, { type, what: what[type][0], amount, deadline: 45, maxPay, client, stmt: false, noCol: false, noLease: false, why: null, over: {} });
+                Object.assign(__RP.ST, { prio, op: null, xi: 0, pin: null, refused: false, gain: null });
+                const pl = __RP.plan();
+                const r = await (await fetch('/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+                  body: JSON.stringify({ inn, goal: { type, what: what[type][0], amount, deadline: 45, maxPay }, state: { prio }, client }) })).json();
+                const d = r.decision;
+                const a = [pl.op, pl.red && pl.red.key, pl.red && Math.round(pl.red.days), pl.red && pl.red.P];
+                const b = [d.op, d.red && d.red.key, d.red && Math.round(d.red.days), d.red && d.red.P];
+                out.push({ same: a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && Math.abs((a[3] || 0) - (b[3] || 0)) < 1e-9, case: [co, type, amount, client, prio, maxPay], a, b });
+              }
+      return out;
+    }, { co, inn: DEMO_INN[co] });
+    n += res.length; bad = bad.concat(res.filter(r => !r.same));
+  }
+  ok(bad.length === 0, `${n - bad.length}/${n} plans identical (op, path, days, P)`);
+  bad.slice(0, 5).forEach(b => console.log('    ', JSON.stringify(b)));
+
+  console.log('Client: Цех № 7, the RedPriority path to the money');
+  await page.click('#coSw [data-co="ceh"]');
+  await page.waitForFunction(() => __RPO.mlInn === '7700000007');
+  await page.evaluate(() => __RP.go(2));
+  await page.waitForFunction(() => document.getElementById('ctabar').classList.contains('on') && !document.getElementById('ctaB').disabled, null, { timeout: 15000 });
+  await page.click('#ctaB');
+  await page.waitForFunction(() => __RPO.app && ['approved', 'route_offered', 'manual_review'].includes(__RPO.app.status), null, { timeout: 15000 });
+  const st1 = await page.evaluate(() => [__RPO.app.status, __RPO.app.route_key, __RP.chosen().key, __RPO.app.number]);
+  ok(st1[0] === 'approved' || st1[0] === 'route_offered', `${st1[3]}: conveyor passed to «${st1[0]}»`);
+  ok(st1[1] === st1[2], `server fixed the same path as the screen (${st1[1]})`);
+  for (let i = 0; i < 8; i++) {
+    const b = await page.$('#slist [data-done]');
+    if (!b) break;
+    await b.click(); await page.waitForTimeout(250);
+  }
+  await page.waitForFunction(() => __RPO.app && ['conditions_confirmed', 'in_progress'].includes(__RPO.app.status), null, { timeout: 10000 });
+  const tags = await page.$$eval('#slist .spill2', els => els.map(e => e.textContent));
+  ok(tags.some(t => t === 'У банка' || t === 'Подтверждено'), `steps show the bank’s side: ${tags.join(', ')}`);
+  await page.waitForFunction(() => __RPO.app.status === 'conditions_confirmed', null, { timeout: 12000 });
+  await page.evaluate(() => __RP.go(4));
+  await page.waitForFunction(() => document.getElementById('ctabar').classList.contains('on'));
+  await page.click('#ctaB');
+  await page.waitForFunction(() => __RPO.app.status === 'disbursed', null, { timeout: 12000 });
+  const pillT = await page.textContent('#rpSt');
+  ok(/Деньги отправлены/.test(pillT), `status pill: «${pillT.trim()}»`);
+  await page.click('#ovClose').catch(() => {});
+  await page.click('#rpSt');
+  const dr = await page.textContent('#rpDr');
+  ok(/История/.test(dr) && /Путь сверен/.test(dr), 'drawer: conveyor line, history, path verified by the server');
+  ok(!/PD|аппетит|SHAP/.test(dr), 'the client does not see the bank’s risk numbers');
+  await page.click('#rpDr [data-act="close"]');
+
+  console.log('New business by INN: Склад-М goes to a manager');
+  await page.evaluate(() => __RP.go(1));
+  await page.click('.who [data-who="new"]');
+  await page.click('#rpInn [data-inn="7700000077"]');
+  await page.waitForFunction(() => __RP.CO.id === '7700000077' && __RPO.mlInn === '7700000077', null, { timeout: 8000 });
+  const found = await page.textContent('#coFound');
+  ok(/Склад-М/.test(found), `found by INN: ${found.trim().slice(0, 70)}`);
+  await page.evaluate(() => __RP.go(2));
+  await page.waitForFunction(() => document.getElementById('ctabar').classList.contains('on') && !document.getElementById('ctaB').disabled, null, { timeout: 15000 });
+  await page.click('#ctaB');
+  await page.waitForFunction(() => __RPO.app && __RPO.app.company.inn === '7700000077' && !__RPO.app.transient, null, { timeout: 15000 });
+  const st2 = await page.evaluate(() => [__RPO.app.status, __RPO.app.route_key === __RP.chosen().key, __RPO.app.number]);
+  ok(st2[0] === 'manual_review', `${st2[2]}: «${st2[0]}» (tax debt + bureau overdues)`);
+  ok(st2[1], 'the path of a found company is the same on the server');
+
+  console.log('Bank: the conveyor, the card, the decision');
+  await page.click('.lensw [data-l="bank"]');
+  await page.waitForSelector('#rpq form.rpq-login');
+  await page.click('#rpq form.rpq-login button[type="submit"]');
+  await page.waitForSelector('#rpq tr[data-id]');
+  const rows = await page.$$eval('#rpq tr[data-id]', t => t.length);
+  ok(rows >= 6, `queue: ${rows} applications (seeded + ours)`);
+  const myId = await page.evaluate(() => __RPO.app.id);
+  await page.click(`#rpq tr[data-id="${myId}"]`);
+  await page.waitForSelector('#rpq .rpq-dh');
+  const cardT = await page.textContent('#rpq .rpq-d');
+  ok(/PD 12 мес/.test(cardT) && /SHAP/.test(cardT) && /ФНС/.test(cardT) && /RedEngine/.test(cardT), 'card: checks, PD with SHAP, RedEngine moves');
+  await page.click('#rpq [data-a="take"]');
+  await page.waitForFunction(() => __RPO.card && __RPO.card.assignee);
+  await page.click('#rpq [data-a="approve"]');
+  await page.waitForFunction(() => __RPO.card && __RPO.card.status !== 'manual_review', null, { timeout: 5000 });
+  const st3 = await page.evaluate(() => __RPO.card.status);
+  ok(st3 === 'route_offered' || st3 === 'approved', `manager approved → «${st3}»`);
+  await page.waitForFunction(() => __RPO.app.status === 'route_offered' || __RPO.app.status === 'approved', null, { timeout: 6000 });
+  ok(true, 'the client side saw the decision without a reload');
+
+  console.log('Phone width');
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const p of [1, 'B']) {
+    await page.evaluate(p => __RP.go(p), p);
+    await page.waitForTimeout(400);
+    const w = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    ok(w[0] <= w[1], `page ${p}: no horizontal scroll (${w[0]} ≤ ${w[1]})`);
+  }
+
+  ok(errors.length === 0, 'no errors in the console' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+  await browser.close();
+  console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

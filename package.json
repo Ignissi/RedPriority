@@ -1,0 +1,7 @@
+{
+  "name": "redpriority-e2e",
+  "private": true,
+  "description": "Browser end-to-end test of the served RedPriority screen",
+  "scripts": { "e2e": "node tests/e2e/online.e2e.js http://localhost:8000" },
+  "devDependencies": { "playwright": "1.49.1" }
+}
