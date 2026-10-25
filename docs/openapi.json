@@ -1,0 +1,1625 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "RedPriority API",
+    "description": "Умный кредитный кабинет предпринимателя. Все данные синтетические, внешние сервисы — симуляторы.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "engine"
+        ],
+        "summary": "Живость сервиса, база, версия моделей",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ml/metrics": {
+      "get": {
+        "tags": [
+          "engine"
+        ],
+        "summary": "Метрики моделей на отложенном периоде",
+        "operationId": "ml_metrics_api_ml_metrics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/client": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Вход клиента по ИНН (демо)",
+        "operationId": "auth_client_api_auth_client_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientAuth"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Вход сотрудника банка",
+        "operationId": "auth_login_api_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffAuth"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/companies/demo": {
+      "get": {
+        "tags": [
+          "client"
+        ],
+        "summary": "Демо-компании и тестовые ИНН",
+        "operationId": "demo_companies_api_companies_demo_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/companies/{inn}": {
+      "get": {
+        "tags": [
+          "client"
+        ],
+        "summary": "Компания по ИНН (ЕГРЮЛ-симулятор + профиль)",
+        "operationId": "company_api_companies__inn__get",
+        "parameters": [
+          {
+            "name": "inn",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Inn"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/companies/{inn}/steps": {
+      "get": {
+        "tags": [
+          "engine"
+        ],
+        "summary": "M2: шансы и сроки каждого шага маршрута для компании",
+        "description": "M2 for one company: success probability and duration (median, 80% conformal interval) of every route step.\nThe screen's RedEngine takes these numbers instead of the product table — the server's RedEngine takes the same.",
+        "operationId": "company_steps_api_companies__inn__steps_get",
+        "parameters": [
+          {
+            "name": "inn",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Inn"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mocks/egrul/{inn}": {
+      "get": {
+        "tags": [
+          "mocks"
+        ],
+        "summary": "Симулятор ЕГРЮЛ/ЕГРИП",
+        "operationId": "mock_egrul_api_mocks_egrul__inn__get",
+        "parameters": [
+          {
+            "name": "inn",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Inn"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mocks/bki/{inn}": {
+      "get": {
+        "tags": [
+          "mocks"
+        ],
+        "summary": "Симулятор бюро кредитных историй",
+        "operationId": "mock_bki_api_mocks_bki__inn__get",
+        "parameters": [
+          {
+            "name": "inn",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Inn"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mocks/fns/{inn}": {
+      "get": {
+        "tags": [
+          "mocks"
+        ],
+        "summary": "Симулятор ФНС «Прозрачный бизнес»",
+        "operationId": "mock_fns_api_mocks_fns__inn__get",
+        "parameters": [
+          {
+            "name": "inn",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Inn"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/goal/parse": {
+      "post": {
+        "tags": [
+          "engine"
+        ],
+        "summary": "Шесть свойств цели (наивный Байес; свободный текст — LLM с открытыми весами)",
+        "description": "Six properties of a goal (naive Bayes on the client's words). With OLLAMA_URL set, a free-text goal is first parsed\nby an open-weights LLM into type, amount and deadline — the properties still come from the model, never from the LLM.",
+        "operationId": "goal_parse_api_goal_parse_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/score": {
+      "post": {
+        "tags": [
+          "engine"
+        ],
+        "summary": "Скоринг: PD, одобрение напрямую, SHAP, шаги",
+        "operationId": "api_score_api_score_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoreIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/plan": {
+      "post": {
+        "tags": [
+          "engine"
+        ],
+        "summary": "RedEngine: путь RedPriority и вердикт шести ходов",
+        "description": "RedEngine: the RedPriority path and the verdict of each of the six moves, on the trained step models.",
+        "operationId": "api_plan_api_plan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/applications": {
+      "get": {
+        "tags": [
+          "client"
+        ],
+        "summary": "Мои заявки",
+        "operationId": "my_apps_api_applications_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "client"
+        ],
+        "summary": "Создать заявку (черновик цели)",
+        "operationId": "create_app_api_applications_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApp"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/applications/{app_id}": {
+      "get": {
+        "tags": [
+          "client"
+        ],
+        "summary": "Заявка глазами клиента",
+        "operationId": "get_app_api_applications__app_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "App Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/applications/{app_id}/goal": {
+      "put": {
+        "tags": [
+          "client"
+        ],
+        "summary": "Изменить цель в черновике",
+        "operationId": "put_goal_api_applications__app_id__goal_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "App Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApp"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/applications/{app_id}/submit": {
+      "post": {
+        "tags": [
+          "client"
+        ],
+        "summary": "Подать: сервер пересчитывает и фиксирует путь, запускает конвейер",
+        "operationId": "submit_app_api_applications__app_id__submit_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "App Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/applications/{app_id}/steps/{step_id}/complete": {
+      "post": {
+        "tags": [
+          "client"
+        ],
+        "summary": "Шаг маршрута выполнен",
+        "operationId": "complete_step_api_applications__app_id__steps__step_id__complete_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "App Id"
+            }
+          },
+          {
+            "name": "step_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Step Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/applications/{app_id}/info": {
+      "post": {
+        "tags": [
+          "client"
+        ],
+        "summary": "Ответ на запрос банка",
+        "operationId": "provide_info_api_applications__app_id__info_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "App Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InfoIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/applications/{app_id}/withdraw": {
+      "post": {
+        "tags": [
+          "client"
+        ],
+        "summary": "Отозвать заявку",
+        "operationId": "withdraw_app_api_applications__app_id__withdraw_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "App Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/applications/{app_id}/sign": {
+      "post": {
+        "tags": [
+          "client"
+        ],
+        "summary": "Подписать (до подтверждения условий — подпись заранее)",
+        "operationId": "sign_app_api_applications__app_id__sign_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "App Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bank/applications": {
+      "get": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "Очередь конвейера",
+        "operationId": "bank_list_api_bank_applications_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bank/applications/{app_id}": {
+      "get": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "Карточка заявки: проверки, скоринг, RedEngine, журнал",
+        "operationId": "bank_get_api_bank_applications__app_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "App Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bank/applications/{app_id}/actions": {
+      "post": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "Решение сотрудника: взять, одобрить, запросить данные, остановить",
+        "operationId": "bank_action_api_bank_applications__app_id__actions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "App Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bank/applications/{app_id}/steps/{step_id}/verify": {
+      "post": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "Подтвердить документы шага",
+        "operationId": "bank_verify_api_bank_applications__app_id__steps__step_id__verify_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "App Id"
+            }
+          },
+          {
+            "name": "step_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Step Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bank/summary": {
+      "get": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "Сводка: статусы и будущие выдачи по неделям",
+        "description": "Counts by status and the forward book: what the paths in progress will become, by week of the expected issue.",
+        "operationId": "bank_summary_api_bank_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActionIn": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "take",
+              "approve",
+              "request_info",
+              "stop"
+            ],
+            "title": "Action"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Comment",
+            "default": ""
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "Версия заявки, которую видел сотрудник (оптимистичная блокировка)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "ActionIn"
+      },
+      "ClientAuth": {
+        "properties": {
+          "inn": {
+            "type": "string",
+            "title": "Inn",
+            "examples": [
+              "7700000007"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "inn"
+        ],
+        "title": "ClientAuth"
+      },
+      "CreateApp": {
+        "properties": {
+          "goal": {
+            "$ref": "#/components/schemas/GoalIn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "goal"
+        ],
+        "title": "CreateApp"
+      },
+      "EngineState": {
+        "properties": {
+          "prio": {
+            "type": "string",
+            "enum": [
+              "balance",
+              "speed",
+              "cost",
+              "simple"
+            ],
+            "title": "Prio",
+            "default": "balance"
+          },
+          "op": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "direct",
+                  "compose",
+                  "cycle",
+                  "stage",
+                  "xfer",
+                  "watch"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Op",
+            "description": "Ход, который клиент выбрал сам"
+          },
+          "xi": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Xi",
+            "description": "Выбранная пересадка (0 — рекомендованная)",
+            "default": 0
+          },
+          "pin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pin",
+            "description": "Путь, закреплённый клиентом (ключ маршрута)"
+          },
+          "refused": {
+            "type": "boolean",
+            "title": "Refused",
+            "default": false
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain"
+          }
+        },
+        "type": "object",
+        "title": "EngineState"
+      },
+      "GoalIn": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "equipment",
+              "working",
+              "expand",
+              "tender",
+              "gap"
+            ],
+            "title": "Type",
+            "examples": [
+              "equipment"
+            ]
+          },
+          "what": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "What",
+            "default": "",
+            "examples": [
+              "Станок ЧПУ"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "maximum": 500000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "examples": [
+              3000000
+            ]
+          },
+          "deadline": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Deadline",
+            "description": "Через сколько дней нужен результат",
+            "default": 45
+          },
+          "maxPay": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxpay",
+            "description": "Потолок платежа в месяц, ₽"
+          },
+          "noCol": {
+            "type": "boolean",
+            "title": "Nocol",
+            "default": false
+          },
+          "noLease": {
+            "type": "boolean",
+            "title": "Nolease",
+            "default": false
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why",
+            "description": "Ради чего: orders, season, queue, …"
+          },
+          "over": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Over",
+            "description": "Свойства цели, поправленные клиентом"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "amount"
+        ],
+        "title": "GoalIn"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "InfoIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Text",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "InfoIn"
+      },
+      "ParseIn": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "equipment",
+              "working",
+              "expand",
+              "tender",
+              "gap"
+            ],
+            "title": "Type",
+            "default": "equipment"
+          },
+          "what": {
+            "type": "string",
+            "title": "What",
+            "default": ""
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "Цель свободным текстом: «Нужен станок за 3 млн к декабрю»"
+          }
+        },
+        "type": "object",
+        "title": "ParseIn"
+      },
+      "PlanIn": {
+        "properties": {
+          "inn": {
+            "type": "string",
+            "title": "Inn"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/GoalIn"
+          },
+          "state": {
+            "$ref": "#/components/schemas/EngineState",
+            "default": {
+              "prio": "balance",
+              "xi": 0,
+              "refused": false
+            }
+          },
+          "stmt": {
+            "type": "boolean",
+            "title": "Stmt",
+            "description": "Подключена выписка из другого банка (для не-клиентов)",
+            "default": false
+          },
+          "client": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client",
+            "description": "Только для демо-компаний: «Пока не клиент» на экране — считать как нового клиента"
+          },
+          "use_ml": {
+            "type": "boolean",
+            "title": "Use Ml",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "inn",
+          "goal"
+        ],
+        "title": "PlanIn"
+      },
+      "ScoreIn": {
+        "properties": {
+          "inn": {
+            "type": "string",
+            "title": "Inn"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/GoalIn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "inn",
+          "goal"
+        ],
+        "title": "ScoreIn"
+      },
+      "StaffAuth": {
+        "properties": {
+          "login": {
+            "type": "string",
+            "title": "Login",
+            "examples": [
+              "manager"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "title": "Password",
+            "examples": [
+              "demo123"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "login",
+          "password"
+        ],
+        "title": "StaffAuth"
+      },
+      "SubmitIn": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/EngineState",
+            "default": {
+              "prio": "balance",
+              "xi": 0,
+              "refused": false
+            }
+          },
+          "route_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Key",
+            "description": "Путь, который видел клиент; сервер пересчитывает и сверяет"
+          },
+          "stmt": {
+            "type": "boolean",
+            "title": "Stmt",
+            "default": false
+          },
+          "client": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client",
+            "description": "Только для демо-компаний: переключатель «Я клиент Альфы / Пока не клиент»"
+          }
+        },
+        "type": "object",
+        "title": "SubmitIn"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "client",
+      "description": "Кабинет предпринимателя: цель → путь RedPriority → шаги → подписание"
+    },
+    {
+      "name": "bank",
+      "description": "Конвейер банка: очередь, ручная проверка, документы, выдача"
+    },
+    {
+      "name": "engine",
+      "description": "RedEngine и модели: свойства цели, скоринг, шесть ходов"
+    },
+    {
+      "name": "mocks",
+      "description": "Симуляторы внешних источников: ЕГРЮЛ, БКИ, ФНС"
+    },
+    {
+      "name": "auth",
+      "description": "Демо-вход: клиент по ИНН, сотрудник по логину"
+    }
+  ]
+}
