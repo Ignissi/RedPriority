@@ -109,7 +109,12 @@
       }
       if (xf) {
         const lab = id => { const n = document.querySelector(`#stage .node[data-id="${id}"]`); return n && n.style.display !== 'none' ? (n.querySelector('.n-label') || {}).textContent : null; };
-        const c1 = lab('c1'); ['x2', 'x3'].forEach(id => { const l = lab(id); if (l && l === c1) add('R11', `вариант на карте повторяет выбранную пересадку «${l}»`); });
+        // each card has its own lane (1 → c1, 2 → x2, 3 → x3); the chosen card's lane is the one lit red, under its own name
+        const lanes = ['c1', 'x2', 'x3'], want = lanes[R.XFER.list.indexOf(R.XFER)];
+        if (lab(want) !== R.XFER.short) add('R11', `на дорожке выбранной карточки «${lab(want)}», а выбрана «${R.XFER.short}»`);
+        lanes.forEach((id, i) => { const l = lab(id); if (R.XFER.list[i] && l !== R.XFER.list[i].short) add('R11', `дорожка ${i + 1} подписана «${l}», карточка ${i + 1} — «${R.XFER.list[i].short}»`); });
+        const lit = [...document.querySelectorAll('#gRed .redseg:not(.prev)')].map(p => p.getAttribute('d'));
+        if (R.lastPl && R.lastPl.red && R.edgeD && !lit.includes(R.edgeD('start-' + want))) add('R13', `красным не горит дорожка выбранной карточки (${want})`);
         const capW = mln(R.XFER.cap2).replace(' ₽', '');
         if (!$('xfer').hidden && !tx('xbV').includes(capW)) add('R12', `шкала лимита «${tx('xbV')}» без ${capW}`);
       }

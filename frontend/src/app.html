@@ -1510,11 +1510,15 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   // ================= route math (stub engine) =================
   const ST = { prio: 'balance', pin: null, op: null, gain: null, accOpened: false, refused: false, chosen: null, done: new Set(), signed: false, page: 1, unlocked: 1, lens: 'client', lastClient: 1, intro: false };
   const amt = () => MODE === 'split' ? SPLIT.now : G.amount;   // the sum on the map: in «parts» mode — today's part
-  // the two other transfer platforms on the map: the stations not chosen now, whichever card the client picked
-  const altX = id => XFER && XFER.list ? XFER.list.filter(x => x !== XFER)[id === 'x2' ? 0 : 1] || null : null;
+  // the transfer platforms on the map stay in place: card 1 → the top lane (c1), card 2 → x2, card 3 → x3.
+  // The chosen card's lane lights red; the engine's step is still «c1» — only the drawing maps it to the lane
+  const LANES = ['c1', 'x2', 'x3'];
+  const laneX = id => MODE === 'xfer' && XFER && XFER.list ? XFER.list[LANES.indexOf(id)] || null : null;   // the station on this lane
+  const curLane = () => MODE === 'xfer' && XFER && XFER.list ? LANES[Math.max(0, XFER.list.indexOf(XFER))] : 'c1';
+  const drawId = id => id === 'c1' ? curLane() : id;
   function nodeLabel(id) {
     const A = amt();
-    if (MODE === 'xfer' && (id === 'x2' || id === 'x3')) { const x = altX(id); return x ? x.short : ''; }
+    if (MODE === 'xfer' && LANES.includes(id)) { const x = laneX(id); return x ? x.short : ''; }
     if (id === 'cr') return (MODE === 'split' && SPLIT.kind === 'cycle' ? 'Линия ' : 'Кредит ') + mln(A);
     if (MODE === 'xfer' && id === 'c2') return S.c2.label + ' ' + mln(A);
     if (MODE === 'xfer' && (id === 'c1' || id === 'pm')) return S[id].label;
@@ -1523,7 +1527,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   }
   function nodeSub(id) {
     const A = amt();
-    if (MODE === 'xfer' && (id === 'x2' || id === 'x3')) { const x = altX(id); return x ? `${mln(x.a)} · из кармана ${th(x.pocket)}` : ''; }
+    if (MODE === 'xfer' && LANES.includes(id)) { const x = laneX(id); return x ? `${mln(x.a)} · из кармана ${th(x.pocket)}` : ''; }
     return {
       od: (gapLike() && odAmt(A) >= A ? 'весь разрыв · решение за минуту' : mln(odAmt(A)) + ' на счёт'), fk: 'дебиторка ' + mln(A * 0.4), ls: 'аванс 10% · станок — сам залог',
       gr: 'собственник бизнеса', ob: 'эквайринг + расчёты', cr: 'ставка от ' + Math.round((CREDIT_BASE - 0.04) * 100) + '%',
@@ -2207,7 +2211,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     for (const id of Object.keys(POS)) {
       const { x, y } = P(id), kind = id === 'start' ? 'start' : id === 'goal' ? 'goal' : 'step', alt = id === 'x2' || id === 'x3';
       const g = el('g', { class: 'node fade ' + kind + (S[id] ? ' hoverable' : '') + (alt ? ' alt' : ''), 'data-id': id, tabindex: S[id] ? '0' : '-1' }, gNodes);
-      if (alt) g.addEventListener('click', () => { const x = altX(id); if (x) { ST.xi = XFER.list.indexOf(x); renderRoute(true); toast(`Пересадка: ${XFER.what}`); } });
+      if (LANES.includes(id)) g.addEventListener('click', () => { const x = laneX(id); if (x && x !== XFER) { ST.xi = XFER.list.indexOf(x); renderRoute(true); toast(`Пересадка: ${XFER.what}`); } });
       if (kind === 'start') { el('circle', { class: 'pulse', cx: x, cy: y, r: 10 }, g); el('circle', { class: 'pulse p2', cx: x, cy: y, r: 10 }, g); }
       if (kind === 'goal') el('circle', { cx: x, cy: y, r: 20, fill: 'none', stroke: 'var(--line-3)', 'stroke-width': 1, 'stroke-dasharray': '2 4' }, g);
       if (kind === 'step') el('circle', { class: 'xring', cx: x, cy: y, r: 12.5 }, g);
@@ -2235,9 +2239,10 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   function labelNodes() {
     for (const id of Object.keys(POS)) {
       const ne = nodeEl[id]; if (!ne) continue;
-      ne.tag.textContent = MODE === 'xfer' && id === 'c1' ? '⇄ ПЕРЕСАДКА' : MODE === 'xfer' && (id === 'x2' || id === 'x3') ? `⇄ вариант ${id === 'x2' ? 2 : 3}` : '';
-      ne.g.classList.toggle('xfer', MODE === 'xfer' && id === 'c1');
-      if (id === 'x2' || id === 'x3') { const has = MODE === 'xfer' && !!altX(id); ne.g.style.display = has ? '' : 'none'; ne.lab.textContent = nodeLabel(id); ne.sub.textContent = nodeSub(id); continue; }
+      const lane = MODE === 'xfer' && LANES.includes(id), mine = lane && id === curLane();
+      ne.tag.textContent = mine ? '⇄ ПЕРЕСАДКА' : lane ? `⇄ вариант ${LANES.indexOf(id) + 1}` : '';
+      ne.g.classList.toggle('xfer', mine); ne.g.classList.toggle('alt', lane && !mine);
+      if (id === 'x2' || id === 'x3') { const has = MODE === 'xfer' && !!laneX(id); ne.g.style.display = has ? '' : 'none'; ne.lab.textContent = nodeLabel(id); ne.sub.textContent = nodeSub(id); continue; }
       if (id === 'start') { ne.lab.textContent = G.client ? 'Вы сегодня' : 'Счёт в Альфе'; ne.sub.textContent = G.client ? `${tenureM()} мес. оборотов` : 'откроем онлайн за день'; continue; }
       if (id === 'goal') { ne.lab.textContent = G.what.length > 20 ? G.what.slice(0, 19) + '…' : G.what; ne.sub.textContent = mln(G.amount) + (MODE === 'xfer' ? ' · конечная та же' : ' · нужен к ' + fmtS(G.deadline)); continue; }
       ne.lab.textContent = nodeLabel(id);
@@ -2252,16 +2257,20 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     const bump = (k, s) => { if (!best[k] || rank[s] > rank[best[k]]) best[k] = s; };
     for (const m of pl.all) {
       const s = !m.payOk || !m.capOk ? 'blocked' : m.onTime || m.xr ? 'ok' : 'late';
-      const ids = ['start', ...m.ids, 'goal'];
+      const ids = ['start', ...m.ids.map(drawId), 'goal'];
       ids.forEach((id, i) => { bump(id, s); if (i) bump(ids[i - 1] + '-' + id, s); });
     }
     for (const e of EDGES) {
-      const s = best[e.id] || 'blocked', alt = /x[23]/.test(e.id), has = alt && MODE === 'xfer' && !!altX(/x2/.test(e.id) ? 'x2' : 'x3');
+      const lane = MODE === 'xfer' ? LANES.find(l => e.id === 'start-' + l || e.id === l + '-pm') : null;
+      const s = best[e.id] || 'blocked', alt = !!lane && lane !== curLane(), has = !lane || !!laneX(lane);
       edgeEl[e.id].classList.toggle('blocked', s === 'blocked' && !alt); edgeEl[e.id].classList.toggle('late', s === 'late');
-      edgeEl[e.id].classList.toggle('alt', alt); if (alt) edgeEl[e.id].style.display = has ? '' : 'none';
+      edgeEl[e.id].classList.toggle('alt', alt); if (lane) edgeEl[e.id].style.display = has ? '' : 'none';
     }
     if (edgeEl['c1-goal']) edgeEl['c1-goal'].style.opacity = isInstant() && MODE !== 'xfer' ? '' : '0';
-    for (const id of Object.keys(S).filter(k => nodeEl[k])) { const s = best[id] || 'blocked'; nodeEl[id].g.classList.toggle('blocked', s === 'blocked'); nodeEl[id].g.classList.toggle('late', s === 'late'); }
+    for (const id of Object.keys(S).filter(k => nodeEl[k])) {
+      const s = MODE === 'xfer' && LANES.includes(id) && id !== curLane() ? 'ok' : best[id] || 'blocked';   // a platform not chosen is an option, not a dead end
+      nodeEl[id].g.classList.toggle('blocked', s === 'blocked'); nodeEl[id].g.classList.toggle('late', s === 'late');
+    }
   }
   function prepDraw(p) { const L = p.getTotalLength(); p.style.transition = 'none'; p.style.strokeDasharray = L; p.style.strokeDashoffset = L; return L; }
   function drawNow(p, ms, delay = 0) { p.getBoundingClientRect(); p.style.transition = `stroke-dashoffset ${ms}ms cubic-bezier(.6,.1,.2,1) ${delay}ms`; p.style.strokeDashoffset = 0; }
@@ -2274,8 +2283,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     cancelAnimationFrame(cometRaf); comet.setAttribute('cx', -20); comet.setAttribute('cy', -20);
   }
   function setRed(m, animate) {
-    clearRed(); redKey = m.key;
-    const ids = ['start', ...m.ids, 'goal'], eds = ids.slice(1).map((b, i) => ids[i] + '-' + b);
+    clearRed(); redKey = m.key + '@' + curLane();   // the same steps on another card's lane are another red line
+    const sids = ['start', ...m.ids, 'goal'], ids = sids.map(drawId), eds = ids.slice(1).map((b, i) => ids[i] + '-' + b);   // the transfer step on its card's lane
     const lens = eds.map(id => edgeEl[id].getTotalLength()), sum = lens.reduce((a, b) => a + b, 0), total = 1100;
     let acc = 0;
     eds.forEach((id, i) => {
@@ -2283,7 +2292,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       const dur = total * lens[i] / sum;
       if (animate && !reduce) { prepDraw(p); drawNow(p, dur, acc + 120); }
       const nid = ids[i + 1];
-      lightT.push(setTimeout(() => lightNode(nid, m), animate && !reduce ? acc + dur + 120 : 0));
+      const sid = sids[i + 1];
+      lightT.push(setTimeout(() => lightNode(nid, m, sid), animate && !reduce ? acc + dur + 120 : 0));
       acc += dur;
     });
     nodeEl.start.g.classList.add('on');
@@ -2298,10 +2308,10 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     for (const id of ['start-' + nid, nid + '-pm']) el('path', { d: edgeEl[id].getAttribute('d'), class: 'redseg prev', style: 'opacity:.55' }, gRed);
     if (nodeEl[nid]) nodeEl[nid].g.classList.add('hot');
   }
-  function lightNode(id, m) {
+  function lightNode(id, m, sid = id) {
     const ne = nodeEl[id]; if (!ne) return;
     ne.g.classList.add('on');
-    const d = id === 'goal' ? m.days : (m.steps.find(s => s.id === id) || {}).t1;
+    const d = id === 'goal' ? m.days : (m.steps.find(s => s.id === sid) || {}).t1;
     if (d == null) return;
     ne.ct.textContent = fmtS(d);
     ne.chip.classList.toggle('late', MODE !== 'xfer' && MODE !== 'split' && d > G.deadline);
@@ -2685,7 +2695,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     const m = pl.red;
     $('statusTxt').textContent = `${pl.all.length} ${plural(pl.all.length, 'путь', 'пути', 'путей')} к цели · успевают к сроку: ${pl.ok.length}`;
     const xf = pl.mode === 'xfer', late = pl.mode === 'late', sp = pl.mode === 'split', self = !!(m && m.selfPay);
-    if (m) { if (m.key !== redKey || animate) setRed(m, animate); }
+    if (m) { if (m.key + '@' + curLane() !== redKey || animate) setRed(m, animate); }
     else { clearRed(); redKey = null; }
     // sentence
     syncCat(); $('sWhat').textContent = G.what; $('sAmt').textContent = mln(G.amount); $('sDead').textContent = 'к ' + fmtL(G.deadline); $('sLim').textContent = limWords();
@@ -2789,7 +2799,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
           <div class="st"><span class="peer">По данным ${peersW(true)} в Альфе: шаг «${esc(x.short.toLowerCase())}» на ${Math.max(1, Math.round(x.a / CO.rev * 100))}% месячной выручки даёт <b>+${Math.round(x.up * 100)}%</b> к выручке</span></div>
           <div class="st"><span class="peer">Условие: смета до <b>${mln(x.a)}</b>${x.cond ? ' · ' + esc(x.cond) : ''}${x.unknown ? ` · уточним: ${esc(x.unknown)}` : ''}</span></div>`;
         // hover: the red line jumps to that platform on the map, nothing else moves
-        card.addEventListener('mouseenter', () => { if (x !== XFER) previewPlatform('x' + (i + 1)); });
+        card.addEventListener('mouseenter', () => { if (x !== XFER) previewPlatform(LANES[i]); });
         card.addEventListener('mouseleave', () => previewPlatform(null));
         card.addEventListener('click', () => { if (x === XFER) return; ST.xi = i; renderRoute(true); toast(`Пересадка: ${x.what} — маршрут перестроен`); });
         wrap.appendChild(card);
@@ -2891,7 +2901,9 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   }
   // tooltip
   const tip = $('tip'), stage = $('stage');
-  function showTip(id) {
+  function showTip(nid) {
+    let id = nid;
+    if (MODE === 'xfer' && LANES.includes(nid)) { if (nid !== curLane()) return; id = 'c1'; }
     const s = S[id]; if (!s) return;
     const m = lastPl && lastPl.red, step = m && m.steps.find(x => x.id === id);
     const b = blockedNode(id);
@@ -2901,8 +2913,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       ${(() => { const w = whyRows(id, step), mx = Math.max(0.02, ...w.rows.map(r => Math.abs(r[1])));
         return `<div class="why">Что влияет на решение банка · ${esc(w.src)}</div>` + w.rows.map(([t, v]) => `<div class="row"><span>${esc(t)}</span><span class="bar ${v < 0 ? 'neg' : ''}" style="width:${Math.round(Math.abs(v) / mx * 100)}%"></span><span class="val ${v < 0 ? 'neg' : ''}">${v >= 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100)} п.п.</span></div>`).join(''); })()}`;
     const r = stage.getBoundingClientRect(), k = map.getBoundingClientRect().width / 1180;
-    let x = POS[id][0] * k + 18, y = POS[id][1] * k - 20;
-    if (x + 310 > r.width) x = POS[id][0] * k - 318;
+    let x = POS[nid][0] * k + 18, y = POS[nid][1] * k - 20;
+    if (x + 310 > r.width) x = POS[nid][0] * k - 318;
     tip.classList.add('on');
     const h = tip.offsetHeight; if (y + h > r.height - 8) y = r.height - h - 8;
     tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px';

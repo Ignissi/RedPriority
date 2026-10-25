@@ -29,7 +29,7 @@ HOOK = """  // ================= online hook (served build only — tools/build_
     get MODE() { return MODE; }, get XFER() { return XFER; }, get SPLIT() { return SPLIT; }, get lastPl() { return lastPl; },
     plan: (...a) => plan(...a), go: (...a) => go(...a), renderRoute: (...a) => renderRoute(...a), renderPlan: () => renderPlan(),
     renderCta: () => renderCta(), chosen: () => chosen(), toast: t => toast(t), syncGoalForm: () => syncGoalForm(),
-    routeName: m => routeName(m), stepName: id => stepName(id),
+    routeName: m => routeName(m), stepName: id => stepName(id), edgeD: id => edgeEl[id] ? edgeEl[id].getAttribute('d') : null,
     wrap(name, f) { const o = this._fn[name][0](); this._fn[name][1]((...a) => f(o, ...a)); },
     _fn: { %s },
   };
