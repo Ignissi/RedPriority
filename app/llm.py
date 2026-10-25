@@ -32,7 +32,7 @@ from datetime import datetime, timezone
 from . import settings
 from .engine.goal_nb import T
 
-PROMPT_VERSION = "rp-llm-4"
+PROMPT_VERSION = "rp-llm-5"
 TYPES = ["equipment", "working", "expand", "tender", "gap"]
 OPS_X = ["part", "rent", "used", "demand", "bottleneck"]
 SLOTS = ["now", "after6", "contract"]
@@ -247,11 +247,11 @@ GOAL_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["va
     "reading": {"type": "string", "maxLength": 140}, "clarify": {"type": "string", "maxLength": 140}}}
 
 GOAL_RULES = """Свойства цели:
-form: asset — вещь, которая работает в бизнесе (станок, печь, кресло, стол, авто); cash — деньги на покупку, где вещь не остаётся у бизнеса (ремонт, услуги, нематериальное); liq — деньги на оборот (товар, сырьё, зарплата, налоги); guar — нужна гарантия, а не деньги (тендер, обеспечение контракта).
+form: asset — конкретная вещь, которая работает в бизнесе (станок, печь, кресло, стол, авто); cash — деньги, после которых у бизнеса не остаётся отдельной вещи: ремонт, строительство и благоустройство, аренда, услуги, нематериальное. Открыть новую точку, салон, кабинет, кафе, магазин или площадку — это cash (деньги уходят на помещение, ремонт и запуск), даже если внутри будет оборудование; liq — деньги на оборот (товар, сырьё, зарплата, налоги); guar — нужна гарантия, а не деньги (тендер, обеспечение контракта).
 split: none — работает только целиком; stages — можно очередями, и каждая часть полезна сама; batches — партиями одного и того же (товар, сырьё).
 repeat: once — покупается один раз; cycle — повторяется каждый оборот.
 effect: rev — даёт новую выручку; save — экономия; keep — бизнес без сбоев, нужны деньги на время.
-lag: 0 — приносит сразу; 1 — через месяц; 3 — через три месяца и дольше.
+lag: 0 — приносит сразу; 1 — через месяц; 3 — через три месяца и дольше (новая точка или площадка: ремонт, запуск и раскрутка — обычно 3).
 pledge: self — вещь может сама быть залогом (оборудование, транспорт с паспортом, ликвидная техника); none — нужен другой залог.
 valid — true, если это осмысленная цель бизнеса, на которую берут деньги или гарантию; false — бессмыслица, шутка, набор символов или не цель.
 type — к какой плитке цель ближе всего по смыслу: equipment, working, expand, tender, gap.
@@ -278,23 +278,24 @@ def understand_goal(company: dict, goal: dict) -> dict:
 
 # ------------------------------------------------------------------ 2. candidate steps and next goals
 STEPS_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["actions", "next"], "properties": {
-    "actions": {"type": "array", "minItems": 2, "maxItems": 5, "items": {"type": "object", "additionalProperties": False,
+    "actions": {"type": "array", "minItems": 2, "maxItems": 4, "items": {"type": "object", "additionalProperties": False,
                 "required": ["op", "what", "short", "why", "cond", "unknown", "fit"], "properties": {
                     "op": {"type": "string", "enum": OPS_X}, "what": {"type": "string", "maxLength": 70}, "short": {"type": "string", "maxLength": 28},
-                    "why": {"type": "string", "maxLength": 160}, "cond": {"type": "string", "maxLength": 90}, "unknown": {"type": "string", "maxLength": 90},
+                    "why": {"type": "string", "maxLength": 130}, "cond": {"type": "string", "maxLength": 80}, "unknown": {"type": "string", "maxLength": 80},
                     "fit": {"type": "array", "maxItems": 3, "items": {"type": "string", "enum": sorted({c for v in CHIPS.values() for c in v})}}}}},
     "next": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "object", "additionalProperties": False,
              "required": ["slot", "type", "what", "why"], "properties": {
                  "slot": {"type": "string", "enum": SLOTS}, "type": {"type": "string", "enum": TYPES},
-                 "what": {"type": "string", "maxLength": 60}, "why": {"type": "string", "maxLength": 160}}}}}}
+                 "what": {"type": "string", "maxLength": 60}, "why": {"type": "string", "maxLength": 120}}}}}}
 
 
 def _steps_prompt(company: dict, goal: dict) -> str:
     chips = ", ".join(f"{c} — {WHY_RU[c]}" for c in CHIPS[goal["type"]])
     return (_company_line(company) + "\nЦель клиента (данные): " + _goal_line(goal) + "\n\n"
             "Банк не всегда может дать всю сумму сразу. Тогда он предлагает «пересадку»: меньший шаг для этого же бизнеса, который растит "
-            "выручку — и лимит дорастает до цели. Назови от трёх до пяти таких шагов, уместных именно для этого бизнеса и этой цели. "
-            "Каждый шаг — один из видов (op):\n" + "\n".join(f"{k} — {v}" for k, v in OP_RU.items()) + "\n"
+            "выручку — и лимит дорастает до цели. Назови три или четыре таких шага, уместных именно для этого бизнеса и этой цели. "
+            "Бери только те виды, которые правда подходят этой цели; не нужно перечислять все виды, один вид можно взять дважды. "
+            "Пиши коротко: why — одна фраза. Каждый шаг — один из видов (op):\n" + "\n".join(f"{k} — {v}" for k, v in OP_RU.items()) + "\n"
             "what — название шага, конкретно для этого бизнеса; short — то же в двух-трёх словах; why — почему он растит выручку и ведёт к цели; "
             "cond — условие, без которого шаг не сработает; unknown — что нужно уточнить у клиента; fit — к каким причинам цели он подходит: " + chips + ".\n"
             "Шаги должны быть про ту же цель, а не про другой бизнес. Не пиши чисел.\n\n"
@@ -307,7 +308,7 @@ def candidate_steps(company: dict, goal: dict) -> dict:
     k = key_of("steps", company["inn"], goal["type"], goal.get("what"))
 
     def ask():
-        d = _chat(SYSTEM, _steps_prompt(company, goal), STEPS_SCHEMA, 900)
+        d = _chat(SYSTEM, _steps_prompt(company, goal), STEPS_SCHEMA, 1800)   # room to close the JSON: a cut answer is lost whole
         rows, seen = [], set()
         for r in d.get("actions") or []:
             if not isinstance(r, dict) or r.get("op") not in OPS_X:
