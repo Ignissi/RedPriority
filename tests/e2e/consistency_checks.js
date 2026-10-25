@@ -102,6 +102,17 @@
         const gd = xf ? R.XFER.totalDays : sp ? (R.SPLIT.kind === 'stage' ? R.SPLIT.d2 : R.SPLIT.done) : m.days;
         if (gd > G.deadline && !/Ваша дата|позже вашей даты/.test(text)) add('R9', `цель через ${gd} дн., дата клиента — ${G.deadline} дн., а экран молчит`);
       }
+      // the map: after the intro every node is shown; the transfer's other platforms are the stations NOT chosen; one «limit after»
+      if (!R.ST.intro || document.querySelectorAll('#stage .node.show').length) {
+        const hid = [...document.querySelectorAll('#stage .node.fade')].filter(n => n.style.display !== 'none').map(n => n.dataset.id);
+        if (hid.length && document.querySelectorAll('#stage .node.show').length) add('R10', `на карте скрыты узлы: ${hid.join(', ')}`);
+      }
+      if (xf) {
+        const lab = id => { const n = document.querySelector(`#stage .node[data-id="${id}"]`); return n && n.style.display !== 'none' ? (n.querySelector('.n-label') || {}).textContent : null; };
+        const c1 = lab('c1'); ['x2', 'x3'].forEach(id => { const l = lab(id); if (l && l === c1) add('R11', `вариант на карте повторяет выбранную пересадку «${l}»`); });
+        const capW = mln(R.XFER.cap2).replace(' ₽', '');
+        if (!$('xfer').hidden && !tx('xbV').includes(capW)) add('R12', `шкала лимита «${tx('xbV')}» без ${capW}`);
+      }
       if (ctaOn && m) {
         const ct = tx('ctaT');
         if (xf && !/пересадк/i.test(ct)) add('R7', `ход xfer, кнопка «${ct}»`);

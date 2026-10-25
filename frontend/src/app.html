@@ -352,13 +352,23 @@
   @media (min-width: 861px) { .cmp.unreal .mrow { grid-template-columns: 196px minmax(0, 1fr) 64px; } }
   .pchips { display: flex; flex-wrap: wrap; gap: 6px; }
   .ren, .ren-l { text-transform: none !important; letter-spacing: .02em; }   /* the brand is written RedEngine, never upper-cased */
-  .pfb-h { margin: 2px 0 8px; font: 400 12.5px/1.45 var(--f-b); color: var(--mut); }
-  .pchips.pchips-s { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
-  .pchip.pchip-s { display: grid; grid-template-columns: 1fr auto; align-items: start; text-align: left; gap: 3px 8px; padding: 9px 12px; }
-  .pchip.pchip-s .pchip-t { font: 600 13px/1.3 var(--f-b); }
-  .pchip.pchip-s small { grid-column: 1; letter-spacing: 0; text-transform: none; font: 400 11px/1.3 var(--f-b); color: var(--dim); }
-  .pchip.pchip-s i { grid-row: 1; grid-column: 2; }
+  .pbox { border: 1px solid var(--line-2); border-radius: 14px; padding: 14px 16px; background: rgba(255,255,255,.025); gap: 0; }
+  .pbox-h { margin: 0; font: 700 15px/1.35 var(--f-b); color: var(--fg); }
+  .pbox-s { margin: 3px 0 12px; font: 400 13.5px/1.45 var(--f-b); color: rgba(255,255,255,.72); }
+  .pbox-w { margin: -4px 0 12px; font: 500 13.5px/1.45 var(--f-b); color: var(--fg); }
+  .pchips.pchips-s { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+  .pchip.pchip-s { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 10px 12px; border-radius: 12px; }
+  .pchip.pchip-s .pchip-n { font: 600 10.5px var(--f-b); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+  .pchip.pchip-s .pchip-t { font: 600 14px/1.3 var(--f-b); color: var(--fg); }
+  .pchip.pchip-s.you { border-color: var(--red-line); background: var(--red-soft); }
+  .pchip.pchip-s.you .pchip-n { color: #fff; }
+  /* what the plate decides — only on hover, never as grey text under every plate */
+  .pchip.pchip-s[data-tip]:hover::after, .pchip.pchip-s[data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; width: max(100%, 240px);
+    padding: 9px 11px; border-radius: 10px; background: #1c1d22; border: 1px solid var(--line-3); box-shadow: 0 10px 30px rgba(0,0,0,.5); font: 400 12.5px/1.45 var(--f-b); color: var(--fg); letter-spacing: 0; text-transform: none; white-space: normal; pointer-events: none; }
+  .pchip.pchip-s.low { border-style: dashed; }
   #pchipsW.warn { color: #f0b429; }
+  .pchip.pchip-k { font-size: 12px; }
+  .pchip.pchip-k b { font-weight: 600; color: var(--mut); margin-right: 4px; }
   #pchipsW .lnk { font-size: 11px; }
   .scat { font: 600 11.5px var(--f-b); color: var(--mut); border: 1px dashed var(--line-2); padding: 7px 12px; border-radius: 999px; white-space: nowrap; }
   .scat b { color: var(--fg); font-weight: 600; }
@@ -370,7 +380,6 @@
   .pchip.you i { color: #fff; }
   .pchip.low { border-style: dashed; }
   .pchip.low i { color: #f0b429; }
-  .pfb .label small { font: 500 11px var(--f-b); letter-spacing: 0; text-transform: none; color: var(--dim); margin-left: 6px; }
   .eng-math { margin: 0; font-size: 13.5px; color: var(--mut); border-top: 1px dashed var(--line-2); padding-top: 11px; line-height: 1.6; }
   .eng-math b { color: var(--fg); }
   .eng-math .f { font: 500 12.5px var(--f-m); color: var(--fg); background: rgba(255,255,255,.05); padding: 1px 5px; border-radius: 5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
@@ -378,6 +387,7 @@
   #pmenu { position: absolute; z-index: 70; width: 260px; background: #121218; border: 1px solid var(--line-2); border-radius: 12px; padding: 6px; box-shadow: 0 20px 50px rgba(0,0,0,.55); display: none; }
   #pmenu.on { display: block; }
   #pmenu .q { font: 600 10.5px var(--f-b); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); padding: 6px 10px 4px; }
+  #pmenu .q.q2 { font: 700 13px var(--f-b); letter-spacing: 0; text-transform: none; color: var(--fg); padding: 8px 10px 6px; }
   #pmenu .q small { display: block; letter-spacing: 0; text-transform: none; font: 400 11px var(--f-b); color: var(--mut); margin-top: 3px; }
   #pmenu button { display: flex; justify-content: space-between; align-items: baseline; width: 100%; gap: 12px; border: 0; background: transparent; color: var(--fg); font: 600 13px var(--f-b); padding: 8px 10px; border-radius: 8px; text-align: left; cursor: pointer; }
   #pmenu button:hover { background: var(--card-2); }
@@ -480,7 +490,6 @@
   .fb .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
   .fb output { font: 600 13px var(--f-b); color: var(--fg); }
   .gtiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .whyrow .label small { font: 500 11px var(--f-b); letter-spacing: 0; text-transform: none; color: var(--dim); margin-left: 6px; }
   .whyrow { border: 1px solid var(--line-2); border-radius: 14px; padding: 12px 14px; background: rgba(255,255,255,.025); }
   .whyrow > .label { color: var(--fg); font-size: 12px; }
   .whyrow .chip { padding: 9px 15px; font-size: 13.5px; }
@@ -874,9 +883,13 @@
             </div>
           </div>
           <label class="fb"><span class="label">Что именно</span><input class="inp" id="gWhat" value="Станок ЧПУ" maxlength="40" autocomplete="off"></label>
-          <div class="fb pfb"><span class="label"><span class="ren">RedEngine</span> уже понял вашу цель так<small id="pchipsW">&nbsp;</small></span>
-            <p class="pfb-h">Если имели в виду другое — нажмите на строку и уточните. От каждой строки зависит, какой путь подойдёт.</p><div class="pchips pchips-s" id="pchips1"></div></div>
-          <div class="fb whyrow"><span class="label">Ради чего это бизнесу<small>один тап — <span class="ren">RedEngine</span> учтёт, на что цель должна сработать</small></span><div class="chips" id="gWhy"></div></div>
+          <div class="fb pbox pfb">
+            <p class="pbox-h"><span class="ren">RedEngine</span> понял вашу цель так</p>
+            <p class="pbox-s">Если что-то не так — нажмите на плашку и выберите своё. Маршрут пересчитается сразу.</p>
+            <p class="pbox-w" id="pchipsW" hidden></p>
+            <div class="pchips pchips-s" id="pchips1"></div>
+          </div>
+          <div class="fb whyrow" title="Один тап — RedEngine учтёт, на что цель должна сработать"><span class="label">Ради чего это бизнесу</span><div class="chips" id="gWhy"></div></div>
           <div class="fb">
             <div class="row"><span class="label">Сумма</span><output id="gAmtWords">8 млн ₽</output></div>
             <input class="inp huge" id="gAmt" inputmode="numeric" value="8 000 000 ₽" autocomplete="off" aria-label="Сумма в рублях">
@@ -1429,7 +1442,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
           get title() { return MODE === 'xfer' ? `Выручка +${Math.round(XFER.up * 100)}% — три месяца в Альфе` : 'Два платежа в срок'; },
           get todo() { return MODE === 'xfer' ? `Проводите выручку через счёт в Альфе — RedEngine видит рост каждый день. Как только лимит дорастёт до ${mln(G.amount)}, банк сам предложит следующий шаг.` : 'Автоплатёж уже настроен. Два месяца без просрочек открывают докредитование.'; },
           get docs() { return MODE === 'xfer' ? [['Выручка через счёт в Альфе', 1, 'видим автоматически']] : [['Автоплатёж', 1, 'включён']]; },
-          gives: () => MODE === 'xfer' ? `лимит банка растёт: ${mln(CAP())} → ${mln(Math.max(XFER.cap2, G.amount))}` : 'история в банке · лимит выше', },
+          gives: () => MODE === 'xfer' ? `лимит банка растёт: ${mln(CAP() * XFER.mult)} → ${mln(XFER.cap2)}` : 'история в банке · лимит выше', },
     c2: { kind: 'fin', p: 0.90, eff: 1,
           get days() { return MODE === 'xfer' ? 14 : 3; },
           get label() { return MODE === 'xfer' ? (leasable() ? 'Лизинг' : guarLike() ? 'Гарантия' : 'Кредит') : 'Докредитование'; },
@@ -1488,9 +1501,11 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   // ================= route math (stub engine) =================
   const ST = { prio: 'balance', pin: null, op: null, gain: null, accOpened: false, refused: false, chosen: null, done: new Set(), signed: false, page: 1, unlocked: 1, lens: 'client', lastClient: 1, intro: false };
   const amt = () => MODE === 'split' ? SPLIT.now : G.amount;   // the sum on the map: in «parts» mode — today's part
+  // the two other transfer platforms on the map: the stations not chosen now, whichever card the client picked
+  const altX = id => XFER && XFER.list ? XFER.list.filter(x => x !== XFER)[id === 'x2' ? 0 : 1] || null : null;
   function nodeLabel(id) {
     const A = amt();
-    if (MODE === 'xfer' && (id === 'x2' || id === 'x3')) { const x = XFER.list[id === 'x2' ? 1 : 2]; return x ? x.short : ''; }
+    if (MODE === 'xfer' && (id === 'x2' || id === 'x3')) { const x = altX(id); return x ? x.short : ''; }
     if (id === 'cr') return (MODE === 'split' && SPLIT.kind === 'cycle' ? 'Линия ' : 'Кредит ') + mln(A);
     if (MODE === 'xfer' && id === 'c2') return S.c2.label + ' ' + mln(A);
     if (MODE === 'xfer' && (id === 'c1' || id === 'pm')) return S[id].label;
@@ -1499,7 +1514,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   }
   function nodeSub(id) {
     const A = amt();
-    if (MODE === 'xfer' && (id === 'x2' || id === 'x3')) { const x = XFER.list[id === 'x2' ? 1 : 2]; return x ? `${mln(x.a)} · из кармана ${th(x.pocket)}` : ''; }
+    if (MODE === 'xfer' && (id === 'x2' || id === 'x3')) { const x = altX(id); return x ? `${mln(x.a)} · из кармана ${th(x.pocket)}` : ''; }
     return {
       od: (gapLike() && odAmt(A) >= A ? 'весь разрыв · решение за минуту' : mln(odAmt(A)) + ' на счёт'), fk: 'дебиторка ' + mln(A * 0.4), ls: 'аванс 10% · станок — сам залог',
       gr: 'собственник бизнеса', ob: 'эквайринг + расчёты', cr: 'ставка от ' + Math.round((CREDIT_BASE - 0.04) * 100) + '%',
@@ -1606,13 +1621,15 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   const OP_Q = { direct: 'вся сумма одним решением банка', compose: 'срок, выручка самой цели, лизинг, деньги без кредита', cycle: 'одна линия, много партий', stage: 'часть сейчас, часть когда лимит дорастёт', xfer: 'шаг, который поднимает лимит до цели', watch: 'RedEngine ведёт маршрут до конца и пересчитывает лимит каждый месяц' };
   const pv = (k, v) => { const p = PROP.find(x => x.k === k); v = v ?? GP()[k]; return (p.v.find(x => x[0] === v) || ['', v || '…'])[1]; };
   // the same six properties said as a client says them, and what each one decides on the route
-  const SAY = { form: { asset: 'Вещь, которая будет работать в бизнесе', cash: 'Работы или покупка, которая не станет имуществом', guar: 'Нужны не деньги, а гарантия банка', liq: 'Деньги на оборот: товар, сырьё, зарплата' },
-                split: { none: 'Нужна только целиком', stages: 'Можно по очереди — каждая часть полезна сама', batches: 'Покупается партиями' },
-                repeat: { once: 'Нужна один раз', cycle: 'Понадобится снова каждый оборот' },
-                effect: { rev: 'Принесёт новую выручку', save: 'Сэкономит деньги', keep: 'Нужна, чтобы бизнес работал без сбоев' },
-                lag: { '0': 'Начнёт приносить сразу', '1': 'Начнёт приносить через месяц', '3': 'Начнёт приносить через три месяца' },
-                pledge: { self: 'Сама может быть залогом', none: 'Залогом быть не может' } };
-  const DECIDES = { form: 'кредит, лизинг или гарантия', split: 'можно ли идти очередями', repeat: 'нужна ли линия по оборотам', effect: 'подходит ли пересадка', lag: 'когда начнёт платить за себя', pledge: 'лизинг и нужен ли залог' };
+  const NAME = { form: 'Что это', split: 'Можно ли частями', repeat: 'Как часто нужно', effect: 'Что даст бизнесу', lag: 'Когда начнёт окупаться', pledge: 'Залог по кредиту' };
+  const SAY = { form: { asset: 'Имущество для бизнеса', cash: 'Работы или услуги', guar: 'Гарантия банка, а не деньги', liq: 'Деньги на оборот' },
+                split: { none: 'Нет, только целиком', stages: 'Да, по этапам', batches: 'Да, партиями' },
+                repeat: { once: 'Один раз', cycle: 'Снова каждый оборот' },
+                effect: { rev: 'Новую выручку', save: 'Экономию', keep: 'Работу без сбоев' },
+                lag: { '0': 'Сразу', '1': 'Через месяц', '3': 'Через 3 месяца' },
+                pledge: { self: 'Покупка сама станет залогом', none: 'Покупка залогом не станет' } };
+  const DECIDES = { form: 'кредит, лизинг или гарантия банка', split: 'можно ли получить деньги частями, по этапам', repeat: 'нужна ли возобновляемая линия на каждый оборот',
+                    effect: 'подходит ли пересадка: шаг, который растит выручку и с ней лимит', lag: 'с какого месяца цель начнёт платить за себя', pledge: 'возможен ли лизинг и нужен ли другой залог' };
   const sayOf = (k, v) => { v = v ?? GP()[k]; return (SAY[k] || {})[v] || pv(k, v); };
   const capOf = ids => ids.includes('bg') ? 2 * CAP() : ids.includes('ls') ? 1.5 * CAP() : CAP();   // a guarantee and a self-pledged lease carry more than cash
   const capWords = () => `${capK().toLocaleString('ru-RU', { maximumFractionDigits: 1 })} × выручка ${mln(CO.rev)}/мес` + (G.client ? ` (из них +${tenureBonus()}% — ${tenureM()} мес. с Альфой)` : '');
@@ -1786,7 +1803,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
         const run = () => { MODE = 'xfer'; XFER = x0; XFER.list = xs; const p = basePlan(); p.mode = 'xfer'; p.xs = xs; p.red = p.all.find(m => m.key === 'c1>pm>c2') || null; return p; };
         const math = `Пересадка — шаг не к цели, а к лимиту. «${esc(x0.what)}»: смета до ${mln(x0.a)}, из кармана ${th(x0.pocket)}/мес → выручка +${Math.round(x0.up * 100)}% (M3: ${Math.round(x0.lo * 100)}–${Math.round(x0.hi * 100)}%, ${peersW(false)}) через ${dn(x0.days1 + x0.eff)} → 3 мес. оборотов в Альфе → лимит <span class="f">(${capK().toLocaleString('ru-RU', { maximumFractionDigits: 1 })} + 0,5 история) × ${mln(CO.rev * (1 + x0.up))}${x0.mult > 1 ? ` × ${String(x0.mult).replace('.', ',')}` : ''} = ${mln(x0.capNow)}${x0.cross ? ` → ${mln(x0.cap2)} ≥ ${mln(A)}` : ` → ${mln(x0.cap2)}`}</span> → ${loanW()} ${mln(A)} на «${esc(G.what)}»${x0.cross ? ' ' + whenW(x0.totalDays) : ', когда лимит дорастёт'}. Конечная та же — цель не подменяется.`;
         cand.xfer = { full, share: full ? 1 : x0.share, run, s1: `лимит вырастет до ${mln(x0.cap2)}`,
-          row: T('xfer', '', full ? `${x0.short} → лимит ${mln(Math.min(x0.cap2, A * 1.2))}${x0.cross ? ' ' + chipW(x0.totalDays) : ''}` : `этап 1: лимит ${mln(CAP() * x0.mult)} → ${mln(x0.cap2)}`, math, '', full ? `${x0.short} → лимит` : `${x0.short} → лимит ${mS(x0.cap2)}`) };
+          row: T('xfer', '', full ? `${x0.short} → лимит ${mln(x0.cap2)}${x0.cross ? ' ' + chipW(x0.totalDays) : ''}` : `этап 1: лимит ${mln(CAP() * x0.mult)} → ${mln(x0.cap2)}`, math, '', full ? `${x0.short} → лимит` : `${x0.short} → лимит ${mS(x0.cap2)}`) };
       } else T('xfer', 'fail', 'ни один шаг не прошёл проверку', `Шаги, которые назвал ${sw.src === 'ai' ? 'ИИ' : 'демо-ответ'}, RedEngine проверил: ни один не помещается в лимит${G.maxPay != null ? ' и платёж' : ''}.`, '', 'нет шага в лимит', 'нет шага → дальше', `Ни один названный шаг не помещается в лимит${G.maxPay != null ? ' и платёж' : ''}. ${on('watch')}`);
     } else T('xfer', 'na', 'разрыву нужны деньги на время, не рост',
       `Пересадка растит выручку, а с ней лимит. У этой цели эффект «${pv('effect')}» — ей нужна ликвидность, а не рост.`, 'Эффект',
@@ -2181,7 +2198,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     for (const id of Object.keys(POS)) {
       const { x, y } = P(id), kind = id === 'start' ? 'start' : id === 'goal' ? 'goal' : 'step', alt = id === 'x2' || id === 'x3';
       const g = el('g', { class: 'node fade ' + kind + (S[id] ? ' hoverable' : '') + (alt ? ' alt' : ''), 'data-id': id, tabindex: S[id] ? '0' : '-1' }, gNodes);
-      if (alt) g.addEventListener('click', () => { const i = id === 'x2' ? 1 : 2; if (XFER && XFER.list[i]) { ST.xi = i; renderRoute(true); toast(`Пересадка: ${XFER.what}`); } });
+      if (alt) g.addEventListener('click', () => { const x = altX(id); if (x) { ST.xi = XFER.list.indexOf(x); renderRoute(true); toast(`Пересадка: ${XFER.what}`); } });
       if (kind === 'start') { el('circle', { class: 'pulse', cx: x, cy: y, r: 10 }, g); el('circle', { class: 'pulse p2', cx: x, cy: y, r: 10 }, g); }
       if (kind === 'goal') el('circle', { cx: x, cy: y, r: 20, fill: 'none', stroke: 'var(--line-3)', 'stroke-width': 1, 'stroke-dasharray': '2 4' }, g);
       if (kind === 'step') el('circle', { class: 'xring', cx: x, cy: y, r: 12.5 }, g);
@@ -2211,7 +2228,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       const ne = nodeEl[id]; if (!ne) continue;
       ne.tag.textContent = MODE === 'xfer' && id === 'c1' ? '⇄ ПЕРЕСАДКА' : MODE === 'xfer' && (id === 'x2' || id === 'x3') ? `⇄ вариант ${id === 'x2' ? 2 : 3}` : '';
       ne.g.classList.toggle('xfer', MODE === 'xfer' && id === 'c1');
-      if (id === 'x2' || id === 'x3') { const has = MODE === 'xfer' && !!XFER.list[id === 'x2' ? 1 : 2]; ne.g.style.display = has ? '' : 'none'; ne.lab.textContent = nodeLabel(id); ne.sub.textContent = nodeSub(id); continue; }
+      if (id === 'x2' || id === 'x3') { const has = MODE === 'xfer' && !!altX(id); ne.g.style.display = has ? '' : 'none'; ne.lab.textContent = nodeLabel(id); ne.sub.textContent = nodeSub(id); continue; }
       if (id === 'start') { ne.lab.textContent = G.client ? 'Вы сегодня' : 'Счёт в Альфе'; ne.sub.textContent = G.client ? `${tenureM()} мес. оборотов` : 'откроем онлайн за день'; continue; }
       if (id === 'goal') { ne.lab.textContent = G.what.length > 20 ? G.what.slice(0, 19) + '…' : G.what; ne.sub.textContent = mln(G.amount) + (MODE === 'xfer' ? ' · конечная та же' : ' · нужен к ' + fmtS(G.deadline)); continue; }
       ne.lab.textContent = nodeLabel(id);
@@ -2230,7 +2247,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       ids.forEach((id, i) => { bump(id, s); if (i) bump(ids[i - 1] + '-' + id, s); });
     }
     for (const e of EDGES) {
-      const s = best[e.id] || 'blocked', alt = /x[23]/.test(e.id), has = alt && XFER && !!XFER.list[/x2/.test(e.id) ? 1 : 2];
+      const s = best[e.id] || 'blocked', alt = /x[23]/.test(e.id), has = alt && MODE === 'xfer' && !!altX(/x2/.test(e.id) ? 'x2' : 'x3');
       edgeEl[e.id].classList.toggle('blocked', s === 'blocked' && !alt); edgeEl[e.id].classList.toggle('late', s === 'late');
       edgeEl[e.id].classList.toggle('alt', alt); if (alt) edgeEl[e.id].style.display = has ? '' : 'none';
     }
@@ -2458,12 +2475,12 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     const capM = cap * x.mult, scale = Math.max(A, x.cap2) * 1.08, tenV = (cap - CAP0()) * x.mult;
     $('xbarL').textContent = guarLike() ? 'Лимит гарантии для вас' : x.mult > 1 ? 'Лимит лизинга для вас' : 'Лимит банка для вас';
     setBars(capM, tenV, Math.min(x.cap2, scale), A, scale); $('xbGoal').dataset.l = 'цель ' + mln(A).replace(' ₽', '');
-    $('xbV').innerHTML = `${mln(cap * x.mult).replace(' ₽', '')} → <em>${mln(Math.min(x.cap2, A * 1.2)).replace(' ₽', '')}</em>`;
+    $('xbV').innerHTML = `${mln(cap * x.mult).replace(' ₽', '')} → <em>${mln(x.cap2).replace(' ₽', '')}</em>`;
     $('xbLeg').innerHTML = `<span><i style="background:rgba(255,255,255,.3)"></i><b>${mln(capM)}</b> — лимит сейчас, по оборотам ${mln(CO.rev)}/мес</span>`
       + (G.client ? `<span><i style="background:rgba(239,49,36,.6)"></i><b>+${mln(tenV)}</b> из них — за ${tenureM()} мес. с Альфой</span>` : '')
       + `<span><i style="background:var(--red)"></i><b>+${mln(x.cap2 - capM)}</b> — пересадка «${esc(x.short.toLowerCase())}»${x.cross ? ' · порог пройден' : ' · этап 1'}</span>`;
     $('xCond').innerHTML = `<b>Билет до цели — сегодня.</b> ${lw[0].toUpperCase() + lw.slice(1)} ${mln(A)} ${lw === 'гарантия' ? 'одобрена' : 'одобрен'} условно, условия зафиксированы, пересадка — внутри билета, без новой заявки. Порог один: лимит ${mln(A)}. Пересекли — ${lw === 'гарантия' ? 'гарантия уходит в реестр' : 'деньги уходят поставщику'}.` + (x.cross ? '' : ` Дальше полугода мы не планируем: лимит пересчитывается каждый месяц, и следующий шаг покажем, когда порог ближе.`);
-    $('xSave').innerHTML = `<b>Цель сохранена.</b> RedEngine пересчитывает лимит каждый месяц по вашим оборотам. Бот напишет: <q>${esc(shortGoal)}: лимит ${mln(cap).replace(' ₽', '')} → ${mln(Math.round((cap + (x.cap2 - cap) * 0.6) / 1e5) * 1e5).replace(' ₽', '')}. Порог ${mln(A).replace(' ₽', '')} — скоро.</q>`;
+    $('xSave').innerHTML = `<b>Цель сохранена.</b> RedEngine пересчитывает лимит каждый месяц по вашим оборотам. Бот напишет: <q>${esc(shortGoal)}: лимит ${mln(capM).replace(' ₽', '')} → ${mln(x.cap2).replace(' ₽', '')}. ${x.cross ? `Порог ${mln(A).replace(' ₽', '')} пройден — деньги уходят поставщику.` : `До порога ${mln(A).replace(' ₽', '')} — ещё ${mln(A - x.cap2).replace(' ₽', '')}, пересчитаем через месяц.`}</q>`;
     $('xlineT').textContent = ch ? `Пересадка подобрана под «${ch[1].toLowerCase()}».` : '';
     $('xwhyB').textContent = ch ? 'Изменить' : 'Получить тот же результат раньше →';
     $('xwhyC').innerHTML = (CLASS[G.type] || CLASS.equipment).chips.map(c => `<button type="button" class="chip" data-why="${c[0]}" aria-pressed="${c[0] === G.why}">${esc(c[1])}</button>`).join('');
@@ -2478,24 +2495,26 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   // ================= RedEngine на экране: что он понял о цели и через что уже провёл — клиент видит и правит всё =================
   const ST_W = { pick: 'красный', ppick: 'красный · часть', part: 'часть цели', fail: 'посчитано', alt: 'тоже ведёт', na: 'не про эту цель', skip: 'не понадобилось', on: 'включено' };
   let engSel = null, engOpen = false, lastRpKey = null;
-  function propChips(box, compact) {
+  function propChips(box) {
     const g = GP();
     box.innerHTML = PROP.map(p => {
-      const you = g.src[p.k] === 'вы', none = g[p.k] == null;
-      return `<button type="button" class="pchip pchip-s${you ? ' you' : ''}${none ? ' low' : ''}" data-k="${p.k}" title="${esc(p.q)} — от этого зависит: ${esc(DECIDES[p.k])}. Нажмите, чтобы уточнить">`
-        + `<span class="pchip-t">${none ? '…' : esc(sayOf(p.k))}</span>${compact ? '' : `<small>влияет: ${esc(DECIDES[p.k])}</small>`}${none ? '' : `<i>${you ? 'вы' : g.src[p.k] === 'ИИ' ? 'ИИ' : 'демо'}</i>`}</button>`;
+      const you = g.src[p.k] === 'вы', none = g[p.k] == null, who = you ? 'вы' : g.src[p.k] === 'ИИ' ? 'ИИ' : 'разметка демо-цели';
+      const tip = `От этого зависит: ${DECIDES[p.k]}.${none ? '' : ` Определил: ${who}.`} Нажмите, чтобы поменять.`;
+      return `<button type="button" class="pchip pchip-s${you ? ' you' : ''}${none ? ' low' : ''}" data-k="${p.k}" data-src="${g.src[p.k] || ''}" data-tip="${esc(tip)}" aria-label="${esc(NAME[p.k])}: ${none ? 'ИИ читает' : esc(sayOf(p.k))}. ${esc(tip)}">`
+        + `<span class="pchip-n">${esc(NAME[p.k])}</span><span class="pchip-t">${none ? '…' : esc(sayOf(p.k))}</span></button>`;
     }).join('');
     box.querySelectorAll('.pchip').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openPmenu(b); }));
   }
   function syncProps() {
-    propChips($('pchips1'), false);
-    if ($('pchips2')) propChips($('pchips2'), false);
+    propChips($('pchips1'));
     const g = GP(), ai = g.ai, w = $('pchipsW');
     w.classList.toggle('warn', g.invalid);
+    // one status line, only when there is something to say: the model reads · did not understand · the goal belongs to another tile
     w.innerHTML = g.invalid ? `ИИ не понял цель: ${esc(ai.clarify || 'напишите, что покупаете и для чего')}`
-      : g.pending ? (['wait', 'ok', 'loading'].includes(AI.state) ? 'ИИ читает цель…' : esc(AI_SAY[AI.state] || 'цель своими словами читает языковая модель на стенде'))
-      : ai ? `ИИ: ${esc(ai.category || 'цель понята')}${AI.model ? ' · ' + esc(AI.model) : ''}${ai.fits === false && ai.type_hint && ai.type_hint !== G.type && CLASS[ai.type_hint] ? ` · похоже на «${esc(CLASS[ai.type_hint].label)}» — <button type="button" class="lnk" id="pSwitch">переключить</button>` : ''}`
-      : g.demo ? 'демо-цель · на стенде её читает ИИ' : '';
+      : g.pending ? (['wait', 'ok', 'loading'].includes(AI.state) ? 'ИИ читает цель…' : esc(AI_SAY[AI.state] || 'Цель своими словами читает языковая модель на стенде.'))
+      : ai && ai.fits === false && ai.type_hint && ai.type_hint !== G.type && CLASS[ai.type_hint] ? `Похоже, это «${esc(CLASS[ai.type_hint].label)}» — <button type="button" class="lnk" id="pSwitch">переключить</button>`
+      : '';
+    w.hidden = !w.innerHTML;
     if ($('pSwitch')) $('pSwitch').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); switchType(ai.type_hint); });
     if (typeof syncCat === 'function') syncCat();
   }
@@ -2514,7 +2533,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   function closePmenu() { pmenu.classList.remove('on'); }
   function openPmenu(btn) {
     const k = btn.dataset.k, p = PROP.find(x => x.k === k), g = GP(), aiV = g.ai && g.ai.props ? g.ai.props[k] : null, lab = DEMO_LABEL[G.type + '|' + normW(G.what)], base = aiV || (lab ? lab[PROP.indexOf(p)] : null);
-    pmenu.innerHTML = `<div class="q">${esc(p.q)}<small>от этого зависит: ${esc(DECIDES[k])}</small></div>` + p.v.map(([v]) => `<button type="button" data-v="${v}" aria-pressed="${g[k] === v}">${esc(sayOf(k, v))}<span>${v === base ? (aiV ? 'так понял ИИ' : 'демо') : ''}</span></button>`).join('')
+    pmenu.innerHTML = `<div class="q q2">${esc(NAME[k])}<small>От этого зависит: ${esc(DECIDES[k])}.</small></div>` + p.v.map(([v]) => `<button type="button" data-v="${v}" aria-pressed="${g[k] === v}">${esc(sayOf(k, v))}<span>${v === base ? (aiV ? 'так понял ИИ' : 'так в демо-цели') : ''}</span></button>`).join('')
       + (G.over[k] && base ? `<button type="button" class="reset" data-v="">Вернуть, как ${aiV ? 'понял ИИ' : 'в демо'} · ${esc(sayOf(k, base))}</button>` : '');
     const r = btn.getBoundingClientRect();
     pmenu.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - 268)) + 'px';
@@ -2563,7 +2582,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       : (sel.st === 'fail' || sel.st === 'na' || sel.op === 'watch') && sel.why ? sel.why
       : { pick: `Красный: этим путём RedEngine ведёт до цели — ${when}.`, ppick: `Красный: за полгода — этап 1, ${pl.s1}. Дальше RedEngine ведёт к этапу 2.`, alt: 'Тоже доводит до цели — можно ехать этим путём.', part: `Даёт этап 1 за полгода: ${c ? c.s1 : ''}. Можно ехать этим путём.`, alt0: '', skip: 'Путь уже найден раньше.' }[sel.st] || sel.why || '';
     const GATES = { compose: ['effect', 'lag'], cycle: ['repeat', 'split'], stage: ['split'], xfer: ['effect'] }, gp = GP();
-    const chips = (GATES[sel.op] || []).map(k => { const p = PROP.find(x => x.k === k), you = gp.src[k] === 'вы'; return `<button type="button" class="pchip${you ? ' you' : ''}" data-k="${k}" title="${esc(p.q)} · нажмите, чтобы поправить"><span class="pchip-t">${esc(sayOf(k))}</span><i>${you ? 'вы' : gp.src[k] === 'ИИ' ? 'ИИ' : 'демо'}</i></button>`; }).join('');
+    const chips = (GATES[sel.op] || []).map(k => { const p = PROP.find(x => x.k === k), you = gp.src[k] === 'вы'; return `<button type="button" class="pchip pchip-k${you ? ' you' : ''}" data-k="${k}" title="От этого зависит: ${esc(DECIDES[k])}. Нажмите, чтобы поменять"><b>${esc(NAME[k])}:</b>${esc(sayOf(k))}</button>`; }).join('');
     let act = '';
     if (pl.forced && sel.op === pl.own) act = '<button type="button" class="lnk" data-eop="">Вернуть путь RedPriority →</button>';
     else if (c && sel.op !== pl.op) act = `<button type="button" class="lnk" data-eop="${sel.op}">Повести этим путём${c.full ? '' : ' · этап 1'} →</button>`;
@@ -2645,7 +2664,10 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       $('routes').innerHTML = ''; syncProps(); renderCta(); return;
     }
     setGraph();
-    if (builtMode !== graphMode() || builtSig !== EDGES.map(e => e.id).join(' ')) { clearRed(); build(); redKey = null; animate = true; }
+    if (builtMode !== graphMode() || builtSig !== EDGES.map(e => e.id).join(' ')) {   // another graph (a transfer, a tender…): rebuilt, and every node shown —
+      clearRed(); build(); redKey = null; animate = true;                                  // only the intro reveals them one by one
+      Object.values(nodeEl).forEach(n => { n.g.classList.add('show'); n.g.classList.remove('fade'); });
+    }
     labelNodes(); applyStatus(pl); renderEng(pl); syncGhost(pl);
     const m = pl.red;
     $('statusTxt').textContent = `${pl.all.length} ${plural(pl.all.length, 'путь', 'пути', 'путей')} к цели · успевают к сроку: ${pl.ok.length}`;
@@ -2750,7 +2772,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
           <div class="h"><span class="nm"><span class="ic x">⇄</span>${esc(x.role || 'Пересадка ' + (i + 1))}</span>${x === XFER ? '<span class="badge">НА КАРТЕ</span>' : ''}</div>
           <div class="path"><b>${esc(x.what)}</b></div>
           <div class="rsn"><b>Почему:</b> ${esc(x.why)}</div>
-          <dl><div><dt>Вход</dt><dd>до ${mln(x.a)}<small>${x.express ? 'экспресс · завтра' : 'кредит · ' + fmtS(x.days1)} · из кармана ${th(x.pocket)}${x.over > 0 ? ` · выше лимита на ${th(x.over)}` : ''}</small></dd></div><div><dt>Эффект</dt><dd>+${Math.round(x.up * 100)}%<small>к выручке через ${dn(x.days1 + x.eff)} · обычно ${Math.round(x.lo * 100)}–${Math.round(x.hi * 100)}%</small></dd></div><div><dt>Лимит после</dt><dd class="${x.cross ? 'ok' : ''}">${mln(Math.min(x.cap2, G.amount * 1.2))}<small>${x.cross ? `порог пройден ✓ · ${whenW(x.totalDays)}` : 'этап 1 · за полгода'}</small></dd></div></dl>
+          <dl><div><dt>Вход</dt><dd>до ${mln(x.a)}<small>${x.express ? 'экспресс · завтра' : 'кредит · ' + fmtS(x.days1)} · из кармана ${th(x.pocket)}${x.over > 0 ? ` · выше лимита на ${th(x.over)}` : ''}</small></dd></div><div><dt>Эффект</dt><dd>+${Math.round(x.up * 100)}%<small>к выручке через ${dn(x.days1 + x.eff)} · обычно ${Math.round(x.lo * 100)}–${Math.round(x.hi * 100)}%</small></dd></div><div><dt>Лимит после</dt><dd class="${x.cross ? 'ok' : ''}">${mln(x.cap2)}<small>${x.cross ? `порог пройден ✓ · ${whenW(x.totalDays)}` : 'этап 1 · за полгода'}</small></dd></div></dl>
           <div class="st"><span class="peer">По данным ${peersW(true)} в Альфе: шаг «${esc(x.short.toLowerCase())}» на ${Math.max(1, Math.round(x.a / CO.rev * 100))}% месячной выручки даёт <b>+${Math.round(x.up * 100)}%</b> к выручке</span></div>
           <div class="st"><span class="peer">Условие: смета до <b>${mln(x.a)}</b>${x.cond ? ' · ' + esc(x.cond) : ''}${x.unknown ? ` · уточним: ${esc(x.unknown)}` : ''}</span></div>`;
         // hover: the red line jumps to that platform on the map, nothing else moves
@@ -3063,7 +3085,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     if (cur) {
       const s = S[cur], need = docsOf(cur).find(d => !d[1]);
       const st = m.steps.find(x => x.id === cur);
-      if (MODE === 'xfer' && cur === 'pm') msg = `<b>Цель сохранена</b> 📍<br>${esc(XFER.short)}: выручка идёт к +${Math.round(XFER.up * 100)}% — так у похожих компаний.<br>Лимит банка: ${mln(CAP() * XFER.mult)} → ${mln(Math.round((CAP() * XFER.mult + (XFER.cap2 - CAP() * XFER.mult) * 0.6) / 1e5) * 1e5)}. Порог ${mln(G.amount)} — ${XFER.cross ? 'через месяц' : 'пересчитаем через месяц'}.`;
+      if (MODE === 'xfer' && cur === 'pm') msg = `<b>Цель сохранена</b> 📍<br>${esc(XFER.short)}: выручка идёт к +${Math.round(XFER.up * 100)}% — так у похожих компаний.<br>Лимит банка: ${mln(CAP() * XFER.mult)} сейчас → ${mln(XFER.cap2)} с этим ростом. Порог ${mln(G.amount)} — ${XFER.cross ? 'через месяц' : 'пересчитаем через месяц'}.`;
       else msg = `${i === 1 ? 'Сегодня' : 'Завтра'} — шаг ${i} из ${n}: <b>${esc(s.title)}</b>.<br>${need ? 'Пришлите: ' + esc(need[0].toLowerCase()) + '.' : 'Готовить ничего не нужно — подтвердите в Альфа-Бизнес.'}<br>До цели ${dn(m.days - st.t0)} · уверенность банка ${pct(leftP)}`;
       b1 = MODE === 'xfer' && cur === 'pm' ? 'Отметить рост' : need ? 'Загрузить' : 'Подтвердить'; b2 = MODE === 'xfer' && cur === 'pm' ? 'Напомнить через месяц' : 'Напомнить завтра';
     } else { msg = `Все шаги пройдены 🎉<br>Подпишите документы — и <b>${esc(G.what)}</b> ваш ${fmtL(m.days)}.`; b1 = 'Подписать'; b2 = 'Позвать менеджера'; }

@@ -82,8 +82,8 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
   await page.fill('#gWhat', 'Маникюрный стол');
   if (llm.state === 'ok') {
     await page.waitForFunction(() => __RP.GOAL_AI[__RP.goalKey()] && __RP.STATION_TXT[__RP.goalKey()], null, { timeout: 180000 });
-    const chips = await page.textContent('#pchips1');
-    ok(/ИИ/.test(chips), 'the goal’s properties are marked as read by the model: ' + (await page.textContent('#pchipsW')).trim());
+    const byAi = await page.$$eval('#pchips1 [data-src="ИИ"]', es => es.length);
+    ok(byAi === 6, `the goal’s six properties are read by the model (${byAi}/6)`);
     await page.evaluate(() => { __RP.G.amount = 20000000; __RP.go(2); });
     await page.waitForFunction(() => document.getElementById('ctabar').classList.contains('on'), null, { timeout: 15000 });
     await page.waitForFunction(() => !__RP.lastPl || __RP.lastPl.op !== 'xfer' || document.getElementById('why3').textContent.length > 0, null, { timeout: 15000 });
