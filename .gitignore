@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+*.db
+catboost_info/
+node_modules/
+.env
+*.zip
+.pytest_cache/
