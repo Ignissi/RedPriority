@@ -14,6 +14,7 @@ T = json.loads((Path(__file__).with_name("tables.json")).read_text(encoding="utf
 PROP = T["PROP"]
 STOP = {"для", "под", "или", "без", "это", "над", "при", "нужно", "нужен", "нужна", "хочу", "надо"}
 FW = {"t": 0.55, "y": 1.3, "w": 1.0}
+FW_T0 = 1.6   # no known word in the goal: the tile speaks for it, not the corpus average
 
 
 def words(s: str) -> list[str]:
@@ -57,13 +58,14 @@ MODEL, VOC, N = _train()
 @lru_cache(maxsize=4096)
 def classify(tile: str, why: str | None, text: str) -> dict:
     known = [x for x in feats(tile, why, text) if x[0] in VOC]
+    tw = FW["t"] if any(f[0] == "w" for f, _ in known) else FW_T0
     out = {}
     for j, p in enumerate(PROP):
         cls = MODEL[j]; lp = {}
         for v, c in cls.items():
             lp[v] = math.log((c["n"] + 1) / (N + len(p["v"])))
             for f, _w in known:
-                lp[v] += FW[f[0]] * math.log((c["c"].get(f, 0) + 0.5) / (c["tot"] + 0.5 * len(VOC)))
+                lp[v] += (tw if f[0] == "t" else FW[f[0]]) * math.log((c["c"].get(f, 0) + 0.5) / (c["tot"] + 0.5 * len(VOC)))
         mx = max(lp.values()); z = sum(math.exp(x - mx) for x in lp.values())
         pr = {v: math.exp(x - mx) / z for v, x in lp.items()}
         best = sorted(pr, key=lambda v: -pr[v])

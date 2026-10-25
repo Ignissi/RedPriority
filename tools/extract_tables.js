@@ -14,6 +14,5 @@ code += grab('const STATION_TPL = {', '\n  };') + '\n';
 code += 'module.exports = { COMPANIES, PROP, CORPUS, STATIONS, STATION_TPL };';
 const m = {}; new Function('module', code)(m);
 const out = m.exports;
-for (const co of Object.values(out.COMPANIES)) delete co.whats;
 fs.writeFileSync(process.argv[3], JSON.stringify(out, null, 1));
 console.log(Object.keys(out.STATIONS), Object.keys(out.STATIONS.ceh), out.CORPUS.trim().split('\n').length);

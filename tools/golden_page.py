@@ -1,4 +1,4 @@
-"""The screen with a test hook (window.__rp) for tests/e2e/dump_golden.js — the source of the 5 309 parity cases.
+"""The screen with a test hook (window.__rp) for tests/e2e/dump_golden.js — the source of the 5 749 parity cases.
 
 python tools/golden_page.py frontend/src/app.html /tmp/golden.html"""
 import sys

@@ -413,6 +413,7 @@
     .xs { padding: 0 0 0 36px; }
     .xs .dot { position: absolute; left: -2px; top: 0; margin: 0; }
     .xbar { grid-template-columns: 1fr; }
+    .xbar .v { white-space: normal; }   /* a long value wraps instead of pushing the bar past the card */
   }
   .route .ic.x { font: 700 13px var(--f-d); }
   .route .st .peer { color: var(--mut); }
@@ -1254,6 +1255,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     return f;
   };
   const FW = { t: 0.55, y: 1.3, w: 1 };   // the words outweigh the tile: «плита на сезон» under «Оборудование» is still a purchase of stock
+  const FW_T0 = 1.6;                        // …but when none of the words is known, the tile speaks for the goal, not the corpus average
   const NB = (() => {
     const rows = CORPUS.trim().split('\n').map(l => { const [tile, why, text, lab] = l.split('|'); return { f: feats(tile, why, text).map(x => x[0]), y: lab.split(' ') }; });
     const model = PROP.map((p, j) => {
@@ -1269,13 +1271,14 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     const key = tile + '|' + (why || '') + '|' + text;
     if (nbCache.has(key)) return nbCache.get(key);
     const known = feats(tile, why, text).filter(([f]) => NB.VOC.has(f));
+    const tw = known.some(([f]) => f[0] === 'w') ? FW.t : FW_T0;
     const out = {};
     PROP.forEach((p, j) => {
       const cls = NB.model[j], lp = {}, contrib = {};
       for (const [v, c] of Object.entries(cls)) {
         lp[v] = Math.log((c.n + 1) / (NB.N + p.v.length)); contrib[v] = {};
         for (const [f, w] of known) {
-          const l = FW[f[0]] * Math.log(((c.c[f] || 0) + 0.5) / (c.tot + 0.5 * NB.V));
+          const l = (f[0] === 't' ? tw : FW[f[0]]) * Math.log(((c.c[f] || 0) + 0.5) / (c.tot + 0.5 * NB.V));
           lp[v] += l; if (w) contrib[v][w] = (contrib[v][w] || 0) + l;
         }
       }
@@ -1631,7 +1634,10 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     let S1 = Math.min(A, round1e5(CAP()));
     if (M != null) while (S1 > 0 && pocket(S1) > M) S1 -= 1e5;
     const out = { kind: 'stage', now: S1, S1, S2: A - S1, lag, gr, pocket1: pocket(S1), d2: null, room: 0, owed: S1, capAt: CAP(), full: false, free: 0, rev: 0 };
-    if (S1 < 0.25 * A) { out.small = true; return out; }
+    if (S1 < 0.25 * A) {   // less than a quarter of the goal fits today: still a stage 1 — the fallback when no move carries even a part
+      Object.assign(out, { small: true, covered: S1, left: A - S1, done: HORIZON, parts: [{ what: 'Очередь 2', a: A - S1, eff: null, why: `Сегодня в лимит входит только ${mln(S1)} — лимит пересчитается по новым оборотам.`, kind: 'next' }] });
+      return out;
+    }
     for (let mth = 1; mth <= 6; mth++) {
       const revM = rev * Math.pow(1 + GROW, mth) + (mth > lag ? 0.5 * gr * S1 : 0);
       const capM = capK() * revM + (mth >= 2 ? HIST * rev : 0), owed = owedAfter(S1, 0.21, 84, mth), room = capM - owed;
@@ -1721,9 +1727,9 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       if (S2.small) T('stage', 'fail', `очередь 1 — только ${mln(S2.S1)}`, math, '', `очередь 1 — ${mS(S2.S1)}`, 'очередь мала → дальше', `Первая очередь в лимит — ${mln(S2.S1)}: меньше четверти цели, сама по себе она не заработает. ${on('xfer')}`);
       else cand.stage = { full: S2.full, share: S2.covered / A, run: () => runSplit(S2), s1: `очередь 1 — ${mln(S2.S1)} в работе`,
         row: T('stage', '', S2.full ? `${mln(S2.S1)} сейчас + ${mln(S2.S2)} ${chipW(S2.d2)}` : `этап 1: очередь 1 — ${mln(S2.S1)}`, math, '', S2.full ? `${mS(S2.S1)} + ${mS(S2.S2)}` : `${mS(S2.S1)} сейчас`) };
-    } else T('stage', 'na', 'цель работает только целиком',
+    } else T('stage', 'na', g.split === 'batches' ? 'цель идёт партиями, а не очередями' : 'цель работает только целиком',
       `Очередями — когда каждая часть полезна сама (ремонт по зонам, оборудование по одному). У этой цели: «${pv('split')}» — половина «${esc(G.what)}» не работает. Если можно по частям — поправьте свойство на карточке хода.`, 'Делимость',
-      `делимость: ${pv('split').toLowerCase()}`, 'не делится → мимо', `«${G.what}» работает только целиком — очередями не про неё, проезжаем мимо.`);
+      `делимость: ${pv('split').toLowerCase()}`, g.split === 'batches' ? 'партиями, не очередями → мимо' : 'не делится → мимо', g.split === 'batches' ? `«${G.what}» делится на партии одного и того же, а не на очереди, полезные по отдельности, — очередями не про неё, проезжаем мимо.` : `«${G.what}» работает только целиком — очередями не про неё, проезжаем мимо.`);
     // ---- 5 TRANSFER: a step that grows the revenue, so the limit grows to the goal — the final stop stays the same
     if (g.effect !== 'keep') {
       let xs = stationsFor(false); if (!xs.length) xs = stationsFor(true);
@@ -1842,9 +1848,19 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
                 { what: 'Предоплата от постоянных клиентов', short: 'Предоплата клиентов', frac: 0.05, up: 0.06, eff: 5, fit: ['wait'], why: 'Постоянные клиенты платят вперёд за скидку.' },
                 { what: 'Овердрафт на часть разрыва', short: 'Овердрафт на часть', frac: 0.30, up: 0.05, eff: 1, fit: ['salary', 'tax'], why: 'Самое срочное закрывается сразу.' }],
   };
+  // stage 2 of a transfer that does not cross the threshold within six months: no date — only the threshold
+  const gated = id => MODE === 'xfer' && !!XFER && !XFER.cross && (id === 'c2' || id === 'goal');
+  // the hand-written stations belong to the demo goals; a goal in the client's own words takes the template (numbers scale
+  // with the sum), and the online layer may bring the wording for it from the language model — numbers never
+  const STATION_TXT = {};
+  const customWhat = () => !(CO.whats && CO.whats[G.type] && CO.whats[G.type][0] === G.what);
   function stationsFor(relax) {
     const A = G.amount, M = G.maxPay, cap = CAP(), L = limitOf();
-    const raw = (STATIONS[CO.id] && STATIONS[CO.id][G.type]) || (STATION_TPL[G.type] || STATION_TPL.equipment).map(t => ({ ...t, cls: G.type, amount: Math.max(150000, Math.round(A * t.frac / 50000) * 50000), peer: `${t.short.toLowerCase()} даёт +${Math.round(t.up * 100)}% выручки` }));
+    const txt = STATION_TXT[G.type + '|' + G.what] || [];
+    const raw = (!customWhat() && STATIONS[CO.id] && STATIONS[CO.id][G.type]) || (STATION_TPL[G.type] || STATION_TPL.equipment).map((t, i) => {
+      const w = { ...t, ...(txt[i] || {}) };
+      return { ...w, cls: G.type, amount: Math.max(150000, Math.round(A * t.frac / 50000) * 50000), peer: w.peer || `${w.short.toLowerCase()} даёт +${Math.round(t.up * 100)}% выручки` };
+    });
     const directM = Math.ceil(Math.log(A / cap) / Math.log(1 + GROW));
     const out = [];
     for (const t of raw) {
@@ -2806,14 +2822,14 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     if (ST.page === 2 && ST.intro && lastPl) {
       on = true;
       const m = lastPl.red;
-      if (m && MODE === 'xfer') { $('ctaT').textContent = `Пересадка: ${XFER.short} → ${G.what}`; $('ctaS').textContent = `первый шаг ${XFER.express ? 'завтра' : fmtL(XFER.days1)} · из кармана ${th(XFER.pocket)}/мес · ${loanW()} ${mln(G.amount)} одобрен условно`; b.disabled = false; b.innerHTML = 'Начать с пересадки <span class="arr">→</span>'; b.onclick = choosePath; }
+      if (m && MODE === 'xfer') { $('ctaT').textContent = `Пересадка: ${XFER.short} → ${G.what}`; $('ctaS').textContent = `первый шаг ${XFER.express ? 'завтра' : fmtL(XFER.days1)} · из кармана ${th(XFER.pocket)}/мес · ${loanW()} ${mln(G.amount)} ${XFER.cross ? 'одобрен условно' : '— этап 2, при пороге'}`; b.disabled = false; b.innerHTML = 'Начать с пересадки <span class="arr">→</span>'; b.onclick = choosePath; }
       else if (m && MODE === 'split') { $('ctaT').textContent = SPLIT.kind === 'cycle' ? `Линия ${mln(SPLIT.now)} · ${SPLIT.n} ${plural(SPLIT.n, 'оборот', 'оборота', 'оборотов')} за полгода` : SPLIT.kind === 'stage' ? `Очередь 1 — ${mln(SPLIT.now)}${SPLIT.full ? `, очередь 2 — ${chipW(SPLIT.d2)}` : ''}` : `${mln(SPLIT.now)} сегодня + остальное по частям`; $('ctaS').textContent = routeName(m); b.disabled = false; b.innerHTML = 'Начать <span class="arr">→</span>'; b.onclick = choosePath; }
       else if (m) { $('ctaT').textContent = routeName(m); $('ctaS').textContent = m.ids.includes('bg') && !m.loans.length ? `гарантия ${fmtL(m.days)} · комиссия ${th(m.cost)} разово · деньги из оборота не выводятся` : `цель ${fmtL(m.days)} · ${m.selfPay ? 'из кармана ' + th(m.pocket) : th(m.pay)}/мес · условное решение`; b.disabled = false; b.innerHTML = 'Выбрать этот путь <span class="arr">→</span>'; b.onclick = choosePath; }
       else { $('ctaT').textContent = 'Измените сумму или срок'; $('ctaS').textContent = 'и маршрут загорится'; b.disabled = false; b.textContent = 'Изменить цель'; b.onclick = () => go(1); }
     } else if (ST.page === 3 && chosen()) {
       on = true; const m = chosen(), left = m.all.filter(id => !ST.done.has(id)).length;
       $('ctaT').textContent = left ? `Осталось ${left} ${plural(left, 'шаг', 'шага', 'шагов')}` : 'Все шаги пройдены';
-      $('ctaS').textContent = `цель ${fmtL(m.days)} · ${routeName(m)}`;
+      $('ctaS').textContent = `цель ${gated('goal') ? 'при пороге' : fmtL(m.days)} · ${routeName(m)}`;
       b.disabled = false; b.innerHTML = (left ? 'Посмотреть деньги' : 'К деньгам') + ' <span class="arr">→</span>'; b.onclick = () => go(4);
     } else if (ST.page === 4 && chosen() && !ST.signed) {
       on = true; const m = chosen(), main = m.loans[m.loans.length - 1];
@@ -2871,7 +2887,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       const li = document.createElement('li'); li.className = 'card sitem' + (isDone ? ' done' : isNow ? ' now' : '');
       li.innerHTML = `
         <button type="button" class="shead" aria-expanded="${isNow}"><span class="snum">${isDone ? '✓' : String(i + 1).padStart(2, '0')}</span>
-          <span class="stt"><b>${esc(st.id === 'cr' || st.id === 'c1' ? s.title + ' ' + mln(st.loan.amount) : s.title)}</b><span>${fmtS(st.t0)} → ${fmtS(st.t1)} · ${esc(s.gives(G.amount))}</span></span>
+          <span class="stt"><b>${esc(st.id === 'cr' || st.id === 'c1' ? s.title + ' ' + mln(st.loan.amount) : s.title)}</b><span>${gated(st.id) ? 'этап 2 · откроется при пороге' : fmtS(st.t0) + ' → ' + fmtS(st.t1)} · ${esc(s.gives(G.amount))}</span></span>
           <span class="spill2">${isDone ? 'Готово' : isNow ? 'Сейчас' : 'Далее'}</span></button>
         <div class="sbody" ${isNow ? '' : 'hidden'}>
           <p>${esc(todoOf(st.id))}</p>
@@ -2978,7 +2994,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       t.textContent = isStart ? 'Сегодня' : isGoal ? (G.what.length > 18 ? G.what.slice(0, 17) + '…' : G.what) : nodeLabel(id);
       const d = el('text', { x, y: y + 30, 'text-anchor': 'middle', fill: now ? '#ef3124' : '#9a9dab', style: 'font:500 11.5px JetBrains Mono,monospace' }, svg);
       const st = m.steps.find(s => s.id === id);
-      d.textContent = isStart ? (addD(0).getDate() + ' ' + M_S[addD(0).getMonth()]) : isGoal ? fmtS(m.days) : (ST.done.has(id) ? 'готово' : 'до ' + fmtS(st.t1));
+      d.textContent = isStart ? (addD(0).getDate() + ' ' + M_S[addD(0).getMonth()]) : gated(id) ? 'порог' : isGoal ? fmtS(m.days) : (ST.done.has(id) ? 'готово' : 'до ' + fmtS(st.t1));
     });
   }
 
@@ -2994,7 +3010,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       const tick = now => { const k = Math.min(1, (now - t0) / 1200); sumEl.innerHTML = Math.round(to * (1 - Math.pow(1 - k, 3))).toLocaleString('ru-RU') + ' <em>₽</em>'; if (k < 1 && ST.page === 4) requestAnimationFrame(tick); else sumEl.innerHTML = to.toLocaleString('ru-RU') + ' <em>₽</em>'; };
       requestAnimationFrame(tick);
     } else sumEl.innerHTML = amt().toLocaleString('ru-RU') + ' <em>₽</em>';
-    $('p4Sub').innerHTML = `на «${esc(G.what)}» · <b>${fmtL(m.days)}</b> · ${esc(routeName(m))}` + (MODE === 'split' ? ` · сегодня ${mln(SPLIT.now)} из ${mln(G.amount)}` : '');
+    $('p4Sub').innerHTML = `на «${esc(G.what)}» · <b>${gated('goal') ? 'этап 2 — при пороге ' + mln(G.amount) : fmtL(m.days)}</b> · ${esc(routeName(m))}` + (MODE === 'split' ? ` · сегодня ${mln(SPLIT.now)} из ${mln(G.amount)}` : '');
     const pill = $('p4St');
     pill.classList.toggle('ok', ready || ST.signed);
     $('p4StT').textContent = ST.signed ? 'Подписано · деньги в пути' : ready ? 'Банк одобрил · осталось подписать' : 'Условное решение · пройдёте шаги — банк одобрит';
@@ -3030,7 +3046,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
         <div><span>Ставка</span><b>${(main.rate * 100).toLocaleString('ru-RU', { maximumFractionDigits: 1 })}%</b></div>
         <div><span>Срок</span><b>${main.term} мес.</b></div>
         <div><span>Платёж</span><b>${th(main.pay)}</b></div>
-        <div><span>Первый платёж</span><b>${fmtS(m.days + 30)}</b></div>
+        <div><span>Первый платёж</span><b>${gated('goal') ? 'после порога' : m.days + 30 > HORIZON ? 'через месяц после выдачи' : fmtS(m.days + 30)}</b></div>
         <div><span>Переплата</span><b>${mln(main.over)}</b></div>
       </div>
       <div class="sched"><span class="label">График платежей</span><svg id="schedSvg" viewBox="0 0 600 150"></svg><div class="lg"><span><i style="background:#ef3124"></i>основной долг</span><span><i style="background:rgba(255,255,255,.25)"></i>проценты</span></div></div>
@@ -3152,9 +3168,9 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       else if (id === 'fk') ev.push({ t: st.t1, title: 'Факторинг', sub: 'дебиторка деньгами', amt: '+' + mln(A * 0.4) });
       else if (id === 'ls') { ev.push({ t: st.t1 - 1, title: 'Аванс 10%', sub: 'поставщику', amt: '−' + mln(A * 0.1) }); ev.push({ t: st.t1, title: 'Альфа-Лизинг', sub: 'оплачивает станок', amt: mln(A * 0.9) }); }
       else if (id === 'bg') ev.push({ t: st.t1, title: 'Гарантия', sub: 'в реестре ЕИС', amt: mln(A) });
-      else if (st.loan) ev.push({ t: st.t1, title: st.loan.product, sub: 'на ваш счёт', amt: '+' + mln(st.loan.amount) });
+      else if (st.loan) ev.push({ t: st.t1, title: st.loan.product, sub: gated(id) ? 'этап 2 · при пороге' : 'на ваш счёт', amt: '+' + mln(st.loan.amount), gate: gated(id) });
     });
-    ev.push({ t: m.days, title: G.what.length > 16 ? G.what.slice(0, 15) + '…' : G.what, sub: GOAL_TYPES[G.type].reach.toLowerCase(), amt: null, goal: true });
+    ev.push({ t: m.days, title: G.what.length > 16 ? G.what.slice(0, 15) + '…' : G.what, sub: reachOf().toLowerCase(), amt: null, goal: true, gate: gated('goal') });
     const n = ev.length, X0 = 70, X1 = 1110, y = 92;
     const xs = ev.map((_, i) => X0 + i * (X1 - X0) / (n - 1));
     const defs = el('defs', {}, svg); const f = el('filter', { id: 'fglow', filterUnits: 'userSpaceOnUse', x: 0, y: 0, width: 1180, height: 190 }, defs);
@@ -3163,7 +3179,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     ev.forEach((e, i) => {
       const x = xs[i];
       el('circle', { cx: x, cy: y, r: e.goal ? 11 : 7, fill: e.goal ? '#ef3124' : i === 0 ? '#f3f4f8' : '#060609', stroke: e.goal ? '#ef3124' : '#ef3124', 'stroke-width': 2.2 }, svg);
-      const d = el('text', { x, y: y - 50, 'text-anchor': 'middle', fill: '#9a9dab', style: 'font:500 11.5px JetBrains Mono,monospace' }, svg); d.textContent = fmtS(e.t);
+      const d = el('text', { x, y: y - 50, 'text-anchor': 'middle', fill: '#9a9dab', style: 'font:500 11.5px JetBrains Mono,monospace' }, svg); d.textContent = e.gate ? 'порог' : fmtS(e.t);
       if (e.amt) { const a = el('text', { x, y: y - 22, 'text-anchor': 'middle', fill: e.amt[0] === '−' ? '#9a9dab' : '#f3f4f8', style: 'font:600 15px Unbounded,Manrope,sans-serif' }, svg); a.textContent = e.amt; }
       const t = el('text', { x, y: y + 32, 'text-anchor': 'middle', fill: '#f3f4f8', style: 'font:600 13px Manrope,sans-serif' }, svg); t.textContent = e.title;
       const s = el('text', { x, y: y + 50, 'text-anchor': 'middle', fill: '#9a9dab', style: 'font:500 12px Manrope,sans-serif' }, svg); s.textContent = e.sub;
@@ -3275,14 +3291,14 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
 
   // ================= online hook (served build only — tools/build_frontend.py) =================
   window.__RP = {
-    G, ST, S, COMPANIES, OPS,
+    G, ST, S, COMPANIES, OPS, STATION_TXT, customWhat: () => customWhat(),
     get CO() { return CO; }, set CO(v) { CO = v; },
     get MODE() { return MODE; }, get XFER() { return XFER; }, get SPLIT() { return SPLIT; }, get lastPl() { return lastPl; },
     plan: (...a) => plan(...a), go: (...a) => go(...a), renderRoute: (...a) => renderRoute(...a), renderPlan: () => renderPlan(),
     renderCta: () => renderCta(), chosen: () => chosen(), toast: t => toast(t), syncGoalForm: () => syncGoalForm(),
     routeName: m => routeName(m), stepName: id => stepName(id),
     wrap(name, f) { const o = this._fn[name][0](); this._fn[name][1]((...a) => f(o, ...a)); },
-    _fn: { choosePath: [() => choosePath, v => { choosePath = v; }], markDone: [() => markDone, v => { markDone = v; }], sign: [() => sign, v => { sign = v; }], renderPlan: [() => renderPlan, v => { renderPlan = v; }], renderBank: [() => renderBank, v => { renderBank = v; }], go: [() => go, v => { go = v; }] },
+    _fn: { choosePath: [() => choosePath, v => { choosePath = v; }], markDone: [() => markDone, v => { markDone = v; }], sign: [() => sign, v => { sign = v; }], renderPlan: [() => renderPlan, v => { renderPlan = v; }], renderBank: [() => renderBank, v => { renderBank = v; }], go: [() => go, v => { go = v; }], renderRoute: [() => renderRoute, v => { renderRoute = v; }] },
   };
 
   // ================= init =================

@@ -33,19 +33,20 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
       const out = [];
       const what = __RP.CO.whats;
       for (const type of ['equipment', 'working', 'expand', 'tender', 'gap'])
-        for (const amount of [600000, 2500000, 6000000, 15000000])
+        for (const amount of [600000, 2500000, 6000000, 15000000, 60000000])
           for (const client of [true, false])
             for (const prio of ['balance', 'speed', 'cost'])
-              for (const maxPay of [null, 60000]) {
-                Object.assign(__RP.G, { type, what: what[type][0], amount, deadline: 45, maxPay, client, stmt: false, noCol: false, noLease: false, why: null, over: {} });
+              for (const [maxPay, w] of [[null, what[type][0]], [60000, what[type][0]], [null, 'Печки']]) {   // the demo goal and a goal in the client's own words
+                Object.assign(__RP.G, { type, what: w, amount, deadline: 45, maxPay, client, stmt: false, noCol: false, noLease: false, why: null, over: {} });
                 Object.assign(__RP.ST, { prio, op: null, xi: 0, pin: null, refused: false, gain: null });
                 const pl = __RP.plan();
                 const r = await (await fetch('/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-                  body: JSON.stringify({ inn, goal: { type, what: what[type][0], amount, deadline: 45, maxPay }, state: { prio }, client }) })).json();
+                  body: JSON.stringify({ inn, goal: { type, what: w, amount, deadline: 45, maxPay }, state: { prio }, client }) })).json();
                 const d = r.decision;
                 const a = [pl.op, pl.red && pl.red.key, pl.red && Math.round(pl.red.days), pl.red && pl.red.P];
                 const b = [d.op, d.red && d.red.key, d.red && Math.round(d.red.days), d.red && d.red.P];
-                out.push({ same: a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && Math.abs((a[3] || 0) - (b[3] || 0)) < 1e-9, case: [co, type, amount, client, prio, maxPay], a, b });
+                const xa = pl.op === 'xfer' && __RP.XFER ? __RP.XFER.a : null, xb = d.op === 'xfer' && d.xfer ? d.xfer.a : null;   // a transfer: the same station sum on both sides
+                out.push({ same: a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && Math.abs((a[3] || 0) - (b[3] || 0)) < 1e-9 && xa === xb, case: [co, type, amount, client, prio, maxPay, w], a, b });
               }
       return out;
     }, { co, inn: DEMO_INN[co] });

@@ -19,6 +19,14 @@ import networkx as nx
 from .goal_nb import T, goal_props
 
 HORIZON, REVIEW, SEASON, GROW, HIST = 180, 90, 90, 0.02, 0.5
+TXT_KEYS = ("what", "short", "why", "peer")
+
+
+def mln(v: float) -> str:
+    """The screen's money words: «3 млн ₽», «1,2 млн ₽», «800 тыс. ₽»."""
+    if v >= 1e6:
+        return (f"{v / 1e6:.1f}".replace(".", ",").removesuffix(",0")) + " млн ₽"
+    return f"{round(v / 1e3)} тыс. ₽"   # what the language model may write for a template station; everything else is the engine's
 CREDIT_BASE = 0.21
 CUT = {"gr": 0.02, "ob": 0.01, "zl": 0.03, "gg": 0.02}
 GAIN = {"rev": {"asset": 0.04, "liq": 0.06, "cash": 0.025, "guar": 0.05}, "save": {"asset": 0.02, "liq": 0.02, "cash": 0.015, "guar": 0.02}}
@@ -96,11 +104,17 @@ class State:
 
 
 class RedEngine:
-    def __init__(self, co: Company, g: Goal, st: State | None = None, ml: dict | None = None):
+    def __init__(self, co: Company, g: Goal, st: State | None = None, ml: dict | None = None, station_txt: list | None = None):
         self.co, self.g, self.st = co, g, st or State()
         self.ml = ml or {}                      # {'steps': {id: {'p':…, 'days':…}}, 'approval':…}
+        self.station_txt = station_txt or []    # wording of the template stations (language model) — words only, numbers come from the template
         self.MODE, self.XFER, self.SPLIT = "ok", None, None
         self.gp = goal_props({"type": g.type, "what": g.what, "why": g.why, "over": g.over})
+
+    def custom_what(self) -> bool:
+        """The hand-written stations belong to the demo goals; a goal in the client's own words takes the template."""
+        whats = T["COMPANIES"].get(self.co.id, {}).get("whats") or {}
+        return not (whats.get(self.g.type) and whats[self.g.type][0] == self.g.what)
 
     # ---------------- goal and bank parameters
     def gain_rate(self): return GAIN.get(self.gp["effect"], {}).get(self.gp["form"], 0)
@@ -307,8 +321,10 @@ class RedEngine:
         if M is not None:
             while S1 > 0 and pocket(S1) > M: S1 -= 1e5
         o = {"kind": "stage", "now": S1, "S1": S1, "S2": A - S1, "d2": None, "room": 0, "full": False}
-        if S1 < 0.25 * A:
-            o.update(small=True, covered=S1, left=A - S1); return o
+        if S1 < 0.25 * A:   # less than a quarter of the goal fits today: still a stage 1 — the fallback when no move carries even a part
+            o.update(small=True, covered=S1, left=A - S1, done=HORIZON,
+                     parts=[{"what": "Очередь 2", "a": A - S1, "eff": None, "why": f"Сегодня в лимит входит только {mln(S1)} — лимит пересчитается по новым оборотам.", "kind": "next"}])
+            return o
         for mth in range(1, 7):
             revM = rev * (1 + GROW) ** mth + (0.5 * gr * S1 if mth > lag else 0)
             capM = self.capK() * revM + (HIST * rev if mth >= 2 else 0)
@@ -323,11 +339,15 @@ class RedEngine:
     def stations(self, relax):
         g, co = self.g, self.co
         A, M, cap, L = g.amount, g.maxPay, self.CAP(), self.limit()
-        tables = T["STATIONS"].get(co.id, {}).get(g.type)
+        tables = None if self.custom_what() else T["STATIONS"].get(co.id, {}).get(g.type)
         if tables: raw = [dict(t) for t in tables]
         else:
             tpl = T["STATION_TPL"].get(g.type) or T["STATION_TPL"]["equipment"]
-            raw = [dict(t, cls=g.type, amount=max(150000, jround(A * t["frac"] / 50000) * 50000)) for t in tpl]
+            raw = []
+            for i, t in enumerate(tpl):
+                w = dict(t, **{k: v for k, v in (self.station_txt[i] if i < len(self.station_txt) else {}).items() if k in TXT_KEYS})
+                raw.append(dict(w, cls=g.type, amount=max(150000, jround(A * t["frac"] / 50000) * 50000),
+                                peer=w.get("peer") or f"{w['short'].lower()} даёт +{jround(t['up'] * 100)}% выручки"))
         out = []
         for t in raw:
             a = t["amount"]

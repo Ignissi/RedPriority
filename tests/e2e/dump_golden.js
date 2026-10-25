@@ -12,10 +12,11 @@ const fs = require('fs');
     for (const co of ['ceh', 'zerno', 'polka']) for (const type of ['equipment', 'working', 'expand', 'tender', 'gap'])
       for (const amount of [800000, 1500000, 3000000, 5000000, 8000000, 12000000, 20000000, 35000000])
         for (const maxPay of [null, 40000, 90000]) for (const deadline of [14, 45, 90]) for (const why of WHY[type])
-          for (const v of [{}, { prio: 'speed' }, { client: false }, { noCol: true, noLease: true }, { stmt: true, client: false }]) {
-            if ((v.prio || v.client === false || v.noCol) && (deadline !== 45 || why)) continue;   // keep the grid tight
+          for (const v of [{}, { prio: 'speed' }, { client: false }, { noCol: true, noLease: true }, { stmt: true, client: false }, { custom: true }]) {
+            if ((v.prio || v.client === false || v.noCol || v.custom) && (deadline !== 45 || why)) continue;   // keep the grid tight
             R.setCo(co); const C = R.COMPANIES[co];
-            Object.assign(R.G, { type, what: C.whats[type][0], amount, deadline, maxPay, why, client: v.client ?? true, stmt: !!v.stmt, noCol: !!v.noCol, noLease: !!v.noLease, over: {} });
+            // custom: a goal in the client's own words — unknown to the corpus, so the tile decides and the stations come from the template
+            Object.assign(R.G, { type, what: v.custom ? 'Печки' : C.whats[type][0], amount, deadline, maxPay, why, client: v.client ?? true, stmt: !!v.stmt, noCol: !!v.noCol, noLease: !!v.noLease, over: {} });
             Object.assign(R.ST, { prio: v.prio || 'balance', pin: null, gain: null, refused: false, xi: 0, op: null });
             const pl = R.plan(); const tr = Object.fromEntries(R.trace().map(r => [r.op, r.st]));
             const row = { co, type, what: R.G.what, amount, deadline, maxPay, why, client: R.G.client, stmt: R.G.stmt, noCol: R.G.noCol, noLease: R.G.noLease, prio: R.ST.prio,
