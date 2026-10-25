@@ -427,6 +427,11 @@
   .cond { grid-column: 1 / -1; padding: 11px 22px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--mut); display: flex; gap: 10px; align-items: flex-start; }
   .cond svg { color: var(--red); flex: none; margin-top: 2px; }
   .cond b { color: var(--fg); }
+  .cond .traj { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 9px 0; }
+  .cond .traj > span { display: grid; gap: 2px; padding: 8px 12px; border: 1px dashed var(--line-3); border-radius: 12px; min-width: 0; }
+  .cond .traj > span.on { border: 1px solid var(--red-line); background: var(--red-soft); }
+  .cond .traj small { font: 600 9.5px var(--f-b); letter-spacing: .12em; text-transform: uppercase; color: var(--mut); }
+  .cond .traj b { font: 500 18px/1.2 var(--f-d); }
   /* tenure: the bank already counts the months with Alfa */
   .tenw { margin-top: -14px; }
   .tenure { display: inline-flex; align-items: center; gap: 8px; padding: 5px 15px 5px 5px; border-radius: 12px; border: 1px solid rgba(239,49,36,.6); background: linear-gradient(90deg, rgba(239,49,36,.24), rgba(239,49,36,.09)); font-size: 13.5px; color: var(--fg); box-shadow: 0 0 24px rgba(239,49,36,.14); }
@@ -2231,6 +2236,26 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     return ['Без дополнительных документов', 'Всё нужное банк уже видит по вашему счёту'];
   }
   // the transfer screen: four stops on one line and the bank-limit bar — no count of months anywhere
+  // a partial plan is one trajectory, not a second application: stage 2 is already counted and opens on an observable event —
+  // the monthly turnover at which the same move covers the whole goal (found by the same engine), not on a calendar date
+  function revFor(op) {
+    const save = CO, gap = r => { CO = { ...save, rev: r }; const o = op(); return o.left == null ? Infinity : o.left; };
+    try {
+      let lo = save.rev, hi = save.rev * 3;
+      if (gap(hi) > 0) return null;
+      for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (gap(mid) > 0) lo = mid; else hi = mid; }
+      let r = Math.ceil(hi / 1e5) * 1e5;
+      while (gap(r) > 0) r += 1e5;
+      return r;
+    } finally { CO = save; }
+  }
+  function goalAlive(S_) {
+    const A = G.amount, r = revFor({ cycle: cycleOp, stage: stageOp, liq: liqOp }[S_.kind]);
+    const when = r ? `обороты через Альфу дорастут до ${mln(r)} в месяц — сейчас ${mln(CO.rev)}` : `лимит по новым оборотам освободит ещё ${mln(S_.left)}`;
+    return `<b>Цель · ${mln(A)} — жива.</b><span class="traj"><span class="on"><small>Этап 1 · открыт сейчас</small><b>${mln(A - S_.left)}</b></span><span><small>Этап 2 · уже рассчитан</small><b>${mln(S_.left)}</b></span></span>`
+      + `Этап 2 откроется, когда ${when}. RedEngine сверяет это каждый месяц: условие выполнится раньше — этап 2 откроется раньше, не дожидаясь пересмотра ${fmtL(REVIEW)}. `
+      + `<b>Это та же заявка:</b> история, документы и пройденные шаги продолжаются — заново ничего подавать не нужно.`;
+  }
   function renderXfer(pl) {
     const A = G.amount, cap = CAP(), ch = whyChip(), sp = pl.mode === 'split';
     const shortGoal = G.what.length > 24 ? G.what.slice(0, 23) + '…' : G.what;
@@ -2259,7 +2284,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
         $('xbLeg').innerHTML = `<span><i style="background:rgba(255,255,255,.3)"></i><b>${mln(S_.L)}</b> — линия сегодня</span>`
           + (S_.covered > S_.L ? `<span><i style="background:var(--red)"></i><b>+${mln(S_.covered - S_.L)}</b> — те же деньги, оборот за оборотом</span>` : '')
           + (S_.left > 0 ? `<span><i style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.3)"></i><b>${mln(S_.left)}</b> — пересмотр ${fmtS(REVIEW)}</span>` : '');
-        $('xCond').innerHTML = `<b>Билет до цели — сегодня.</b> Линия ${mln(S_.L)} одобрена условно. Источник возврата — выручка через счёт в Альфе${S_.ord ? ' и подтверждённый спрос на сезон' : ''}. На каждую партию новой заявки не нужно.`;
+        $('xCond').innerHTML = S_.left > 0 ? goalAlive(S_) : `<b>Билет до цели — сегодня.</b> Линия ${mln(S_.L)} одобрена условно. Источник возврата — выручка через счёт в Альфе${S_.ord ? ' и подтверждённый спрос на сезон' : ''}. На каждую партию новой заявки не нужно.`;
         $('xSave').innerHTML = `<b>Цель сохранена.</b> Бот напишет: <q>Партия 1 продана — линия ${mln(S_.L)} снова доступна, можно оплачивать партию 2.</q>`;
         return;
       }
@@ -2278,7 +2303,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
         $('xbLeg').innerHTML = `<span><i style="background:rgba(255,255,255,.3)"></i><b>${mln(S_.S1)}</b> — очередь 1, лимит сейчас</span>`
           + `<span><i style="background:var(--red)"></i><b>+${mln(S_.covered - S_.S1)}</b> — очередь 2: лимит дорастает сам</span>`
           + (S_.left > 0 ? `<span><i style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.3)"></i><b>${mln(S_.left)}</b> — пересмотр ${fmtS(REVIEW)}</span>` : '');
-        $('xCond').innerHTML = `<b>Билет до цели — сегодня.</b> Очередь 1 — ${mln(S_.S1)} одобрена условно. Очередь 2 — ${mln(S_.S2)} на тех же условиях, как только лимит дорастёт: банк пересчитывает его каждый месяц сам.`;
+        $('xCond').innerHTML = S_.left > 0 ? goalAlive(S_) : `<b>Билет до цели — сегодня.</b> Очередь 1 — ${mln(S_.S1)} одобрена условно. Очередь 2 — ${mln(S_.S2)} на тех же условиях, как только лимит дорастёт: банк пересчитывает его каждый месяц сам.`;
         $('xSave').innerHTML = `<b>Цель сохранена.</b> Бот напишет: <q>Очередь 1 работает — лимит ${mln(S_.S1)} → ${mln(S_.S1 + S_.room)}. Очередь 2 — скоро.</q>`;
         return;
       }
@@ -2297,7 +2322,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
         + (S_.free ? `<span><i style="background:var(--red)"></i><b>${mln(S_.free)}</b> без кредита: ${S_.parts.filter(x => x.kind === 'free').map(x => x.what.toLowerCase()).join(', ')}</span>` : '')
         + (S_.rev ? `<span><i style="background:var(--red)"></i><b>${mln(S_.rev)}</b> — овердрафт открылся снова: тот же лимит, без новой заявки</span>` : '')
         + (S_.left > 0 ? `<span><i style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.3)"></i><b>${mln(S_.left)}</b> — пересмотр ${fmtS(REVIEW)}</span>` : '');
-      $('xCond').innerHTML = `<b>Билет до цели — сегодня.</b> ${mln(S_.now)} — сразу. Погасили поступлениями — лимит снова доступен, без новой заявки.`;
+      $('xCond').innerHTML = S_.left > 0 ? goalAlive(S_) : `<b>Билет до цели — сегодня.</b> ${mln(S_.now)} — сразу. Погасили поступлениями — лимит снова доступен, без новой заявки.`;
       $('xSave').innerHTML = `<b>Цель сохранена.</b> Бот напишет: <q>Поступления пришли — лимит ${mln(S_.reopen || S_.now)} снова доступен.</q>`;
       return;
     }

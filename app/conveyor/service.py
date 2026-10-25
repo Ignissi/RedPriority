@@ -260,8 +260,15 @@ def _disburse(app_id: int):
     with session() as db:
         app = db.get(Application, app_id)
         if app.status == "signing":
-            d = app.decision or {}
-            transition(app, "disbursed", "system", f"Деньги отправлены поставщику: {app.goal['amount']:,.0f} ₽ (симуляция выдачи)".replace(",", " "))
+            d = app.decision or {}; sp = d.get("split") or {}
+            rub = lambda v: f"{v:,.0f} ₽".replace(",", " ")
+            if d.get("mode") == "split" and sp.get("now"):   # a part of the goal now: the bank's own amount, the rest stays in this application
+                head = {"cycle": f"Линия {rub(sp['now'])} открыта", "stage": f"Очередь 1: выдано {rub(sp['now'])}"}.get(sp.get("kind"), f"Банк выдал {rub(sp['now'])}")
+                rest = sp.get("left") or 0
+                msg = head + " (симуляция)" + (f" · этап 2 — {rub(rest)} рассчитан в этой же заявке" if rest > 0 else "")
+            else:
+                msg = f"Деньги отправлены поставщику: {rub(app.goal['amount'])} (симуляция выдачи)"
+            transition(app, "disbursed", "system", msg)
 
 
 def manager_action(db: Session, app: Application, action: str, comment: str, actor: str) -> Application:

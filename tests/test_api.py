@@ -147,3 +147,23 @@ def test_company_steps_and_summary(c):
     assert all(0.05 <= v["p"] <= 0.99 and v["q10"] <= v["days"] <= v["q90"] for v in r["steps"].values())
     s = c.get("/api/bank/summary", headers=staff(c)).json()
     assert s["total"] >= 4 and "disbursed" in s["by_status"]
+
+
+def test_partial_goal_is_one_trajectory(c):
+    """20 млн, of which the bank opens 15,7 now: stage 1 is paid out with the bank's own sum, stage 2 stays in the same application."""
+    h, hb = tok(c, "7700000007"), staff(c)
+    a = c.post("/api/applications", headers=h, json={"goal": {"type": "gap", "what": "Зарплата и налоги", "amount": 20000000, "deadline": 45}}).json()
+    c.post(f"/api/applications/{a['id']}/submit", headers=h, json={})
+    a = wait(c, hb, a["id"], {"manual_review", "route_offered", "approved"}, bank=True)
+    assert a["decision"]["mode"] == "split" and a["decision"]["split"]["left"] > 0
+    if a["status"] == "manual_review":     # 20 млн > the manual-review threshold
+        a = c.post(f"/api/bank/applications/{a['id']}/actions", headers=hb, json={"action": "approve", "version": a["version"]}).json()
+    for s in a["steps"]:
+        c.post(f"/api/applications/{a['id']}/steps/{s['step_id']}/complete", headers=h)
+    for s in c.get(f"/api/bank/applications/{a['id']}", headers=hb).json()["steps"]:
+        if s["status"] == "submitted":
+            c.post(f"/api/bank/applications/{a['id']}/steps/{s['step_id']}/verify", headers=hb)
+    c.post(f"/api/applications/{a['id']}/sign", headers=h)
+    a = wait(c, hb, a["id"], {"disbursed"}, bank=True)
+    msg = a["events"][-1]["message"]
+    assert "20 000 000" not in msg and "этап 2" in msg and "этой же заявке" in msg, msg
