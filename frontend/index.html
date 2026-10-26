@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" data-rp-served="1" data-rp-build="f0136ac60aae589f">
+<html lang="ru" data-rp-served="1" data-rp-build="a8fb7b1cb4e722cf">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -943,7 +943,7 @@
               <button type="button" class="gtile" data-g="gap" data-tip="Зарплата, налоги, аренда, поставщик — когда деньги придут позже, чем надо платить. Не уверены — впишите цель, ИИ подскажет плитку." aria-pressed="false"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 15c3-1 4-6 7-6s4 3 7 2M3 5h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Кассовый разрыв</button>
             </div>
           </div>
-          <label class="fb"><span class="label">Что именно</span><input class="inp" id="gWhat" value="Станок ЧПУ" maxlength="40" autocomplete="off"></label>
+          <label class="fb"><span class="label">Что именно</span><input class="inp" id="gWhat" value="Станок ЧПУ" maxlength="40" autocomplete="off" list="gWhatList"><datalist id="gWhatList"></datalist></label>
           <div class="fb pbox pfb">
             <p class="pbox-h"><span class="ren">RedEngine</span> понял вашу цель так</p>
             <p class="pbox-s">Если что-то не так — нажмите на плашку и выберите своё. Маршрут пересчитается сразу.</p>
@@ -2614,9 +2614,9 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     const g = GP(), ai = g.ai, w = $('pchipsW');
     w.classList.toggle('warn', g.invalid); w.classList.toggle('reading', !g.invalid && g.pending);
     // one status line, only when there is something to say: the model reads · did not understand · the goal belongs to another tile
-    w.innerHTML = g.invalid ? `ИИ не понял цель: ${esc(ai.clarify || 'напишите, что покупаете и для чего')}`
+    w.innerHTML = g.invalid ? `ИИ не понял цель — скорее всего, это не про бизнес. ${esc(ai.clarify || 'Напишите, что покупаете и для чего.')}`
       : g.pending ? (aiReading() ? READING : esc(AI_SAY[AI.state] || 'Цель своими словами читает языковая модель на стенде.') + ' Здесь работают три демо-цели.')
-      : g.unrelated ? `${esc(ai.clarify || 'Это не про ваш нынешний бизнес.')} <button type="button" class="lnk" id="pNewDir">Да, это новое направление</button>`
+      : g.unrelated ? `Скорее всего, это не про ваш нынешний бизнес. ${esc(ai.clarify || '')} <button type="button" class="lnk" id="pNewDir">Да, это новое направление</button>`
       : ai && ai.type_hint && ai.type_hint !== G.type && CLASS[ai.type_hint] && !ai.confirmed ? `Похоже, это «${esc(CLASS[ai.type_hint].label)}»${ai.category ? ` (${esc(ai.category)})` : ''}${ai.clarify ? `. ИИ уточняет: ${esc(ai.clarify)} Ответьте в поле «Что именно» или ` : ' — '}<button type="button" class="lnk" id="pSwitch">переключить</button> · <button type="button" class="lnk" id="pKeep">оставить «${esc(CLASS[G.type].label)}»</button>`
       : ai && ai.clarify ? `ИИ уточняет: ${esc(ai.clarify)} Уточните в поле «Что именно» — ИИ прочитает цель заново.`
       : '';
@@ -3634,7 +3634,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
 })();
 </script>
 
-<link rel="stylesheet" href="assets/online.css?v=f0136ac60aae589f">
+<link rel="stylesheet" href="assets/online.css?v=a8fb7b1cb4e722cf">
 <script id="rp-online-code">
 /* RedPriority · online layer.
    The same screen, now with a server behind it: the trained models for this company (M2 steps, M1 as a formula, M3 effects)
@@ -3731,10 +3731,19 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       co.ml = d; R.applyML(); O.model = d.version; footer(); rerender();
     } catch { O.mlInn = null; }
   }
+  // typical goals of this business the stand has the big model's reading for (artifacts/ai_golden.json) — offered under «Что именно»
+  async function loadGolden(inn) {
+    const dl = $('gWhatList'); if (!dl) return;
+    try {
+      const d = await api(`/api/ai/golden?inn=${encodeURIComponent(inn)}`);
+      if (innNow() !== inn) return;
+      dl.innerHTML = (d.goals || []).map(w => `<option value="${esc(w)}"></option>`).join('');
+    } catch { dl.innerHTML = ''; }
+  }
 
   // ------------------------------------------------------------------ company: demo switch, client switch, lookup by INN
   function initials(s) { const w = String(s).split(/[^A-Za-zА-Яа-яЁё0-9]+/).filter(Boolean); return ((w[0] || '?')[0] + ((w[1] || '')[0] || '')).toUpperCase(); }
-  function companyChanged() { abandon(); loadModel(innNow()); aiSoon(); paint(); }
+  function companyChanged() { abandon(); loadModel(innNow()); loadGolden(innNow()); aiSoon(); paint(); }
   document.querySelectorAll('#coSw button[data-co]').forEach(b => b.addEventListener('click', () => { O.synthetic = null; O.lastDemo = b.dataset.co; companyChanged(); }));
   document.querySelectorAll('.who button').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.who === 'client' && O.synthetic && !O.synthetic.custom) {   // a found company is not the bank's client: back to the demo business
@@ -4219,7 +4228,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
         $('coOwnS').textContent = 'Сервер подключён. Нажмите «Создать» — ИИ прочитает ваш бизнес.';
       }
       for (const k of Object.keys(O.aiFail)) if (O.aiFail[k] === 'down') delete O.aiFail[k];
-      loadModel(innNow());
+      loadModel(innNow()); loadGolden(innNow());
       aiSoon(0); clearTimeout(aiStatusTimer); aiStatusTimer = setTimeout(aiStatusLoop, 15000);
       if (R.ST.page === 'B') bank();
       return true;

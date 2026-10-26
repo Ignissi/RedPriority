@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 import re
 import threading
 import time
@@ -597,6 +598,44 @@ def classify_business(about: str) -> dict:
         return {"valid": d["valid"], "okved": d["okved"], "name": name[:1].upper() + name[1:], "title": words_only(d["title"], 60) or t[:60],
                 "clarify": words_only(d["clarify"], 140) if not d["valid"] else ""}
     return _answer("company", k, ask)
+
+
+# ------------------------------------------------------------------ golden answers: the big model's readings shipped with the repo
+GOLDEN: dict[str, list[str]] = {}   # inn → the goals the golden file covers (the screen offers them under «Что именно»)
+
+
+def load_golden(path) -> int:
+    """artifacts/ai_golden.json — answers of the big model (tools/ai_golden.py export) for typical goals of the demo businesses.
+    They go into the database under the keys of THIS stand's model, so a laptop with a small CPU model answers these goals
+    at once with the big model's words; every other goal is read live by the model on the stand. The answer keeps the
+    label of the model that gave it — the bank's card shows it. Nothing is overwritten: an answer already in the base wins."""
+    path = Path(path)
+    if STORE is None or not path.exists():
+        return 0
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("prompt_version") != PROMPT_VERSION:
+        print(f"[RedPriority] золотой кеш ИИ пропущен: версия промпта {data.get('prompt_version')} ≠ {PROMPT_VERSION}", flush=True)
+        return 0
+    n = 0
+    for it in data.get("items", []):
+        g = {k: v for k, v in it["goal"].items() if k != "fits"}   # fits is per request — the code adds it
+        if g.get("state") != "ok":
+            continue
+        inn, what = it["inn"], it["what"]
+        GOLDEN.setdefault(inn, []).append(what)
+        k = key_of("goal", inn, "-", what)
+        if STORE.get(k) is None:
+            STORE.put(k, "goal", g.get("model", "golden"), g); n += 1
+        st = it.get("steps")
+        if st and st.get("state") == "ok" and g.get("valid"):
+            meaning = json.dumps({x: g.get(x) for x in ("about", "type_hint", "props", "confirmed")}, sort_keys=True, ensure_ascii=False)
+            ks = key_of("steps", inn, g["type_hint"], what, meaning)
+            if STORE.get(ks) is None:
+                STORE.put(ks, "steps", st.get("model", "golden"), st); n += 1
+    for inn in GOLDEN:
+        GOLDEN[inn] = sorted(set(GOLDEN[inn]), key=str.lower)
+    print(f"[RedPriority] золотой кеш ИИ: {sum(len(v) for v in GOLDEN.values())} целей, {n} новых ответов в базе ({data.get('model')})", flush=True)
+    return n
 
 
 # ------------------------------------------------------------------ warm-up: the demo goals are answered before the first visitor

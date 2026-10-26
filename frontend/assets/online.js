@@ -93,10 +93,19 @@
       co.ml = d; R.applyML(); O.model = d.version; footer(); rerender();
     } catch { O.mlInn = null; }
   }
+  // typical goals of this business the stand has the big model's reading for (artifacts/ai_golden.json) — offered under «Что именно»
+  async function loadGolden(inn) {
+    const dl = $('gWhatList'); if (!dl) return;
+    try {
+      const d = await api(`/api/ai/golden?inn=${encodeURIComponent(inn)}`);
+      if (innNow() !== inn) return;
+      dl.innerHTML = (d.goals || []).map(w => `<option value="${esc(w)}"></option>`).join('');
+    } catch { dl.innerHTML = ''; }
+  }
 
   // ------------------------------------------------------------------ company: demo switch, client switch, lookup by INN
   function initials(s) { const w = String(s).split(/[^A-Za-zА-Яа-яЁё0-9]+/).filter(Boolean); return ((w[0] || '?')[0] + ((w[1] || '')[0] || '')).toUpperCase(); }
-  function companyChanged() { abandon(); loadModel(innNow()); aiSoon(); paint(); }
+  function companyChanged() { abandon(); loadModel(innNow()); loadGolden(innNow()); aiSoon(); paint(); }
   document.querySelectorAll('#coSw button[data-co]').forEach(b => b.addEventListener('click', () => { O.synthetic = null; O.lastDemo = b.dataset.co; companyChanged(); }));
   document.querySelectorAll('.who button').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.who === 'client' && O.synthetic && !O.synthetic.custom) {   // a found company is not the bank's client: back to the demo business
@@ -581,7 +590,7 @@
         $('coOwnS').textContent = 'Сервер подключён. Нажмите «Создать» — ИИ прочитает ваш бизнес.';
       }
       for (const k of Object.keys(O.aiFail)) if (O.aiFail[k] === 'down') delete O.aiFail[k];
-      loadModel(innNow());
+      loadModel(innNow()); loadGolden(innNow());
       aiSoon(0); clearTimeout(aiStatusTimer); aiStatusTimer = setTimeout(aiStatusLoop, 15000);
       if (R.ST.page === 'B') bank();
       return true;

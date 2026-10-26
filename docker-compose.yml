@@ -1,7 +1,8 @@
 # Native Qwen already on 8081: bash RUN_REDPRIORITY_NATIVE_V2.sh app → http://localhost:8010 (only app + db).
 # Alternative with a separate bundled CPU model: docker compose up --build → http://localhost:8010 · /docs (Swagger)
 #   first start downloads the model (Qwen3-4B-Instruct-2507, Q4_K_M, ~2.5 GB, Apache-2.0) into the volume «llm-models»;
-#   the app starts only when the model answers (healthcheck) — without the language model the stand does not start.
+#   the app opens at once: demo goals and the golden answers (artifacts/ai_golden.json) work while the model loads;
+#   the footer and the status line say when the model is on.
 # GPU and a bigger model:  docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
 #   with LLM_HF=<repo-GGUF>:<quant> LLM_MODEL=<name> in .env (see README «Языковая модель»)
 # a model already running on the host (LM Studio, Ollama, vLLM):  LLM_URL=http://host.docker.internal:1234/v1 docker compose up --no-deps app db
@@ -33,7 +34,7 @@ services:
       db:
         condition: service_healthy
       llm:
-        condition: service_healthy          # no language model — no stand: the app does not start without it
+        condition: service_started          # the app opens at once; the model's state is in the footer and in the status line
     environment:
       DATABASE_URL: postgresql+psycopg://rp:rp@db:5432/redpriority
       APP_SECRET: ${APP_SECRET:-change-me-before-a-public-stand}
@@ -47,8 +48,8 @@ services:
       LLM_URL: ${LLM_URL:-http://llm:8080/v1}
       LLM_MODEL: ${LLM_MODEL:-qwen3-4b-instruct-2507}
       LLM_LABEL: ${LLM_LABEL:-}
-      LLM_TIMEOUT: ${LLM_TIMEOUT:-120}
-      LLM_REQUIRED: ${LLM_REQUIRED:-1}         # the app checks the model answers before it opens
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-600}         # a CPU model may need minutes for a new goal
+      LLM_REQUIRED: ${LLM_REQUIRED:-0}         # 1 — refuse to open until the model answers; 0 — open, show the model's state honestly
       LLM_START_WAIT: ${LLM_START_WAIT:-1800}  # …and waits for it this long (first download of the weights)
       LLM_WARM_ENABLED: ${LLM_WARM_ENABLED:-1} # native launcher disables bulk warm-up when Qwen serves several stands
     extra_hosts:

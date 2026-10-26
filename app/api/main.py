@@ -74,6 +74,7 @@ def startup():
     scorer()   # load the models once
     seed()
     llm.STORE = AIStore()
+    llm.load_golden(settings.ROOT / "artifacts" / "ai_golden.json")   # the big model's answers for typical goals, if shipped
     # the demo goals are answered by the language model before the first visitor (the model may still be loading)
     demo = [(inn, t, t == T["COMPANIES"][d["demo_key"]]["def"]["type"], T["COMPANIES"][d["demo_key"]]["whats"][t][0])
             for inn, d in C.DEMO.items() for t in T["COMPANIES"][d["demo_key"]]["whats"]]
@@ -211,6 +212,13 @@ def goal_parse(body: S.ParseIn):
 def ai_status():
     """Is the language model reachable: ok · down · off (not configured). The screen shows it in the footer."""
     return llm.status(fresh=True)
+
+
+@app.get("/api/ai/golden", tags=["ai"])
+def ai_golden(inn: str):
+    """Typical goals of this business the stand already has the big model's reading for (artifacts/ai_golden.json) —
+    the screen offers them under «Что именно». Any other words are read live by the model on the stand."""
+    return {"goals": llm.GOLDEN.get(inn, [])}
 
 
 @app.post("/api/ai/goal", tags=["ai"])
