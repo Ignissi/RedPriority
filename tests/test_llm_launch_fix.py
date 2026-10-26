@@ -123,12 +123,12 @@ def test_cache_still_reuses_same_goal(monkeypatch):
 
 def test_bad_buttons_get_one_named_correction(monkeypatch):
     """A button the model left empty or wrote in digits is asked again by name — once; the second answer is used as is."""
-    bad = copy.deepcopy(VALID); bad['labels']['lag']['3'] = '3'; bad['reasons'][0]['label'] = ''
+    bad = copy.deepcopy(VALID); bad['labels']['lag']['3'] = '3'; bad['reasons'][0]['label'] = ''; bad['labels']['form']['liq'] = 'Деньги на оборот (не подходит)'
     calls = []
     def chat(system, user, schema, n): calls.append(user); return copy.deepcopy(bad if len(calls) == 1 else VALID)
     monkeypatch.setattr(llm, '_chat', chat)
     a = llm.understand_goal(CO, GOAL)
-    assert a['state'] == 'ok' and len(calls) == 2 and 'labels.lag.3' in calls[1] and 'reasons.area.label' in calls[1]
+    assert a['state'] == 'ok' and len(calls) == 2 and 'labels.lag.3' in calls[1] and 'reasons.area.label' in calls[1] and 'labels.form.liq' in calls[1]
     assert a['labels']['form']['asset'] == 'Своё помещение' and a['reason_labels']['area'] == 'Мастерская в новом районе'
 
 

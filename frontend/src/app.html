@@ -1316,7 +1316,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   const paysRest = () => (pg() === 2 ? 'платят ' : 'платит ') + payer();
   const ALLCHIPS = Object.fromEntries(Object.values(CLASS).flatMap(c => c.chips).map(c => [c[0], c]));   // every «ради чего», each code means one thing to the engine
   // the reason chips: the tile's own for the prepared demo goals; for a goal in the client's words — the reasons the model proposed for it
-  const chipsNow = () => { const ai = GOAL_AI[goalKey()]; return customWhat() && ai && ai.reasons && ai.reasons.length ? ai.reasons.map(c => ALLCHIPS[c]).filter(Boolean) : CLASS[G.type].chips; };
+  const chipsNow = () => { const ai = GOAL_AI[goalKey()]; return customWhat() && ai && ai.reasons && ai.reasons.length
+    ? ai.reasons.filter(c => ALLCHIPS[c]).map(c => [c, ai.reason_labels && ai.reason_labels[c] || ALLCHIPS[c][1], ALLCHIPS[c][2]]) : CLASS[G.type].chips; };
   const whyChip = () => (chipsNow().find(c => c[0] === G.why) || ALLCHIPS[G.why] || null);
   const G = { type: 'equipment', what: 'Станок ЧПУ', amount: 8000000, deadline: 38, noCol: false, noLease: false, maxPay: null, client: true, stmt: false, why: null, termM: null, over: {}, touched: {} };
   // what the language model said, by goal: words only. AI.state: off — no server (this page alone) · none — the stand has no
@@ -1345,7 +1346,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   const GAIN = { rev: { asset: 0.04, liq: 0.06, cash: 0.025, guar: 0.05 }, save: { asset: 0.02, liq: 0.02, cash: 0.015, guar: 0.02 } };
   const gainRate = () => { const g = GP(); return (GAIN[g.effect] || {})[g.form] || 0; };    // the client's monthly effect, as a share of the amount
   const lagM = () => +GP().lag;
-  const leasable = () => { const g = GP(); return g.form === 'asset' && g.pledge === 'self'; };   // leasing: a thing that is its own pledge
+  const leasable = () => { const g = GP(); return g.form === 'asset' && g.pledge === 'self' && G.type === 'equipment'; };   // leasing: equipment or transport that is its own pledge — premises are bought on credit
   const leaseOk = () => leasable() && !G.noLease && !ST.refused;   // …and the client allows it, and the bank has not refused it
   const gapLike = () => { const g = GP(); return g.form === 'liq' && g.effect === 'keep'; };       // money for a while, to keep the business running
   const guarLike = () => GP().form === 'guar';
@@ -1555,7 +1556,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     }[id] || '';
   }
   function blockedNode(id) {
-    if (id === 'ls' && (!leasable() || G.noLease || ST.refused)) return !leasable() ? 'лизинг — для вещи, которая сама себе залог' : ST.refused ? 'не одобрено · перестраиваю' : 'вы выбрали без лизинга';
+    if (id === 'ls' && (!leasable() || G.noLease || ST.refused)) return !leasable() ? (GP().form === 'asset' && GP().pledge === 'self' ? 'лизинг — только оборудование и транспорт' : 'лизинг — для вещи, которая сама себе залог') : ST.refused ? 'не одобрено · перестраиваю' : 'вы выбрали без лизинга';
     if (id === 'zl' && G.noCol) return 'вы выбрали без залога';
     if (id === 'fk' && CO.noFk) return 'нет дебиторки';
     if (id === 'x2' || id === 'x3') return 'другая пересадка';
@@ -1663,7 +1664,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
                 pledge: { self: 'Покупка сама станет залогом', none: 'Покупка залогом не станет' } };
   const DECIDES = { form: 'кредит, лизинг или гарантия банка', split: 'можно ли получить деньги частями, по этапам', repeat: 'нужна ли возобновляемая линия на каждый оборот',
                     effect: 'подходит ли пересадка: шаг, который растит выручку и с ней лимит', lag: 'с какого месяца цель начнёт платить за себя', pledge: 'возможен ли лизинг и нужен ли другой залог' };
-  const sayOf = (k, v) => { v = v ?? GP()[k]; return (SAY[k] || {})[v] || pv(k, v); };
+  const aiLabel = (k, v) => { const ai = customWhat() ? GOAL_AI[goalKey()] : null; return ai && ai.labels && ai.labels[k] && ai.labels[k][v] || null; };   // the model's button for this goal
+  const sayOf = (k, v) => { v = v ?? GP()[k]; return aiLabel(k, v) || (SAY[k] || {})[v] || pv(k, v); };
   const capOf = ids => ids.includes('bg') ? 2 * CAP() : ids.includes('ls') ? 1.5 * CAP() : CAP();   // a guarantee and a self-pledged lease carry more than cash
   const capWords = () => `${capK().toLocaleString('ru-RU', { maximumFractionDigits: 1 })} × выручка ${mln(CO.rev)}/мес` + (G.client ? ` (из них +${tenureBonus()}% — ${tenureM()} мес. с Альфой)` : '');
   const owedAfter = (P, rate, n, k) => { const r = rate / 12, pay = annuity(P, rate, n).pay; return P * Math.pow(1 + r, k) - pay * (Math.pow(1 + r, k) - 1) / r; };
@@ -2110,6 +2112,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   }
   function flashMove() { setTimeout(() => { const li = document.querySelector('#engOps li.red'); if (li) { li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash'); } }, 450); }
   function syncWhyChips() {
+    if (G.why && !chipsNow().some(c => c[0] === G.why)) G.why = null;   // a reason from another goal's row is not this goal's
     $('gWhy').innerHTML = chipsNow().map(c => `<button type="button" class="chip" data-why="${c[0]}" aria-pressed="${c[0] === G.why}">${esc(c[1])}</button>`).join('');
     $('gWhy').querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => { ST.xi = 0; ST.op = null; const a = whySnap(plan()); G.why = G.why === b.dataset.why ? null : b.dataset.why; G.touched = { ...G.touched, why: true }; syncWhyChips(); syncProps(); toast(whyNote(a, whySnap(plan()))); }));
   }

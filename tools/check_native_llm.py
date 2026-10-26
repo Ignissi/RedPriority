@@ -42,7 +42,7 @@ WIDE = [
     ("Фермерское хозяйство", "working", "семена и удобрения на сезон", dict(form=L, split={"batches", "none"}, repeat="cycle", effect="rev", lag="3", pledge="none")),
     ("Интернет-магазин одежды", "working", "партия зимней коллекции", dict(form=L, split="batches", repeat={"cycle", "once"}, effect="rev", lag={"0", "1"}, pledge="none")),
     ("Цветочный магазин", "working", "цветы к восьмому марта", dict(form=L, split={"batches", "none"}, repeat={"once", "cycle"}, effect="rev", lag={"0", "1"}, pledge="none")),
-    ("Швейный цех", "working", "ткань под заказ формы для торговой сети", dict(form=L, split={"batches", "none"}, repeat="once", effect="rev", lag={"0", "1"}, pledge="none")),
+    ("Швейный цех", "working", "ткань под заказ формы для торговой сети", dict(form=L, split={"batches", "none"}, repeat={"once", "cycle"}, effect="rev", lag={"0", "1"}, pledge="none")),   # a workshop buys fabric all the time: both readings are honest
     ("Детский развивающий центр", "expand", "открыть второй филиал в новом жилом комплексе", dict(form=C, split={"stages", "none"}, repeat="once", effect="rev", lag="3", pledge="none")),
     ("Мини-гостиница", "expand", "ремонт шести номеров", dict(form=C, split="stages", repeat="once", effect="rev", lag={"1", "3"}, pledge="none")),
     ("Пункт выдачи заказов", "expand", "открыть второй пункт выдачи", dict(form=C, split={"none", "stages"}, repeat="once", effect="rev", lag={"1", "3"}, pledge="none")),

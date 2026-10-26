@@ -33,7 +33,7 @@
 | Метод | Путь | Что делает |
 |---|---|---|
 | GET | `/api/ai/status` | `state`: `ok` · `loading` (веса грузятся) · `down` · `off` (не настроена); модель |
-| POST | `/api/ai/goal` | `{inn, type, what, why}` → `props` (шесть свойств по смыслу), `type_hint` (плитка), `reading` (как понял) |
+| POST | `/api/ai/goal` | `{inn, type, what}` → `about` (что получит бизнес), `props` (шесть свойств по смыслу), `labels` (фраза каждого варианта каждого свойства словами этого бизнеса), `reasons` + `reason_labels` (до четырёх причин «ради чего» из общего списка и их фразы), `type_hint` (плитка), `related` (про этот ли бизнес), `reading`, `clarify` |
 | POST | `/api/ai/steps` | `{inn, type, what, why}` → `rows`: виды шагов пересадки (`op` ∈ part · rent · used · demand · bottleneck, `what`, `short`, `why`, `cond`, `unknown`, `fit`); `next`: три следующие цели по слотам банка (`now`, `after6`, `contract`) |
 
 Ответ всегда HTTP 200 с полем `state`: `ok` — слова прошли проверку (цифры вырезаны, вид шага из списка), `down` — модель

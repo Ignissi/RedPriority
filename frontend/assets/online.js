@@ -231,7 +231,7 @@
       try {
         const d = await api('/api/ai/' + task, { method: 'POST', body });
         if (d.state !== 'ok') { fail = d; return; }
-        if (task === 'goal') R.GOAL_AI[key] = { props: d.props, type_hint: d.type_hint, reading: d.reading, model: d.model, valid: d.valid !== false, related: d.related !== false, reasons: d.reasons || [], fits: d.fits !== false, category: d.category || '', clarify: d.clarify || '' };
+        if (task === 'goal') R.GOAL_AI[key] = { props: d.props, type_hint: d.type_hint, reading: d.reading, model: d.model, valid: d.valid !== false, related: d.related !== false, reasons: d.reasons || [], labels: d.labels || null, reason_labels: d.reason_labels || {}, fits: d.fits !== false, category: d.category || '', clarify: d.clarify || '' };
         else { R.STATION_TXT[key] = { rows: d.rows, model: d.model }; R.NEXT_AI[key] = { rows: d.next || [], model: d.model }; }
         R.AI.model = d.model;
       } catch (e) { fail = { state: 'down', reason: e.message }; }

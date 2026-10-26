@@ -151,7 +151,7 @@ class RedEngine:
     # ---------------- goal and bank parameters
     def gain_rate(self): return GAIN.get(self.gp["effect"], {}).get(self.gp["form"], 0)
     def lag(self): return int(self.gp["lag"])
-    def leasable(self): return self.gp["form"] == "asset" and self.gp["pledge"] == "self"
+    def leasable(self): return self.gp["form"] == "asset" and self.gp["pledge"] == "self" and self.g.type == "equipment"   # premises are bought on credit
     def lease_ok(self): return self.leasable() and not self.g.noLease and not self.st.refused   # the client allows it, the bank has not refused
     def gap_like(self): return self.gp["form"] == "liq" and self.gp["effect"] == "keep"
     def guar_like(self): return self.gp["form"] == "guar"

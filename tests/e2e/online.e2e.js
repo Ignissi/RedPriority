@@ -45,7 +45,7 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
         if (aiOn) {
           Object.assign(__RP.G, { type, what: AIW });
           const g = await post('/api/ai/goal', { inn, type, what: AIW }), st = await post('/api/ai/steps', { inn, type, what: AIW });
-          if (g.state === 'ok') __RP.GOAL_AI[__RP.goalKey()] = { props: g.props, model: g.model };
+          if (g.state === 'ok') __RP.GOAL_AI[__RP.goalKey()] = { props: g.props, model: g.model, labels: g.labels, reasons: g.reasons, reason_labels: g.reason_labels };
           if (st.state === 'ok') __RP.STATION_TXT[__RP.goalKey()] = { rows: st.rows, model: st.model };
         }
         for (const amount of [600000, 2500000, 6000000, 15000000, 60000000])
@@ -57,7 +57,7 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
                 let k = __RP.goalKey();
                 if (w === 'Печки' && !__RP.GOAL_AI[k]) {   // own words: the screen does not plan them until the model has read the goal
                   const g = await post('/api/ai/goal', { inn, type, what: w });
-                  if (g.state === 'ok') __RP.GOAL_AI[k] = { props: g.props, model: g.model, valid: g.valid !== false };
+                  if (g.state === 'ok') __RP.GOAL_AI[k] = { props: g.props, model: g.model, valid: g.valid !== false, labels: g.labels, reasons: g.reasons, reason_labels: g.reason_labels };
                 }
                 const ai = { goal: !!__RP.GOAL_AI[k], steps: !!__RP.STATION_TXT[k] };
                 const pl = __RP.plan();
@@ -84,6 +84,12 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
     await page.waitForFunction(() => __RP.GOAL_AI[__RP.goalKey()] && __RP.STATION_TXT[__RP.goalKey()], null, { timeout: 180000 });
     const byAi = await page.$$eval('#pchips1 [data-src="ИИ"]', es => es.length);
     ok(byAi === 6, `the goal’s six properties are read by the model (${byAi}/6)`);
+    // the buttons are the model's words for this goal, on the plate and in its menu — not the stock phrases
+    const plate = await page.$$eval('#pchips1 .pchip-t', es => es.map(e => e.textContent));
+    await page.click('#pchips1 [data-k="form"]');
+    const menu = await page.$$eval('#pmenu button[data-v]', es => es.map(e => e.textContent));
+    await page.click('#p1 h1, body', { position: { x: 5, y: 5 } }).catch(() => {});
+    ok(plate.some(t => /Маникюрный стол в собственность/.test(t)) && menu.some(t => /Работы и запуск/.test(t)), `plates and menu in the model’s words: ${plate.join(' · ')} / ${menu.slice(0, 2).join(' · ')}`);
     await page.evaluate(() => { __RP.G.amount = 20000000; __RP.go(2); });
     await page.waitForFunction(() => document.getElementById('ctabar').classList.contains('on'), null, { timeout: 15000 });
     await page.waitForFunction(() => !__RP.lastPl || __RP.lastPl.op !== 'xfer' || document.getElementById('why3').textContent.length > 0, null, { timeout: 15000 });
