@@ -2189,7 +2189,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
         : `Платёж до ${money(v)} в месяц маршрут не ограничивает — RedEngine учтёт его, если путь упрётся в платёж.`;
       return;
     }
-    el.textContent = v != null && v < f ? `Меньше ${th(f)} в месяц не выдержит ни один шаг: столько стоит самый малый кредит — 100 тыс. на семь лет. Считаем от ${th(f)}.` : `Платёж до — весь платёж в месяц по маршруту. Минимум — ${th(f)}. Пусто — без ограничения.`;
+    el.textContent = v != null && v < f ? `Меньше ${th(f)} в месяц не выдержит ни один шаг. Считаем от ${th(f)}.` : `Платёж до — весь платёж в месяц по маршруту. Минимум — ${th(f)}. Пусто — без ограничения.`;
   }
   const readPay = raw => { const t = String(raw).trim(); if (!t) return null; const v = parseRub(t); return Number.isFinite(v) ? Math.max(v, payFloor()) : null; };
   $('gMaxPay').addEventListener('input', e => { const t = e.target.value.trim(); G.maxPay = readPay(t); payHint($('gPayHint'), t ? parseRub(t) || 0 : null); $('gLimWords').textContent = limWords(); });
@@ -2819,7 +2819,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
         : inst ? `<b>Можно и сразу:</b> ${mln(A)} в пределах экспресс-лимита. Красный путь займёт ${dn(m.days)}${save > 0 ? `, зато переплата меньше на ${mln(save)}` : ''}.`
         : lone ? `<b>Почему не сразу:</b> ${L ? `сразу, без проверки, банк даёт до ${mln(L)}` : 'без проверки банк сразу не выдаёт — экспресс-лимит откроется после выписки'}. `
           + `Ваш лимит по оборотам — ${mln(CAP())}, и ${mln(A)} в него входят: нужна только проверка банка, ${chk}. Документы уже у нас, от вас — одна кнопка. ${fmtL(m.days)} — деньги на счёте.`
-          + (m.termExt && G.maxPay != null ? ` Срок ${m.termExt} месяцев — чтобы платёж ${th(m.pay)} уложился в ваши ${th(G.maxPay)}.` : '')
+          + (m.termExt && G.maxPay != null ? ` Платёж ${th(m.pay)} в месяц — в ваших ${th(G.maxPay)}.` : '')
         : `<b>Почему не сразу:</b> каждый шаг добавляет банку уверенности — ${esc(rs)}. Больше уверенности — вся сумма и ниже ставка.`;
       $('statusTxt').textContent = late ? `к ${fmtL(G.deadline)} не успевает ни один путь · красный — самый быстрый` : `${pl.ok.length} из ${pl.all.length} ${plural(pl.all.length, 'пути', 'путей', 'путей')} успевают · красный — лучший под «${PRESETS[ST.prio].name}»`;
     } else if (xf) {
