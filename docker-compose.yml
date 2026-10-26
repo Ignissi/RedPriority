@@ -28,7 +28,7 @@ services:
 
   app:
     build: .
-    image: redpriority:1.4.12
+    image: redpriority:1.4.13
     depends_on:
       db:
         condition: service_healthy

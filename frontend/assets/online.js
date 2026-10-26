@@ -484,9 +484,10 @@
     const d = a.decision || {}, sc = a.scoring || {}, red = d.red || {};
     const tr = d.trace || {};
     const moves = Object.keys(R.OPS).map(k => `<li class="${(tr[k] || '').replace(/\W/g, '')} ${k === d.op ? 'op' : ''}"><b>${esc(R.OPS[k])}</b><span>${esc(TRACE_W[tr[k]] || '—')}</span></li>`).join('');
-    const shap = (sc.shap_pd || []).map(s => { const w = Math.min(100, Math.abs(s.contribution) * 90); return `<li><span>${esc(s.name)}<small>${esc(s.value)}</small></span><i class="${s.contribution > 0 ? 'up' : 'down'}" style="--w:${w.toFixed(0)}%"></i><em>${s.contribution > 0 ? '+' : '−'}${Math.abs(s.contribution).toFixed(2)}</em></li>`; }).join('');
+    // SHAP of M0: red raises the risk, grey lowers it; the arrow says the same, the number is the contribution in log-odds
+    const shap = (sc.shap_pd || []).map(s => { const w = Math.min(100, Math.abs(s.contribution) * 90), up = s.contribution > 0; return `<li><span>${esc(s.name)}<small>${esc(s.value)}</small></span><i class="${up ? 'up' : 'down'}" style="--w:${w.toFixed(0)}%"></i><em class="${up ? 'up' : 'down'}">${up ? '↑ +' : '↓ −'}${Math.abs(s.contribution).toFixed(2).replace('.', ',')}</em></li>`; }).join('');
     const checks = (a.checks || []).map(c => `<li class="${c.result}"><b>${SRC[c.source] || c.source}</b><span>${esc(c.summary)}</span></li>`).join('');
-    const steps = (a.steps || []).map(s => `<li class="${s.status}"><b>${esc(s.title)}</b><span>${s.status === 'verified' ? 'подтверждено' + (s.verified_by ? ' · ' + esc(s.verified_by) : '') : s.status === 'submitted' ? 'документы на проверке' : 'клиент не дошёл'}${s.p != null ? ` · шанс ${Math.round(s.p * 100)}%` : ''}</span>${s.status === 'submitted' ? `<button type="button" class="btn sm" data-verify="${esc(s.step_id)}">Подтвердить</button>` : ''}</li>`).join('');
+    const steps = (a.steps || []).map(s => `<li class="${s.status}"><b>${esc(s.title)}</b><span>${s.status === 'verified' ? 'подтверждено' + (s.verified_by ? ' · ' + esc(s.verified_by) : '') : s.status === 'submitted' ? 'документы на проверке' : 'клиент ещё не дошёл'}${s.p != null ? ` · шанс ${Math.round(s.p * 100)}%` : ''}</span>${s.status === 'submitted' ? `<button type="button" class="btn sm" data-verify="${esc(s.step_id)}">Подтвердить</button>` : ''}</li>`).join('');
     const ev = (a.events || []).slice().reverse().slice(0, 12).map(e => `<li><time>${hhmm(e.ts)}</time><span><b>${esc(e.actor)}</b> ${esc(e.message || '')}</span></li>`).join('');
     const mr = a.status === 'manual_review';
     const route = (red.all || []).map(id => esc(R.stepName(id))).join(' → ');
@@ -496,15 +497,18 @@
         <span class="rpq-s ${ST_CLS(a.status)}">${esc(a.status_title)}</span></div>
       <p class="rpq-goal"><b>${esc(a.goal.what || GOAL_W[a.goal.type])}</b> · ${mln(a.goal.amount)} · через ${a.goal.deadline} дн.${a.goal.maxPay ? ' · платёж до ' + Math.round(a.goal.maxPay / 1000) + ' тыс./мес' : ''}${a.presigned ? ' · <span class="warn">подписано заранее</span>' : ''}</p>
       <section><span class="label">RedEngine · путь RedPriority</span>
-        <p class="rpq-route">${route || '—'}${red.days ? ` · ${red.days} дн. · уверенность ${Math.round((red.P || 0) * 100)}%` : ''}${d.partial ? ' · этап 1' : ''}</p>
+        <p class="rpq-route">${route || '—'}${red.days ? ` · ${red.days} дн. · шанс пройти ${d.partial ? 'путь к этапу 1' : 'весь путь'} ${Math.round((red.P || 0) * 100)}%` : d.partial ? ' · этап 1' : ''}</p>
+        ${red.P != null ? `<p class="rpq-say"><b>${Math.round(red.P * 100)}% — это шанс на старте:</b> что клиент пройдёт все шаги, считая от первого. Когда шаги пройдены, банк одобряет ${d.partial ? 'этап 1' : 'всю сумму'} — у клиента на лестнице это 100%.</p>` : ''}
         <ol class="rpq-moves">${moves}</ol></section>
       ${aiCard(d)}
       <section><span class="label">Проверки</span><ul class="rpq-checks">${checks || '<li class="fine">идут…</li>'}</ul></section>
-      ${sc.pd != null ? `<section><span class="label">Скоринг · CatBoost, монотонные ограничения</span>
-        <div class="rpq-kpi"><div><b class="${a.pd > 0.12 ? 'warn' : ''}">${pct1(sc.pd)}</b><span>PD 12 мес. · класс ${esc(sc.pd_band)}</span></div>
-        <div><b>±${(sc.pd_spread * 100).toFixed(1).replace('.', ',')} п.п.</b><span>разброс 5 моделей</span></div>
-        <div><b>${Math.round(sc.approval * 100)}%</b><span>шанс напрямую</span></div></div>
-        <span class="fine">Что двигает PD (SHAP, лог-шансы):</span><ul class="rpq-shap">${shap}</ul></section>` : ''}
+      ${sc.pd != null ? `<section><span class="label">Скоринг · CatBoost с монотонными ограничениями</span>
+        <div class="rpq-kpi"><div><b class="${a.pd > 0.12 ? 'warn' : ''}">${pct1(sc.pd)}</b><span>PD — риск невозврата за 12 мес. · класс ${esc(sc.pd_band)}</span></div>
+        <div><b>±${(sc.pd_spread * 100).toFixed(1).replace('.', ',')} п.п.</b><span>насколько расходятся 5 моделей</span></div>
+        <div><b>${Math.round(sc.approval * 100)}%</b><span>шанс одобрения сразу, одной заявкой</span></div></div>
+        <div class="rpq-shh"><b>Почему такой риск</b><span>SHAP · вклад в PD</span></div>
+        <p class="rpq-lg"><span><i class="up"></i>красное — повышает риск</span><span><i class="down"></i>серое — снижает</span><span>чем длиннее полоска, тем сильнее</span></p>
+        <ul class="rpq-shap">${shap}</ul></section>` : ''}
       <section><span class="label">Шаги маршрута</span><ul class="rpq-steps">${steps || '<li class="fine">появятся после решения</li>'}</ul></section>
       <section class="rpq-act">
         <button type="button" class="btn sm" data-a="take" ${a.assignee ? 'disabled' : ''}>Взять в работу</button>

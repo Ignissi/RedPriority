@@ -151,7 +151,7 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
       const askLine = await page.textContent('#pchipsW');
       await page.click('#goalForm button[type=submit]');
       await page.waitForFunction(() => __RP.ST.page === 2 && __RP.lastPl && __RP.lastPl.red, null, { timeout: 30000 });
-      ok(/ИИ уточняет: Закупить сырьё или купить оборудование/.test(askLine), `ambiguous → the question is shown and the route is built: ${askLine.trim().slice(0, 80)}`);
+      ok(/ИИ уточняет: Закупить сырьё или купить оборудование/.test(askLine) && /в поле «Что именно»/.test(askLine), `ambiguous → the question is shown and the route is built: ${askLine.trim().slice(0, 80)}`);
       await page.evaluate(() => __RP.go(1));
       // «Свой бизнес»: the jury describes a business, the model places it, the server computes its models
       await page.evaluate(() => __RP.go(1));
@@ -239,7 +239,7 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
   await page.click(`#rpq tr[data-id="${myId}"]`);
   await page.waitForSelector('#rpq .rpq-dh');
   const cardT = await page.textContent('#rpq .rpq-d');
-  ok(/PD 12 мес/.test(cardT) && /SHAP/.test(cardT) && /ФНС/.test(cardT) && /RedEngine/.test(cardT), 'card: checks, PD with SHAP, RedEngine moves');
+  ok(/PD — риск невозврата/.test(cardT) && /SHAP/.test(cardT) && /повышает риск/.test(cardT) && /ФНС/.test(cardT) && /RedEngine/.test(cardT), 'card: checks, PD with SHAP, RedEngine moves');
   await page.click('#rpq [data-a="take"]');
   await page.waitForFunction(() => __RPO.card && __RPO.card.assignee);
   await page.click('#rpq [data-a="approve"]');

@@ -765,7 +765,36 @@
   /* ---------- bank ---------- */
   .pb-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: end; }
   .pb-grid { margin-top: 30px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px; }
-  .pb-grid2 { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+  .pb-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .pb-col .stuck { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .pb-col .stuck .bnote { padding-top: 4px; }
+  .stk { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-around; gap: 14px; }
+  .stk > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 12px; align-items: baseline; }
+  .stk span { font: 600 13.5px var(--f-b); }
+  .stk b { font: 500 12.5px var(--f-m); color: #c3c6d1; }
+  .stk .tr { grid-column: 1 / -1; height: 8px; border-radius: 99px; background: rgba(255,255,255,.06); }
+  .stk .tr i { display: block; height: 100%; border-radius: inherit; background: rgba(255,255,255,.4); }
+  .stk .red b { color: #ff5a4e; }
+  .stk .red .tr i { background: var(--red); box-shadow: 0 0 10px rgba(239,49,36,.5); }
+  .bnote { margin: 10px 0 0; font-size: 13.5px; line-height: 1.5; color: #c3c6d1; }
+  .bnote.top { margin: -6px 0 16px; }
+  .bnote b { color: var(--fg); font-weight: 600; }
+  .plg { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: -4px 0 10px; font-size: 13px; color: #c3c6d1; }
+  .plg span { display: inline-flex; align-items: center; gap: 7px; }
+  .plg i { width: 11px; height: 11px; border-radius: 3px; background: rgba(255,255,255,.22); }
+  .plg i.r { background: var(--red); box-shadow: 0 0 8px rgba(239,49,36,.6); }
+  .plg b { color: var(--fg); font-weight: 600; }
+  .funnel { margin-top: 14px; }
+  .fun { display: grid; gap: 10px; }
+  .fun > div { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr) 110px; gap: 16px; align-items: center; }
+  .fun span { font-size: 14px; color: var(--fg); }
+  .fun .tr { height: 14px; border-radius: 99px; background: rgba(255,255,255,.05); }
+  .fun .tr i { display: block; height: 100%; border-radius: inherit; background: rgba(255,255,255,.28); }
+  .fun .red .tr i { background: linear-gradient(90deg, #a81d17, var(--red)); box-shadow: 0 0 12px rgba(239,49,36,.45); }
+  .fun b { font: 500 13.5px var(--f-m); text-align: right; white-space: nowrap; }
+  .ba .say { display: block; color: var(--fg); font-size: 13px; margin-bottom: 4px; }
+  .ba-note { margin: -6px 0 16px; font-size: 13.5px; line-height: 1.5; color: #c3c6d1; }
+  .ba-note b { color: var(--fg); font-weight: 600; }
   .ba { display: grid; grid-template-columns: 1fr 28px 1fr; gap: 10px; align-items: stretch; margin-bottom: 18px; }
   .ba > div { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: #0b0b0f; }
   .ba > div.after { border-color: var(--red); background: var(--red-soft); }
@@ -803,7 +832,9 @@
 
   @media (max-width: 1080px) {
     .p1-grid { grid-template-columns: 1fr; gap: 34px; }
-    .p3-grid, .p4-grid, .pb-grid, .pb-grid2 { grid-template-columns: 1fr; }
+    .p3-grid, .p4-grid, .pb-grid { grid-template-columns: 1fr; }
+    .fun > div { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+    .fun .tr { grid-column: 1 / -1; grid-row: 2; }
     .side { position: static; }
     .p3-head, .pb-head { grid-template-columns: 1fr; }
   }
@@ -1023,7 +1054,7 @@
           <div class="stage" id="stage">
             <svg class="map" id="map" viewBox="0 0 1180 640" role="img" aria-label="Пути к цели">
               <defs>
-                <filter id="glow" filterUnits="userSpaceOnUse" x="-40" y="-40" width="1260" height="720">
+                <filter id="glow" filterUnits="userSpaceOnUse" x="-40" y="-40" width="1260" height="850">
                   <feGaussianBlur stdDeviation="4" result="b"/>
                   <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
                 </filter>
@@ -1129,14 +1160,15 @@
       </div>
       <div class="kpis bk" id="bkKpi"></div>
       <p class="fine bksrc" id="bkSrc"></p>
+      <!-- two independent columns: the deal on the left, the conveyor and the bottlenecks stacked on the right — a card never stretches another -->
       <div class="pb-grid">
         <div class="card" id="deal"></div>
-        <div class="card pipe"><h3>Красный конвейер: выдачи по маршрутам, которых «напрямую» не было</h3><svg id="pipe" viewBox="0 0 640 250" role="img" aria-label="Будущие выдачи"></svg><p class="fine" style="margin-top:8px" id="pipeS">По месяцам: первая выдача маршрута — в свой день, остальное — когда маршрут дошёл до цели; сумма × шанс маршрута. Красный столбик — этот клиент.</p></div>
+        <div class="pb-col">
+          <div class="card pipe"><h3>Красный конвейер: деньги, которых без маршрута не было бы</h3><div class="plg" id="pipeL"></div><svg id="pipe" viewBox="0 0 640 250" role="img" aria-label="Будущие выдачи"></svg><p class="bnote" id="pipeS">Сколько миллионов банк выдаст клиентам, которым сразу не дал бы всю сумму. Каждая сумма уже умножена на шанс, что клиент пройдёт путь.</p></div>
+          <div class="card stuck"><h3>Где клиенты застревают</h3><div class="stk" id="stuck" role="img" aria-label="Узкие места"></div><p class="bnote">Если клиент сойдёт с маршрута — на каком шаге это вероятнее всего, по моделям M1 и M2. Красным — главное узкое место: сюда банк в первую очередь направляет менеджеров.</p></div>
+        </div>
       </div>
-      <div class="pb-grid2">
-        <div class="card funnel"><h3>Вторая жизнь заявки</h3><svg id="funnel" viewBox="0 0 560 230" role="img" aria-label="Воронка"></svg></div>
-        <div class="card stuck"><h3>Где клиенты застревают</h3><svg id="stuck" viewBox="0 0 560 230" role="img" aria-label="Узкие места"></svg><p class="fine" style="margin-top:8px">Доля ожидаемых сходов с маршрута по шагам — по моделям M1 и M2. Сюда банк направляет менеджеров и упрощения процесса.</p></div>
-      </div>
+      <div class="card funnel"><h3>Вторая жизнь заявки</h3><p class="bnote top">Что происходит с заявками, на которые банк сразу ответил бы «нет» на всю сумму.</p><div class="fun" id="funnel" role="img" aria-label="Воронка"></div></div>
       <div class="card" style="margin-top:14px"><h3>Клиенты на маршруте</h3><div class="tscroll"><table class="ctab" id="clientsTab"></table></div></div>
     </div>
   </section>
@@ -1502,6 +1534,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
           get docs() { return GP().form === 'asset' || guarLike() || (MODE === 'split' && SPLIT && SPLIT.kind === 'cycle') ? [['Письма или договоры с покупателями', 0]] : [['Выручка в эквайринге Альфы', 1, 'уже в банке']]; },
           gives: () => `${payer()} берёт часть платежа на себя`, },
   };
+  const S_BASE = Object.fromEntries(Object.keys(S).map(k => [k, S[k].p]));   // the product table before M2: an average company (the step tooltip compares with it)
   // the graph of the first version
   const POS_BASE = { start: [90, 320], od: [330, 180], fk: [550, 88], ls: [760, 180], gr: [330, 320], ob: [580, 320], cr: [830, 320],
                      zl: [470, 440], gg: [690, 440], c1: [330, 550], pm: [580, 550], c2: [830, 550], goal: [1090, 320] };
@@ -2579,8 +2612,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     w.innerHTML = g.invalid ? `ИИ не понял цель: ${esc(ai.clarify || 'напишите, что покупаете и для чего')}`
       : g.pending ? (aiReading() ? READING : esc(AI_SAY[AI.state] || 'Цель своими словами читает языковая модель на стенде.') + ' Здесь работают три демо-цели.')
       : g.unrelated ? `${esc(ai.clarify || 'Это не про ваш нынешний бизнес.')} <button type="button" class="lnk" id="pNewDir">Да, это новое направление</button>`
-      : ai && ai.type_hint && ai.type_hint !== G.type && CLASS[ai.type_hint] && !ai.confirmed ? `Похоже, это «${esc(CLASS[ai.type_hint].label)}»${ai.category ? ` (${esc(ai.category)})` : ''}${ai.clarify ? `. ИИ уточняет: ${esc(ai.clarify)}` : ''} — <button type="button" class="lnk" id="pSwitch">переключить</button> · <button type="button" class="lnk" id="pKeep">оставить «${esc(CLASS[G.type].label)}»</button>`
-      : ai && ai.clarify ? `ИИ уточняет: ${esc(ai.clarify)} Пока читаем так — поправьте плашку, если иначе.`
+      : ai && ai.type_hint && ai.type_hint !== G.type && CLASS[ai.type_hint] && !ai.confirmed ? `Похоже, это «${esc(CLASS[ai.type_hint].label)}»${ai.category ? ` (${esc(ai.category)})` : ''}${ai.clarify ? `. ИИ уточняет: ${esc(ai.clarify)} Ответьте в поле «Что именно» или ` : ' — '}<button type="button" class="lnk" id="pSwitch">переключить</button> · <button type="button" class="lnk" id="pKeep">оставить «${esc(CLASS[G.type].label)}»</button>`
+      : ai && ai.clarify ? `ИИ уточняет: ${esc(ai.clarify)} Уточните в поле «Что именно» — ИИ прочитает цель заново.`
       : '';
     w.hidden = !w.innerHTML; w.classList.toggle('ask', g.unrelated);
     if ($('pNewDir')) $('pNewDir').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); confirmNewDir(); });
@@ -3487,8 +3520,9 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
         <div class="ba">
           <div><span class="k">Обычная заявка</span><b>${pct(direct)}</b><span>шанс одобрения кредита ${mln(A)} сразу — ${direct < 0.5 ? 'клиент, скорее всего, уйдёт в другой банк' : lastPl && lastPl.directWhy ? `но ${esc(lastPl.directWhy)} — RedPriority ведёт иначе` : 'RedPriority выбирает путь по сроку и цене'}</span></div>
           <div class="arrow"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M4 11h13m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-          <div class="after"><span class="k">${MODE === 'xfer' ? 'Маршрут с пересадкой' : MODE === 'split' ? { cycle: 'Линия по оборотам', stage: 'Очередями', liq: 'По частям' }[SPLIT.kind] : 'Маршрут RedPriority'}</span><b>${pct(m.P)}</b><span>${MODE === 'xfer' ? `сейчас ${mln(XFER.a)}, потом ${mln(A)} · клиент остаётся в Альфе на ${Math.round(m.days / 30)}+ мес. · два продукта вместо нуля` : MODE === 'split' ? `${mln(SPLIT.now)} сегодня · ${SPLIT.kind === 'cycle' ? `линия работает ${SPLIT.n} ${plural(SPLIT.n, 'оборот', 'оборота', 'оборотов')}` : SPLIT.kind === 'stage' ? 'очередь 2 — вторая выдача' : 'возобновляемый лимит'} · клиент остаётся` : `условное решение · выдача ${fmtL(m.days)} · клиент идёт по шагам и остаётся в Альфе`}</span></div>
+          <div class="after"><span class="k">${MODE === 'xfer' ? 'Маршрут с пересадкой' : MODE === 'split' ? { cycle: 'Линия по оборотам', stage: 'Очередями', liq: 'По частям' }[SPLIT.kind] : 'Маршрут RedPriority'}</span><b>${pct(m.P)}</b><span class="say">${lastPl && lastPl.partial ? 'шанс пройти путь к этапу 1' : 'шанс пройти весь путь'} — от первого шага до денег</span><span>${MODE === 'xfer' ? `сейчас ${mln(XFER.a)}, потом ${mln(A)} · клиент остаётся в Альфе на ${Math.round(m.days / 30)}+ мес. · два продукта вместо нуля` : MODE === 'split' ? `${mln(SPLIT.now)} сегодня · ${SPLIT.kind === 'cycle' ? `линия работает ${SPLIT.n} ${plural(SPLIT.n, 'оборот', 'оборота', 'оборотов')}` : SPLIT.kind === 'stage' ? 'очередь 2 — вторая выдача' : 'возобновляемый лимит'} · клиент остаётся` : `условное решение · выдача ${fmtL(m.days)} · клиент идёт по шагам и остаётся в Альфе`}</span></div>
         </div>
+        <p class="ba-note"><b>${pct(m.P)} — это шанс на старте.</b> Когда клиент пройдёт все шаги, банк одобрит ${lastPl && lastPl.partial ? 'этап 1' : 'всю сумму'} — у клиента на лестнице это 100%.</p>
         <div class="nums">
           <div><span>Ценность сделки</span><b>+${th(value)}</b></div>
           <div><span>Ожидаемые потери</span><b>${th(el_)}</b></div>
@@ -3501,7 +3535,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     drawKpi(); drawPipe(m); drawFunnel(); drawStuck(); drawTable(m);
   }
   // the bank's page is computed: RedEngine and the models on a synthetic portfolio (tools/bank_portfolio.py, baked with the models)
-  const BANK = /*bank-baked*/{"n":240,"at":"2026-10-26","model":"rp-20261025-1220","kpi":{"carried":0.583,"carried_part":0.417,"fail":84,"products":1.6,"products_direct":1.3,"money":116.2,"money_n":49,"conf":3.8,"pd":0.0549},"funnel":[["Не дали бы «напрямую»",84],["Получили маршрут к цели",84],["Пройдут шаги · ожидание моделей",40.4],["Получат деньги за месяц · ожидание",30.9]],"stuck":[["Получить кредит",61],["Докредитование",16],["Экспресс-кредит",15],["Открыть счёт в Альфе",4],["Банковская гарантия под контракт",2]],"pipe":[183.7,0.0,0.0,4.3,6.3,40.2],"table":[["ИП Ахмедова Л. Р.","Летняя обувь",9000000.0,"Получить кредит","Получить кредит",5,0.866],["ИП Ахмедова Л. Р.","Ремонт торгового зала",6700000.0,"Экспресс-кредит → Два платежа в срок → Докредитование","Экспресс-кредит",173,0.845],["ИП Соколова А. В.","Сиропы и десерты",5100000.0,"Открыть счёт в Альфе → Получить кредит","Открыть счёт в Альфе",7,0.814],["ИП Зайцев К. М.","Игрушки к праздникам",7200000.0,"Получить кредит","Получить кредит",5,0.798],["ИП Орлова М. В.","Мячи и клюшки в прокат",2700000.0,"Получить кредит","Получить кредит",5,0.776]]}/*/bank-baked*/;
+  const BANK = /*bank-baked*/{"n":240,"at":"2026-10-26","model":"rp-20261025-1220","kpi":{"carried":0.583,"carried_part":0.417,"fail":84,"products":1.6,"products_direct":1.3,"money":116.2,"money_n":49,"conf":3.8,"pd":0.0549},"funnel":[["Всего таких заявок",84],["RedEngine построил им маршрут",84],["Пройдут все шаги — по оценке моделей",40.4],["Получат деньги в течение месяца — по оценке моделей",30.9]],"stuck":[["Получить кредит",61],["Докредитование",16],["Экспресс-кредит",15],["Открыть счёт в Альфе",4],["Банковская гарантия под контракт",2]],"pipe":[183.7,0.0,0.0,4.3,6.3,40.2],"table":[["ИП Ахмедова Л. Р.","Летняя обувь",9000000.0,"Получить кредит","Получить кредит",5,0.866],["ИП Ахмедова Л. Р.","Ремонт торгового зала",6700000.0,"Экспресс-кредит → Два платежа в срок → Докредитование","Экспресс-кредит",173,0.845],["ИП Соколова А. В.","Сиропы и десерты",5100000.0,"Открыть счёт в Альфе → Получить кредит","Открыть счёт в Альфе",7,0.814],["ИП Зайцев К. М.","Игрушки к праздникам",7200000.0,"Получить кредит","Получить кредит",5,0.798],["ИП Орлова М. В.","Мячи и клюшки в прокат",2700000.0,"Получить кредит","Получить кредит",5,0.776]]}/*/bank-baked*/;
   // the chance that the uplift is at least u, read from M3's quantiles (q10 · q50 · q90), linear between them
   function upChance(u, lo, up, hi) {
     const F = u <= lo ? 0.1 * Math.max(0, 1 - (lo - u) / Math.max(1e-6, up - lo)) : u <= up ? 0.1 + 0.4 * (u - lo) / Math.max(1e-6, up - lo)
@@ -3523,51 +3557,46 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   function drawKpi() {
     const k = BANK.kpi, pc = v => Math.round(v * 100) + '%', n1 = v => v.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
     $('bkKpi').innerHTML = `
-      <div class="kpi hot"><span class="label">Довели до цели</span><span class="v">${pc(k.carried)}</span><span class="s">заявок, которым «напрямую» банк не дал бы всю сумму, RedEngine провёл к цели целиком${k.carried_part ? ` · ещё ${pc(k.carried_part)} — до этапа 1` : ''}</span></div>
-      <div class="kpi"><span class="label">Уверенность банка</span><span class="v">×${n1(k.conf)}</span><span class="s">шанс маршрута против шанса «напрямую» на тех же заявках · M1 и M2</span></div>
-      <div class="kpi"><span class="label">Выдачи после «нет»</span><span class="v">${n1(k.money)} млн ₽</span><span class="s">ожидаемые выдачи по ${k.money_n} ${plural(k.money_n, 'цели', 'целям', 'целям')}, которые скоринг «напрямую» не пропустил бы · ${n1(k.products)} ${plural(Math.round(k.products), 'продукт', 'продукта', 'продуктов')} на клиента</span></div>
-      <div class="kpi"><span class="label">Риск на маршруте</span><span class="v">PD ${(k.pd * 100).toLocaleString('ru-RU', { maximumFractionDigits: 1 })}%</span><span class="s">в среднем по модели M0 · лимит банка 12%</span></div>`;
-    $('bkSrc').textContent = `Посчитано RedEngine и моделями ${BANK.model} на ${BANK.n} синтетических компаниях малого бизнеса · виды шагов пересадки — из сохранённых ответов ИИ для отрасли (производство, общепит, розница), остальные отрасли — без пересадок.`;
+      <div class="kpi hot"><span class="label">Довели до цели</span><span class="v">${pc(k.carried)}</span><span class="s">заявок, на которые банк сразу не дал бы всю сумму, RedEngine довёл до всей суммы.${k.carried_part ? ` Ещё ${pc(k.carried_part)} — до этапа 1.` : ''}</span></div>
+      <div class="kpi"><span class="label">Уверенность банка</span><span class="v">×${n1(k.conf)}</span><span class="s">во столько раз шанс получить деньги по маршруту выше, чем по обычной заявке (модели M1 и M2).</span></div>
+      <div class="kpi"><span class="label">Выдачи после «нет»</span><span class="v">${n1(k.money)} млн ₽</span><span class="s">столько банк ожидает выдать по ${k.money_n} ${plural(k.money_n, 'цели', 'целям', 'целям')}, на которые банк сразу ответил бы «нет». В среднем ${n1(k.products)} ${plural(Math.round(k.products), 'продукт', 'продукта', 'продуктов')} банка на клиента.</span></div>
+      <div class="kpi"><span class="label">Риск на маршруте</span><span class="v">PD ${(k.pd * 100).toLocaleString('ru-RU', { maximumFractionDigits: 1 })}%</span><span class="s">средний риск, что клиент не вернёт кредит за год (модель M0). Предел банка — 12%.</span></div>`;
+    $('bkSrc').textContent = `Посчитано RedEngine и моделями банка на ${BANK.n} вымышленных компаниях малого бизнеса. Пересадки — только в производстве, общепите и рознице: там виды шагов взяты из сохранённых ответов ИИ.`;
   }
   const MONTHS_S = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
   function drawPipe(m) {
     const svg = $('pipe'); svg.innerHTML = '';
-    const base = BANK.pipe;
-    const wk = m ? Math.min(5, Math.floor(m.days / 30)) : -1;   // months of the half-year horizon
-    const vals = base.map((v, i) => i === wk ? v + G.amount / 1e6 : v);
+    const base = BANK.pipe;   // the portfolio: money × the route's chance, by 30-day period from today (tools/bank_portfolio.py)
+    // this client in the same units and the same periods: the first money on its day, the rest when the route reaches the goal
+    const mine = base.map(() => 0), n1 = v => v.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
+    if (m) {
+      const cov = lastPl && lastPl.partial && MODE === 'split' ? SPLIT.covered : G.amount, first = Math.min(cov, m.firstSum || 0);
+      mine[Math.min(5, Math.floor(m.firstDay / 30))] += first * m.P / 1e6;
+      mine[Math.min(5, Math.floor(m.days / 30))] += (cov - first) * m.P / 1e6;
+    }
+    const vals = base.map((v, i) => v + mine[i]), me = mine.reduce((a, b) => a + b, 0);
     const top = Math.max(...vals, 1), step = top > 60 ? 50 : top > 30 ? 20 : 10, max = Math.ceil(top * 1.12 / step) * step;
-    const W = 640, H = 250, L = 34, B = 34, n = vals.length, bw = 64, gap = (W - L - n * bw) / n;
-    Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step).forEach(g => { const y = H - B - (H - B - 20) * g / max; el('line', { x1: L, x2: W, y1: y, y2: y, stroke: 'rgba(255,255,255,.06)' }, svg); const t = el('text', { x: L - 8, y: y + 4, 'text-anchor': 'end', fill: '#5f6270', style: 'font:500 10.5px JetBrains Mono,monospace' }, svg); t.textContent = g; });
+    const W = 640, H = 250, L = 34, B = 34, n = vals.length, bw = 64, gap = (W - L - n * bw) / n, k = (H - B - 20) / max;
+    Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step).forEach(g => { const y = H - B - k * g; el('line', { x1: L, x2: W, y1: y, y2: y, stroke: 'rgba(255,255,255,.06)' }, svg); const t = el('text', { x: L - 8, y: y + 4, 'text-anchor': 'end', fill: '#5f6270', style: 'font:500 10.5px JetBrains Mono,monospace' }, svg); t.textContent = g; });
+    const day = 864e5, t0 = Date.now(), D = d => { const x = new Date(t0 + d * day); return `до ${x.getDate()} ${MONTHS_S[x.getMonth()]}`; };
     vals.forEach((v, i) => {
-      const x = L + gap / 2 + i * (bw + gap), h = (H - B - 20) * v / max, y = H - B - h;
-      el('rect', { x, y, width: bw, height: h, rx: 6, fill: `rgba(239,49,36,${0.28 + 0.07 * i})` }, svg);   // the portfolio's routes: red — they are RedPriority's
-      if (i === wk) { const hh = (H - B - 20) * (G.amount / 1e6) / max; el('rect', { x, y, width: bw, height: hh, rx: 6, fill: '#ef3124', style: 'filter:drop-shadow(0 0 8px rgba(239,49,36,.6))' }, svg); }
-      const t = el('text', { x: x + bw / 2, y: y - 8, 'text-anchor': 'middle', fill: i === wk ? '#ef3124' : '#9a9dab', style: 'font:500 11px JetBrains Mono,monospace' }, svg); t.textContent = v.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
-      const d = el('text', { x: x + bw / 2, y: H - 12, 'text-anchor': 'middle', fill: '#9a9dab', style: 'font:500 11px Manrope,sans-serif' }, svg); d.textContent = MONTHS_S[(new Date().getMonth() + i) % 12];
+      const x = L + gap / 2 + i * (bw + gap), y = H - B - k * v, hm = k * mine[i];
+      el('rect', { x, y: y + hm, width: bw, height: Math.max(0, k * base[i]), rx: 6, fill: 'rgba(255,255,255,.22)' }, svg);   // all the clients on a route: grey
+      if (mine[i] > 0) el('rect', { x, y, width: bw, height: Math.max(3, hm), rx: 3, fill: '#ef3124', style: 'filter:drop-shadow(0 0 8px rgba(239,49,36,.7))' }, svg);   // this client: red, on top
+      const t = el('text', { x: x + bw / 2, y: y - 8, 'text-anchor': 'middle', fill: mine[i] > 0 ? '#ff5a4e' : '#c3c6d1', style: 'font:500 11px JetBrains Mono,monospace' }, svg); t.textContent = n1(v);
+      const d = el('text', { x: x + bw / 2, y: H - 12, 'text-anchor': 'middle', fill: '#9a9dab', style: 'font:500 11px Manrope,sans-serif' }, svg); d.textContent = D(30 * (i + 1) - 1);
     });
-    const u = el('text', { x: W, y: 12, 'text-anchor': 'end', fill: '#5f6270', style: 'font:500 11px Manrope,sans-serif' }, svg); u.textContent = 'млн ₽ к выдаче · сумма × шанс маршрута';
+    const u = el('text', { x: L - 8, y: 10, 'text-anchor': 'start', fill: '#5f6270', style: 'font:500 11px Manrope,sans-serif' }, svg); u.textContent = 'млн ₽';
+    $('pipeL').innerHTML = `<span><i></i>все клиенты на маршруте</span><span><i class="r"></i><b>${esc(CO.name)}</b>${m ? ` — ${n1(me)} млн ₽` : ' — маршрута пока нет'}</span>`;
   }
-  function drawFunnel() {
-    const svg = $('funnel'); svg.innerHTML = '';
+  function drawFunnel() {   // label · bar · number, in HTML: the label never runs out of a short bar
     const rows = BANK.funnel, top = rows[0][1] || 1;
-    rows.forEach(([t, v], i) => {
-      const y = 12 + i * 54, w = Math.max(8, 520 * v / top);
-      el('rect', { x: 0, y, width: w, height: 38, rx: 10, fill: i === 0 ? 'rgba(255,255,255,.1)' : i === 3 ? '#ef3124' : `rgba(239,49,36,${0.25 + i * 0.12})` }, svg);
-      const a = el('text', { x: 14, y: y + 24, fill: '#fff', style: 'font:600 13px Manrope,sans-serif' }, svg); a.textContent = t;
-      const b = el('text', { x: Math.max(w, 300) - 12 + (w < 300 ? 220 : 0), y: y + 24, 'text-anchor': 'end', fill: '#fff', style: 'font:500 13px JetBrains Mono,monospace' }, svg);
-      b.textContent = v.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + (i ? ` · ${Math.round(v / top * 100)}%` : '');
-    });
+    $('funnel').innerHTML = rows.map(([t, v], i) => `<div class="${i ? 'red' : ''}"><span>${esc(t)}</span><span class="tr"><i style="width:${Math.max(1.5, 100 * v / top).toFixed(1)}%"></i></span>`
+      + `<b>${v.toLocaleString('ru-RU', { maximumFractionDigits: 1 })}${i ? ` · ${Math.round(v / top * 100)}%` : ''}</b></div>`).join('');
   }
-  function drawStuck() {
-    const svg = $('stuck'); svg.innerHTML = '';
+  function drawStuck() {   // in HTML: the rows share the column's height, so the card under the conveyor ends with the deal card
     const rows = BANK.stuck, mx = Math.max(...rows.map(r => r[1]), 1);
-    rows.forEach(([t, v], i) => {
-      const y = 10 + i * 44;
-      const a = el('text', { x: 0, y: y + 15, fill: '#f3f4f8', style: 'font:600 13px Manrope,sans-serif' }, svg); a.textContent = t;
-      el('rect', { x: 0, y: y + 22, width: 520, height: 8, rx: 4, fill: 'rgba(255,255,255,.06)' }, svg);
-      el('rect', { x: 0, y: y + 22, width: 520 * v / mx, height: 8, rx: 4, fill: i === 0 ? '#ef3124' : 'rgba(255,255,255,.4)' }, svg);
-      const b = el('text', { x: 560, y: y + 15, 'text-anchor': 'end', fill: '#9a9dab', style: 'font:500 12px JetBrains Mono,monospace' }, svg); b.textContent = v + '%';
-    });
+    $('stuck').innerHTML = rows.map(([t, v], i) => `<div class="${i ? '' : 'red'}"><span>${esc(t)}</span><b>${v}%</b><span class="tr"><i style="width:${Math.max(1.5, 100 * v / mx).toFixed(1)}%"></i></span></div>`).join('');   // red: the main bottleneck
   }
   function drawTable(m) {
     const rows = [

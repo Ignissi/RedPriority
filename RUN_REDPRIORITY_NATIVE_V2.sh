@@ -175,7 +175,7 @@ rp_compose build app
 rp_detect
 rp_compose up -d --wait db
 rp_compose up -d --force-recreate --no-deps --wait --wait-timeout 120 app
-printf '\nСайт: http://localhost:%s/?build=1.4.12\nПроект Docker: %s\nМодель: %s. Терминал модели оставить открытым.\n' "$rp_app_port" "$rp_project" "$rp_label"
+printf '\nСайт: http://localhost:%s/?build=1.4.13\nПроект Docker: %s\nМодель: %s. Терминал модели оставить открытым.\n' "$rp_app_port" "$rp_project" "$rp_label"
 rp_compose exec -T app python - "${rp_image#redpriority:}" <<'PY'
 import json, sys, urllib.request
 expected = sys.argv[1]   # the version compose built — the one tag in docker-compose.yml, never a number typed here
