@@ -33,7 +33,7 @@ from datetime import datetime, timezone
 from . import settings
 from .engine.goal_nb import T
 
-PROMPT_VERSION = "rp-llm-9"
+PROMPT_VERSION = "rp-llm-10"
 TYPES = ["equipment", "working", "expand", "tender", "gap"]
 OPS_X = ["part", "rent", "used", "demand", "bottleneck"]
 SLOTS = ["now", "after6", "contract"]
@@ -259,10 +259,19 @@ def _company_line(c: dict) -> str:
             + (f" ({c['okved_title']})" if c.get("okved_title") else "") + ".")
 
 
-def _goal_line(g: dict) -> str:
+def _goal_line(g: dict, with_tile: bool = True) -> str:
     # no «ради чего» here: one goal has one reading, whichever reason chip the client taps later — the screen and the server
     # must read the same answer (the reasons themselves are something the model proposes, see GOAL_RULES)
-    return json.dumps({"что нужно": str(g.get("what") or "")[:80], "плитка цели": TYPE_RU[g["type"]]}, ensure_ascii=False)
+    d = {"что нужно": str(g.get("what") or "")[:80]}
+    if with_tile:
+        d["плитка цели"] = TYPE_RU[g["type"]]
+    return json.dumps(d, ensure_ascii=False)
+
+
+def _words_line(g: dict) -> str:
+    """The first reading sees the client's words only. The tile is not a hint: given one, the model bends the goal to it
+    («флаг» under «транспорт» became a car) and then approves its own bending — so the tile is compared in code instead."""
+    return json.dumps({"что нужно": str(g.get("what") or "")[:80]}, ensure_ascii=False)
 
 
 WHY_RU = {"speed": "быстрее выпуск", "orders": "больше заказов", "replace": "заменить старое", "new": "новое направление", "season": "сезон",
@@ -277,18 +286,23 @@ WHY_RU = {"speed": "быстрее выпуск", "orders": "больше зак
 # properties from them, not the other way round.
 LABEL = {"type": "string", "minLength": 3, "maxLength": 40}
 GOAL_SCHEMA = {"type": "object", "additionalProperties": False,
-               "required": ["about", "reading", "valid", "related", "type", "fits", "category", "props", "labels", "reasons", "clarify"], "properties": {
+               "required": ["valid", "related", "type", "clarify", "about", "reading", "category", "props", "labels", "reasons"], "properties": {
+    "valid": {"type": "boolean"}, "related": {"type": "boolean"}, "type": {"type": "string", "enum": TYPES},
+    "clarify": {"type": "string", "maxLength": 140},
     "about": {"type": "string", "maxLength": 80}, "reading": {"type": "string", "maxLength": 140},
-    "valid": {"type": "boolean"}, "related": {"type": "boolean"}, "type": {"type": "string", "enum": TYPES}, "fits": {"type": "boolean"},
     "category": {"type": "string", "maxLength": 50},
     "props": {"type": "object", "additionalProperties": False, "required": list(PROPS), "properties": {k: {"type": "string", "enum": v} for k, v in PROPS.items()}},
     "labels": {"type": "object", "additionalProperties": False, "required": list(PROPS), "properties": {
         k: {"type": "object", "additionalProperties": False, "required": v, "properties": {x: LABEL for x in v}} for k, v in PROPS.items()}},
     "reasons": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"type": "object", "additionalProperties": False, "required": ["code", "label"],
-                "properties": {"code": {"type": "string", "enum": REASONS}, "label": LABEL}}},
-    "clarify": {"type": "string", "maxLength": 140}}}
+                "properties": {"code": {"type": "string", "enum": REASONS}, "label": LABEL}}}}}
 
-GOAL_RULES = """КАК ЧИТАТЬ ЦЕЛЬ. Решай по смыслу всей фразы, а не по отдельным словам. Отвечай по порядку полей. Не додумывай того, чего в словах клиента нет: ни покупки помещения или земли, ни ремонта, ни оборудования. Не копируй примеры из этой инструкции — пиши про бизнес клиента.
+GOAL_RULES = """КАК ЧИТАТЬ ЦЕЛЬ. Решай по смыслу всей фразы, а не по отдельным словам. Отвечай строго по порядку полей: сначала три ворот, потом чтение. Не додумывай того, чего в словах клиента нет: ни покупки помещения или земли, ни транспорта, ни ремонта, ни оборудования. Не копируй примеры из этой инструкции — пиши про бизнес клиента.
+
+ВОРОТА 1 · valid — есть ли в словах клиента хоть один предмет, работа, услуга, товар, изделие или обязательство, которые можно купить, заказать или обеспечить? Есть — true. Нет — false: бессмыслица, набор букв, шутка, приветствие, просьба о помощи, «нужны деньги», «срочно», «расширение» без предмета. При false ничего не выдумывай: about — «не названо», props — любые, labels — короткие общие слова.
+ВОРОТА 2 · related — true, если цель про нынешний бизнес компании (его рост, новые услуги, новое помещение, его изделия); false — новое направление, не связанное с тем, чем компания занимается сейчас (поле для гольфа у кофейни).
+ВОРОТА 3 · type — к какой плитке цель относится ПО СМЫСЛУ СЛОВ КЛИЕНТА: equipment — оборудование, техника, транспорт; working — товар, сырьё, материалы, расходники, спецодежда; expand — помещение, точка, филиал, ремонт; tender — контракт, тендер, гарантия; gap — зарплата, налоги, аренда, разрыв до оплаты. Какую плитку нажал клиент, ты не знаешь и не угадываешь: код сравнит твой ответ с его выбором сам.
+clarify — один короткий вопрос клиенту, когда он нужен, иначе пустая строка. Он нужен: при valid=false («Что именно вы хотите купить или заказать?»); при related=false («Это новое направление?»); и когда слова честно допускают два прочтения — названо изделие или услуга бизнеса, а не покупка («печеньки» у кондитера: закупить сырьё или купить оборудование для выпуска?), или покупка против аренды или ремонта. Тогда всё равно выбери самое прямое прочтение и прочитай цель до конца: изделие бизнеса без уточнения — это товар и сырьё для него.
 
 about — сначала назови, ЧТО ИМЕННО появится у бизнеса за эти деньги, и в какой форме: «своё помещение — второй этаж здания», «вторая кофемашина», «ремонт номеров», «товар на сезон», «деньги на зарплату до оплаты заказчика», «банковская гарантия по контракту». Всё остальное выводи из about.
 reading — одна фраза без чисел для клиента: что он получит и зачем это бизнесу.
@@ -319,19 +333,15 @@ pledge — self: то, что покупают, само может быть з�
 labels — кнопки для клиента: для КАЖДОГО свойства все его варианты, переформулированные под эту цель и этот бизнес. Два—шесть слов, по-русски, без цифр (числа — словами), без кавычек. Кнопка называет то же, что её код, только конкретно для этого бизнеса: cash — работы, запуск или проект; asset — покупка вещи или помещения в собственность; liq — товар, сырьё или деньги на оборот; guar — гарантия банка; и так же для остальных свойств. Если вариант к этой цели не подходит, всё равно напиши, что он значил бы здесь при другом прочтении (для ремонта pledge.self — «Мебель и техника станут залогом»), а не бессмыслицу («ремонт станет залогом»); никаких пометок вроде «не подходит» и никаких скобок — какой вариант верен, уже сказано в props. Выбранный в props вариант — самый точный. Пример для «второй этаж» у танцевальной студии: form.asset «Покупка этажа в собственность», form.cash «Ремонт или запуск этажа», form.liq «Деньги на аренду и оборот», form.guar «Гарантия банка, а не деньги»; pledge.self «Этаж станет залогом», pledge.none «Залогом не станет». Пример для «вторая кофемашина» у кофейни: effect.rev «Больше чашек в час», effect.save «Дешевле обслуживание», effect.keep «Без простоев кофейни»; lag.0 «С первого дня», lag.1 «Через месяц — после наладки», lag.3 «Через три месяца и дольше».
 reasons — от одной до четырёх причин, ради которых этому бизнесу правда нужна эта цель, самые вероятные — первыми. code — смысл из списка ниже (одна причина — один код, без повторов); label — та же причина словами этого бизнеса, два—шесть слов: для танцевальной студии код assort — «Три новых стиля танцев», queue — «Вечерние группы без очереди». Не бери причину, которая противоречит цели: у второго этажа того же здания нет «нового района». Если подходящих меньше четырёх — дай меньше, не придумывай.
 
-valid — true, если это осмысленная цель бизнеса, на которую берут деньги или гарантию; false — только бессмыслица, шутка, набор символов или не цель. Цель, не похожая на нынешний бизнес компании, — всё равно valid=true.
-related — true, если цель про нынешний бизнес компании (в том числе его рост, новые услуги, новое помещение); false — если это новое направление, не связанное с тем, чем компания занимается сейчас (например, поле для гольфа у кофейни).
-type — к какой плитке цель ближе всего по смыслу: equipment — оборудование и транспорт; working — товар и сырьё; expand — помещение, точка, расширение; tender — контракт и гарантия; gap — зарплата, налоги, разрыв.
-fits — true, если цель подходит под плитку, которую выбрал клиент; false — если клиент вписал её не туда.
 category — своими словами, к чему цель относится, два—четыре слова.
-clarify — один короткий вопрос клиенту, если valid=false, если related=false (новое ли это направление) или если слова клиента честно можно понять двумя способами (купить или арендовать, купить или отремонтировать); иначе пустая строка. Даже с вопросом выбери в props самое прямое прочтение слов клиента."""
+"""
 GOAL_RULES += ("\nСписок причин (code — смысл): " + "; ".join(f"{c} — {WHY_RU[c]}" for c in REASONS if c in WHY_RU) + ".")
 
 
 def _goal_check(d: dict) -> tuple[dict, list[str]]:
     """Validate one answer; returns the cleaned answer and the fields that must be rewritten (empty — all good)."""
     _required(d, GOAL_SCHEMA["required"])
-    if (type(d["valid"]) is not bool or type(d["related"]) is not bool or type(d["fits"]) is not bool or d["type"] not in TYPES
+    if (type(d["valid"]) is not bool or type(d["related"]) is not bool or d["type"] not in TYPES
             or not isinstance(d["props"], dict) or not isinstance(d["labels"], dict) or not isinstance(d["reasons"], list)
             or any(not isinstance(d[k], str) for k in ("about", "category", "reading", "clarify"))):
         raise ValueError("invalid goal fields")
@@ -366,17 +376,37 @@ def _goal_check(d: dict) -> tuple[dict, list[str]]:
     if not reasons:
         raise ValueError("no reason from the catalogue")
     valid, related = d["valid"], d["related"]
-    out = {"valid": valid, "related": related, "type_hint": d["type"], "fits": d["fits"], "about": words_only(d["about"], 80),
+    out = {"valid": valid, "related": related, "type_hint": d["type"], "about": words_only(d["about"], 80),
            "category": words_only(d["category"], 50), "props": props, "labels": labels, "reasons": reasons[:4], "reason_labels": rl,
            "reading": words_only(d["reading"], 140), "clarify": words_only(d["clarify"], 140) if (not valid or not related or d["clarify"]) else ""}
+    if not valid:   # nothing invented stands behind an invalid goal: no buttons, no reasons — only the question
+        bad = [x for x in bad if x.startswith("props")]
+        out["labels"], out["reasons"], out["reason_labels"] = {}, [], {}
+        if not out["clarify"]:
+            out["clarify"] = "Что именно вы хотите купить или заказать?"
     return out, bad
 
 
-def understand_goal(company: dict, goal: dict) -> dict:
-    k = key_of("goal", company["inn"], goal["type"], goal.get("what"))
+def understand_goal(company: dict, goal: dict, confirm: bool = False) -> dict:
+    """The six properties of a goal in the client's own words.
+
+    First reading (confirm=False): the words and the business only — the tile the client tapped is NOT in the prompt. The
+    answer names the tile the goal belongs to by meaning; the code compares it with the tapped one (fits) and the screen
+    offers to switch. One reading per words, whatever tile is tapped.
+    Second reading (confirm=True): the client has insisted on the tapped tile («оставить»): now the tile goes in — as the
+    client's confirmed intent, not as a hint — and the goal is read under it («печеньки» на плитке оборудования →
+    оборудование для выпуска печенья)."""
+    tile = goal["type"]
+    k = key_of("goal", company["inn"], "confirm:" + tile if confirm else "-", goal.get("what"))
 
     def ask():
-        user = _company_line(company) + "\nЦель клиента (данные): " + _goal_line(goal) + "\n\n" + GOAL_RULES
+        if confirm:
+            user = (_company_line(company) + "\nЦель клиента (данные): " + _words_line(goal)
+                    + f"\nКлиент подтвердил, что эта цель — про плитку «{TYPE_RU[tile]}». Прочитай её именно так: что из слов клиента нужно купить, "
+                      f"заказать или обеспечить в рамках «{TYPE_RU[tile]}». Это подтверждённое намерение клиента, а не подсказка: в type поставь {tile}, "
+                      "ничего сверх слов клиента не добавляй (никакого транспорта, помещения или техники, которых он не называл).\n\n" + GOAL_RULES)
+        else:
+            user = _company_line(company) + "\nЦель клиента (данные): " + _words_line(goal) + "\n\n" + GOAL_RULES
         out, bad = _goal_check(_chat(SYSTEM, user, GOAL_SCHEMA, 1400))
         if bad:   # one correction round, naming exactly what is wrong; never a silent stock phrase in place of the model's words
             out, bad = _goal_check(_chat(SYSTEM, user + "\n\nВ прошлом ответе есть ошибки — исправь их и ответь заново полностью. "
@@ -384,8 +414,14 @@ def understand_goal(company: dict, goal: dict) -> dict:
                                          + "; ".join(bad) + ".", GOAL_SCHEMA, 1400))
             if bad:
                 raise ValueError("labels: " + ", ".join(bad))
+        if confirm:
+            out["type_hint"] = tile
+        out["confirmed"] = confirm
         return out
-    return _answer("goal", k, ask)
+    a = _answer("goal", k, ask)
+    if a.get("state") == "ok":   # the tile verdict is the code's, per request: the same reading serves every tile
+        a = dict(a, fits=a.get("type_hint") == tile)
+    return a
 
 
 # ------------------------------------------------------------------ 2. candidate steps and next goals

@@ -20,11 +20,11 @@ FONTS_OLD = [
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n',
     '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">\n',
 ]
-WRAP = ["choosePath", "markDone", "sign", "renderPlan", "renderBank", "go", "renderRoute"]
+WRAP = ["choosePath", "markDone", "sign", "renderPlan", "renderBank", "go", "renderRoute", "confirmTile"]
 ANCHOR = "  // ================= init =================\n"
 HOOK = """  // ================= online hook (served build only — tools/build_frontend.py) =================
   window.__RP = {
-    G, ST, S, COMPANIES, OPS, STATION_TXT, GOAL_AI, NEXT_AI, NEWDIR, AI, ML_BAKED, customWhat: () => customWhat(),
+    G, ST, S, COMPANIES, OPS, STATION_TXT, GOAL_AI, NEXT_AI, NEWDIR, CONFIRM, AI, ML_BAKED, customWhat: () => customWhat(),
     goalKey: () => goalKey(), mlOf: () => mlOf(), applyML: () => applyML(), stationWords: () => stationWords(), nextSlots: () => nextSlots(),
     payFloor: () => payFloor(), syncProps: () => syncProps(), renderNext: () => renderNext(), appr: (...a) => appr(...a), st0: () => st0(),
     GP: () => GP(), get TRACE() { return TRACE; }, directP: () => directP(), CAP: () => CAP(), limitOf: () => limitOf(), PROP,

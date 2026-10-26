@@ -15,7 +15,7 @@ LABELS = {"form": {"cash": "Ремонт и запуск", "asset": "Своё п
           "effect": {"rev": "Новые клиенты", "save": "Меньше расходов", "keep": "Без сбоев"},
           "lag": {"0": "С первого дня", "1": "Через месяц", "3": "Через три месяца"},
           "pledge": {"self": "Станет залогом", "none": "Залогом не станет"}}
-VALID = {"about": "Новая мастерская под ключ", "labels": LABELS, "valid": True, "related": True, "fits": True, "type": "expand", "category": "Новая точка", "reading": "Запуск бизнеса",
+VALID = {"about": "Новая мастерская под ключ", "labels": LABELS, "valid": True, "related": True, "type": "expand", "category": "Новая точка", "reading": "Запуск бизнеса",
          "reasons": [{"code": "area", "label": "Мастерская в новом районе"}, {"code": "queue", "label": "Без очереди на ремонт"}], "clarify": "", "props": {"form": "cash", "split": "stages", "repeat": "once", "effect": "rev", "lag": "1", "pledge": "none"}}
 STEPS = {"actions": [
     {"op": op, "what": what, "short": what, "why": "Подтверждает спрос", "cond": "Есть заказ", "unknown": "Условия заказа", "fit": []}
@@ -65,14 +65,14 @@ def test_repeated_truncation_is_error_and_not_cached(monkeypatch):
     assert not llm._mem
 
 
-@pytest.mark.parametrize('field', ['about', 'valid', 'related', 'fits', 'type', 'props', 'labels', 'reasons', 'reading', 'category', 'clarify'])
+@pytest.mark.parametrize('field', ['about', 'valid', 'related', 'type', 'props', 'labels', 'reasons', 'reading', 'category', 'clarify'])
 def test_missing_goal_field_is_not_success(monkeypatch, field):
     answer = copy.deepcopy(VALID); del answer[field]
     monkeypatch.setattr(llm, '_chat', lambda *args: answer)
     assert llm.understand_goal(CO, GOAL)['state'] == 'error'
 
 
-@pytest.mark.parametrize('field,value', [('valid', 'true'), ('related', 'yes'), ('fits', 1), ('type', 'invented'), ('props', []), ('reasons', ['invented'])])
+@pytest.mark.parametrize('field,value', [('valid', 'true'), ('related', 'yes'), ('type', 'invented'), ('props', []), ('reasons', ['invented'])])
 def test_invalid_goal_field_is_not_success(monkeypatch, field, value):
     answer = copy.deepcopy(VALID); answer[field] = value
     monkeypatch.setattr(llm, '_chat', lambda *args: answer)
@@ -117,7 +117,7 @@ def test_cache_still_reuses_same_goal(monkeypatch):
     monkeypatch.setattr(llm, '_chat', chat)
     first = llm.understand_goal(CO, dict(GOAL, why='new'))
     assert llm.understand_goal(CO, dict(GOAL, why='replace')) == first
-    assert llm.cached('goal', CO['inn'], GOAL['type'], GOAL['what']) == first
+    assert dict(llm.cached('goal', CO['inn'], '-', GOAL['what']), fits=True) == first   # keyed by the words: the tile is compared per request
     assert len(calls) == 1 and first['related'] is True and first['reasons'] == ['area', 'queue']
 
 
@@ -158,3 +158,37 @@ def test_inconsistent_props_get_one_named_correction(monkeypatch):
     monkeypatch.setattr(llm, '_chat', lambda *args: copy.deepcopy(bad))
     llm._mem.clear()
     assert llm.understand_goal(CO, GOAL)['state'] == 'error'
+
+
+def test_tile_is_compared_in_code_not_by_the_model(monkeypatch):
+    """The first reading never sees the tapped tile: the same words give one reading, and «fits» is the code's comparison of
+    the model's tile with the tapped one — the model cannot bend a goal to a tile and then approve its own bending."""
+    calls = []
+    def chat(system, user, schema, n): calls.append(user); return copy.deepcopy(VALID)
+    monkeypatch.setattr(llm, '_chat', chat)
+    a = llm.understand_goal(CO, dict(GOAL, type='equipment'))
+    b = llm.understand_goal(CO, dict(GOAL, type='expand'))
+    assert len(calls) == 1 and 'плитка' not in calls[0].split('КАК ЧИТАТЬ ЦЕЛЬ')[0], 'one reading for the words, no tile in the data'
+    assert a['type_hint'] == 'expand' and a['fits'] is False and b['fits'] is True
+    assert a['props'] == b['props'] and a['labels'] == b['labels']
+
+
+def test_confirmed_tile_is_a_second_reading(monkeypatch):
+    """«Оставить» — the client insists on the tile: a second reading under it, keyed apart from the first."""
+    calls = []
+    def chat(system, user, schema, n): calls.append(user); return copy.deepcopy(dict(VALID, type='expand'))
+    monkeypatch.setattr(llm, '_chat', chat)
+    first = llm.understand_goal(CO, dict(GOAL, type='equipment'))
+    kept = llm.understand_goal(CO, dict(GOAL, type='equipment'), confirm=True)
+    assert len(calls) == 2 and 'подтвердил' in calls[1] and 'оборудование' in calls[1]
+    assert first['fits'] is False and kept['fits'] is True and kept['type_hint'] == 'equipment' and kept['confirmed'] is True
+
+
+def test_invalid_goal_carries_nothing_invented(monkeypatch):
+    """Not a goal («ыыыыы хелп»): valid=false comes first, and no buttons or reasons stand behind it — only the question."""
+    bad = copy.deepcopy(VALID); bad.update(valid=False, clarify='', about='станки и машины')
+    monkeypatch.setattr(llm, '_chat', lambda *args: copy.deepcopy(bad))
+    a = llm.understand_goal(CO, GOAL)
+    assert a['state'] == 'ok' and a['valid'] is False and a['labels'] == {} and a['reasons'] == [] and a['clarify']
+    order = list(llm.GOAL_SCHEMA['properties'])
+    assert order.index('valid') < order.index('type') < order.index('about') < order.index('props')

@@ -161,7 +161,7 @@
     const m = R.chosen(); if (!m) return null;
     const G = R.G, ST = R.ST;
     return JSON.stringify([innNow(), m.key, ST.xi || 0, ST.op || null, ST.prio, ST.pin || null, !!ST.refused, ST.gain ?? null,
-      G.type, G.what, G.amount, G.deadline, G.maxPay || null, !!G.noCol, !!G.noLease, G.why || null, G.over || {}, !!G.client, !!G.stmt, aiUsed(), R.NEWDIR.has(R.goalKey())]);
+      G.type, G.what, G.amount, G.deadline, G.maxPay || null, !!G.noCol, !!G.noLease, G.why || null, G.over || {}, !!G.client, !!G.stmt, aiUsed(), R.NEWDIR.has(R.goalKey()), R.CONFIRM.has(R.goalKey())]);
   }
   const reconcile = () => (O.chain = O.chain.then(doReconcile).catch(e => { console.warn('[RedPriority]', e.message); paint(); }));
   async function doReconcile() {
@@ -192,7 +192,7 @@
     const old = O.app; O.sig = sig;
     if (old && !FINAL.has(old.status)) await withdraw(old);
     const goal = { type: G.type, what: String(G.what || '').slice(0, 60), amount: Math.round(G.amount), deadline: Math.min(365, Math.max(1, Math.round(G.deadline))),
-      maxPay: G.maxPay || null, noCol: !!G.noCol, noLease: !!G.noLease, why: G.why || null, over: G.over || {}, newDir: R.NEWDIR.has(R.goalKey()) };
+      maxPay: G.maxPay || null, noCol: !!G.noCol, noLease: !!G.noLease, why: G.why || null, over: G.over || {}, newDir: R.NEWDIR.has(R.goalKey()), confirm: R.CONFIRM.has(R.goalKey()) };
     const a = await api('/api/applications', { method: 'POST', body: { goal }, tok });
     O.app = await api(`/api/applications/${a.id}/submit`, { method: 'POST', tok, body: {
       state: { prio: ST.prio || 'balance', op: ST.op || null, xi: ST.xi || 0, pin: ST.pin || null, refused: !!ST.refused, gain: ST.gain ?? null, ai: aiUsed() },
@@ -237,7 +237,7 @@
   // would be busy forever. It is asked again when the client edits the goal, or when the model comes back after «down».
   O.aiFail = {};
   const aiUsed = () => { const k = R.goalKey(); return { goal: !!R.GOAL_AI[k], steps: !!R.STATION_TXT[k] }; };
-  const aiBody = () => ({ inn: innNow(), type: R.G.type, what: String(R.G.what || '').slice(0, 60), why: R.G.why || null });
+  const aiBody = () => ({ inn: innNow(), type: R.G.type, what: String(R.G.what || '').slice(0, 60), why: R.G.why || null, confirm: R.CONFIRM.has(R.goalKey()) });
   let aiT; const aiSoon = (ms = 500) => { clearTimeout(aiT); aiT = setTimeout(aiSync, ms); };
   function setAI(state, model) { R.AI.state = state; if (model) R.AI.model = model; aiFooter(); }
   async function aiSync() {
@@ -245,7 +245,10 @@
     const key = R.goalKey(), body = aiBody();
     if (!body.what.trim()) return;
     const need = [['goal', R.GOAL_AI], ['steps', R.STATION_TXT]].filter(([t, box]) => !box[key] && !O.aiWait[t + key] && !O.aiFail[t + key]);
-    if (!need.length) return;
+    if (!need.length) {   // nothing to ask for this goal: «думает…» left by a goal that changed under a request must not stay on
+      if (R.AI.state === 'wait' && !Object.keys(O.aiWait).length) setAI(O.aiFail['goal' + key] || O.aiFail['steps' + key] ? 'error' : 'ok');
+      return;
+    }
     setAI('wait'); rerender();
     let fail = null;
     await Promise.all(need.map(async ([task]) => {
@@ -253,13 +256,13 @@
       try {
         const d = await api('/api/ai/' + task, { method: 'POST', body });
         if (d.state !== 'ok') { fail = d; O.aiFail[task + key] = d.state === 'error' ? 'error' : 'down'; return; }
-        if (task === 'goal') R.GOAL_AI[key] = { props: d.props, type_hint: d.type_hint, reading: d.reading, model: d.model, valid: d.valid !== false, related: d.related !== false, reasons: d.reasons || [], labels: d.labels || null, reason_labels: d.reason_labels || {}, fits: d.fits !== false, category: d.category || '', clarify: d.clarify || '' };
+        if (task === 'goal') R.GOAL_AI[key] = { props: d.props, type_hint: d.type_hint, reading: d.reading, model: d.model, valid: d.valid !== false, related: d.related !== false, reasons: d.reasons || [], labels: d.labels || null, reason_labels: d.reason_labels || {}, fits: d.fits !== false, category: d.category || '', clarify: d.clarify || '', confirmed: !!d.confirmed };
         else { R.STATION_TXT[key] = { rows: d.rows, model: d.model }; R.NEXT_AI[key] = { rows: d.next || [], model: d.model }; }
         R.AI.model = d.model;
       } catch (e) { fail = { state: 'down', reason: e.message }; O.aiFail[task + key] = 'down'; }
       finally { delete O.aiWait[task + key]; }
     }));
-    if (key !== R.goalKey()) return;
+    if (key !== R.goalKey()) { if (!Object.keys(O.aiWait).length) aiSoon(0); return; }   // the goal changed meanwhile: the indicator follows the current goal, never stays «думает…»
     setAI(fail ? (fail.state === 'error' ? 'error' : 'down') : 'ok');
     if (!fail) {
       const g = R.GOAL_AI[key], n = (R.STATION_TXT[key] && R.STATION_TXT[key].rows.length) || 0;
@@ -312,6 +315,7 @@
   R.wrap('renderBank', (orig, ...a) => { orig(...a); bank(); });
   R.wrap('go', (orig, ...a) => { if (a[0] === 2) aiSoon(0); orig(...a); if (R.ST.page !== 'B') clearTimeout(O.qTimer); });
   R.wrap('renderRoute', (orig, ...a) => { orig(...a); aiSoon(300); });
+  R.wrap('confirmTile', (orig, ...a) => { orig(...a); O.aiFail = {}; aiSoon(0); });   // «оставить»: ask the model again, now under the confirmed tile
   // while the client is still typing the goal, the model is already reading it; a tile or a reason chip — the same
   document.addEventListener('input', e => { if (e.target && (e.target.id === 'gWhat' || e.target.id === 'pWhat')) { O.aiFail = {}; aiSoon(800); } });
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.gtile, .ng')) aiSoon(300); });

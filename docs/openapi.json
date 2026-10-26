@@ -3,7 +3,7 @@
   "info": {
     "title": "RedPriority API",
     "description": "Умный кредитный кабинет предпринимателя. Все данные синтетические, внешние сервисы — симуляторы.",
-    "version": "1.4.7"
+    "version": "1.4.10"
   },
   "paths": {
     "/health": {
@@ -1346,6 +1346,12 @@
               }
             ],
             "title": "Why"
+          },
+          "confirm": {
+            "type": "boolean",
+            "title": "Confirm",
+            "description": "Второе чтение: клиент настоял на плитке type — читать цель под неё",
+            "default": false
           }
         },
         "type": "object",
@@ -1648,6 +1654,12 @@
             "type": "boolean",
             "title": "Newdir",
             "description": "Клиент подтвердил: цель — новое направление, не про нынешний бизнес (ИИ ответил related=false)",
+            "default": false
+          },
+          "confirm": {
+            "type": "boolean",
+            "title": "Confirm",
+            "description": "Клиент настоял на своей плитке («оставить»): ИИ читает цель под неё как подтверждённое намерение",
             "default": false
           }
         },

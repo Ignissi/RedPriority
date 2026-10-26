@@ -3,7 +3,7 @@ PY      ?= python3.11
 VENV    ?= .venv
 BIN      = $(VENV)/bin
 URL     ?= http://localhost:8000
-IMG     ?= redpriority:1.4.9
+IMG     ?= redpriority:1.4.10
 -include .env
 LLM_MODEL := $(strip $(LLM_MODEL))
 

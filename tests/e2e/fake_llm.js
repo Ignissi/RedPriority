@@ -32,12 +32,15 @@ http.createServer((req, res) => {
         name: about.split(/\s+/).slice(0, 2).join(' '), title: about, clarify: /ыыы/.test(about) ? 'Чем занимается бизнес?' : '' }); }
     else if (/deadline_days/.test(q.messages.map(m => m.content).join(' '))) out = JSON.stringify({ type: 'working', what: 'Плита и фурнитура на сезон', amount: 3000000, deadline_days: 45 });   // reading a free-text goal
     else if (/Карточка заявки/.test(user)) out = JSON.stringify({ summary: 'Клиент идёт к цели маршрутом RedPriority; проверки без стоп-факторов.', check: ['документы по шагу маршрута'] });
-    else out = '<think>…</think>' + JSON.stringify({ type: /товар|сырь|расходник/.test(lw) ? 'working' : 'equipment',
+    else out = '<think>…</think>' + JSON.stringify({
+      // by the words alone (the tile is not in the prompt any more): a flag is goods on any tile — unless the client insisted («подтвердил»)
+      type: /подтвердил, что эта цель — про плитку «оборудование/.test(user) ? 'equipment' : /подтвердил, что эта цель — про плитку «точка/.test(user) ? 'expand'
+        : /товар|сырь|расходник|флаг|одежд/.test(lw) ? 'working' : /этаж|помещен|филиал/.test(lw) ? 'expand' : 'equipment',
       props: { form: 'asset', split: 'none', repeat: 'once', effect: 'rev', lag: '1', pledge: /стол|кресл|станок|печ/.test(lw) ? 'self' : 'none' }, reading: `${w} — вещь, которая приносит выручку`,
       // the fake answers like a model would for the test goals: «ыыы»-like noise is not a business goal
-      valid: !/^[^аеёиоуыэюя]*$|^(.)\1+$/.test(lw.replace(/[^а-яё]/g, '')), fits: true, category: 'оборудование для работы',
+      valid: !/^[^аеёиоуыэюя]*$|^(.)\1+$/.test(lw.replace(/[^а-яё]/g, '')) && !/^(нужны деньги|помогите|срочно|расширение)/.test(lw), category: /флаг/.test(lw) ? 'флаги на продажу' : 'оборудование для работы',
       // the fake plays the model's two answers the screen must handle: a new direction for this business, and a few reasons
-      related: !/гольф/.test(lw), clarify: /гольф/.test(lw) ? 'Это новое направление для вашего бизнеса?' : '',
+      related: !/гольф/.test(lw), clarify: /гольф/.test(lw) ? 'Это новое направление для вашего бизнеса?' : /печеньк/.test(lw) ? 'Закупить сырьё или купить оборудование для выпуска?' : '',
       about: w, labels: FAKE_LABELS(w),
       reasons: (/гольф/.test(lw) ? [['new', 'Новое направление'], ['area', 'Новый район']] : [['orders', 'Больше заказов'], ['speed', 'Быстрее выпуск']]).map(([code, label]) => ({ code, label })) });
     send(res, 200, { choices: [{ message: { content: out } }] });

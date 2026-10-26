@@ -53,7 +53,24 @@ WIDE = [
     ("Фитнес-клуб", "equipment", "тренажёры во второй зал", dict(form=A, split={"stages", "none"}, repeat="once", effect="rev", lag={"0", "1"}, pledge="self")),
     ("Автомойка", "equipment", "система оборотной воды", dict(form=A, split="none", repeat="once", effect="save", lag={"0", "1"}, pledge="self")),
 ]
-TOTAL = len(cases) + sum(len(g) for _, _, g in BUSINESSES) + len(WIDE)
+
+# Part 4 — the gates, on the cases the jury found by clicking: is it a goal at all; which tile by the words alone (the tapped
+# tile is NOT in the prompt — the code compares); an ambiguous product name gets a question and a provisional reading;
+# «оставить» — the client insists on the tile and the goal is read under it. Plus: no word in the buttons that is neither in
+# the client's words nor in the business (the tile's «транспорт» must not turn a saw into a truck).
+GATES = [
+    # business, tapped tile, words, expected: valid, type by meaning (set), clarify expected?, forbidden words in buttons/about
+    ("лесоруб", "equipment", "пилы", dict(valid=True, type={"equipment"}, ask=False, forbid=["транспорт", "автомоб", "машин", "авто "])),
+    ("лесоруб", "equipment", "одежда мастерам", dict(valid=True, type={"working"}, ask=False, forbid=["транспорт", "станк"])),
+    ("german flags selling", "equipment", "\"einz zwei drei\" flag", dict(valid=True, type={"working"}, ask=False, forbid=["автомоб", "машин", "транспорт", "авто "])),
+    ("леденцы", "equipment", "печеньки", dict(valid=True, type={"working", "equipment"}, ask=True, forbid=["автомоб", "авто ", "транспорт"])),
+    ("леденцы", "equipment", "сахаромешалка", dict(valid=True, type={"equipment"}, ask=False, forbid=["автомоб", "авто ", "транспорт"])),
+    ("леденцы", "equipment", "ыыыыы хелп!!!!", dict(valid=False)),
+    ("леденцы", "expand", "нужны деньги срочно", dict(valid=False)),
+    ("салон красоты", "expand", "расширение", dict(valid=False)),
+]
+KEEP = [("леденцы", "equipment", "печеньки")]   # «оставить оборудование»: the second reading under the confirmed tile
+TOTAL = len(cases) + sum(len(g) for _, _, g in BUSINESSES) + len(WIDE) + len(GATES) + len(KEEP)
 base = settings.LLM_URL.rstrip("/")
 try:
     response = httpx.get(base + "/models", timeout=5)
@@ -64,7 +81,8 @@ except Exception as exc:
 if settings.LLM_MODEL not in models:
     raise SystemExit(f"Ожидали модель {settings.LLM_MODEL}, сервер отдаёт {models}. Проверка остановлена.")
 print(f"Сервер: {base}\nМодель: {settings.LLM_LABEL or settings.LLM_MODEL} (имя на сервере: {settings.LLM_MODEL})\n"
-      f"Всего {TOTAL} случаев: часть 1 — {len(cases)} целей, часть 2 — {len(BUSINESSES)} своих бизнесов по 2 цели, часть 3 — {len(WIDE)} разных бизнесов (свойства и кнопки).\n"
+      f"Всего {TOTAL} случаев: часть 1 — {len(cases)} целей, часть 2 — {len(BUSINESSES)} своих бизнесов по 2 цели, часть 3 — {len(WIDE)} разных бизнесов (свойства и кнопки), "
+      f"часть 4 — {len(GATES)} ворот (мусор · плитка по смыслу · вопрос) + {len(KEEP)} «оставить плитку».\n"
       "При обрыве допускается один повтор. Без кеша приложения.", flush=True)
 if "qwen35" in (settings.LLM_MODEL or ""):
     print("ВНИМАНИЕ: сейчас запущена Qwen3.5. Для Qwen3.8 остановите модель в терминале 1 (Ctrl+C) и запустите: bash RUN_REDPRIORITY_NATIVE_V2.sh model38", flush=True)
@@ -184,7 +202,7 @@ try:
                        "okved_title": placed.get("title") or about}
             goal = {"type": gtype, "what": what, "why": None}
             if not shown_prompt:   # what technically goes to the model: the company line, the goal as data, the rules, the schema order
-                print("    В модель уходит: " + llm._company_line(company) + " | Цель (данные): " + llm._goal_line(goal), flush=True)
+                print("    В модель уходит: " + llm._company_line(company) + " | Цель (данные): " + llm._words_line(goal) + " — плитка в запрос НЕ входит, её сравнивает код", flush=True)
                 print("    Порядок полей ответа: " + ", ".join(llm.GOAL_SCHEMA["properties"]) + f" · правила: {len(llm.GOAL_RULES)} знаков", flush=True)
                 shown_prompt = True
             current_task = "goal"
@@ -213,6 +231,74 @@ try:
             print(f"    {'PASS' if passed else 'FAIL · не совпало: ' + ', '.join(miss)}", flush=True)
             answers.append({"text": about + " · " + what, "expected": {k_: sorted(v) if isinstance(v, set) else v for k_, v in exp.items()},
                             "passed": passed, "business": placed, "goal": u})
+
+    # ---- part 4
+    if not answers or answers[-1].get("goal", {}).get("state") != "down":
+        print(f"\n— Часть 4: ворота — мусор, плитка по смыслу слов, вопрос при двусмысленности, «оставить плитку» —", flush=True)
+        placed_cache = {}
+        def company_of(about, idx):
+            if about not in placed_cache:
+                current_task = "company"
+                placed_cache[about] = llm.classify_business(about)
+            pl = placed_cache[about]
+            return pl, {"inn": f"96{idx:08d}", "name": pl.get("name") or about, "okved": pl.get("okved") or "services", "okved_title": pl.get("title") or about}
+        for gi, (about, tile, what, exp) in enumerate(GATES, 1):
+            placed, company = company_of(about, gi)
+            current_case, current_task = about + " · " + what, "goal"
+            u = llm.understand_goal(company, {"type": tile, "what": what, "why": None})
+            n_done += 1
+            print(f"\n[{n_done}/{TOTAL}] {about} · «{what}» — нажата плитка {tile}", flush=True)
+            if u.get("state") != "ok":
+                print(f"    FAIL · ответ не получен: {u.get('reason')}", flush=True)
+                answers.append({"text": about + " · " + what, "passed": False, "goal": u, "business": placed})
+                if u.get("state") == "down":
+                    break
+                continue
+            miss = []
+            if u.get("valid") is not exp["valid"]:
+                miss.append(f"valid={u.get('valid')} (ждали {exp['valid']})")
+            if exp["valid"]:
+                if u.get("type_hint") not in exp["type"]:
+                    miss.append(f"плитка по смыслу {u.get('type_hint')} (ждали {'/'.join(sorted(exp['type']))})")
+                if exp["ask"] and not u.get("clarify"):
+                    miss.append("нет вопроса при двусмысленности")
+                blob = " ".join([u.get("about") or ""] + [t for row in (u.get("labels") or {}).values() for t in row.values()] + list((u.get("reason_labels") or {}).values())).lower()
+                leaked = [w for w in exp.get("forbid", []) if w in blob and w.strip() not in (what + " " + about).lower()]
+                if leaked:
+                    miss.append("лишние слова в кнопках: " + ", ".join(x.strip() for x in leaked))
+                print(f"    Это цель: {u.get('valid')} · плитка по смыслу: {u.get('type_hint')} · нажата: {tile} → {'совпала' if u.get('fits') else 'НЕ совпала — экран предложит переключить'}", flush=True)
+                print(f"    Что получит бизнес: {u.get('about')}", flush=True)
+                for k_ in ("form", "split", "pledge"):
+                    labels = (u.get("labels") or {}).get(k_, {}); props = u.get("props") or {}
+                    print(f"    {k_:6} {props.get(k_):7} · кнопки: " + " · ".join(("[" + labels.get(v, "?") + "]") if v == props.get(k_) else labels.get(v, "?") for v in llm.PROPS[k_]), flush=True)
+                print("    Ради чего: " + " · ".join(f"{u['reason_labels'].get(c)} ({c})" for c in u.get("reasons") or []), flush=True)
+            else:
+                print(f"    Это цель: {u.get('valid')} · кнопок и причин нет: {not u.get('labels') and not u.get('reasons')}", flush=True)
+            if u.get("clarify"):
+                print("    Вопрос клиенту: " + u["clarify"], flush=True)
+            passed = not miss
+            print(f"    {'PASS' if passed else 'FAIL · ' + '; '.join(miss)}", flush=True)
+            answers.append({"text": about + " · " + what, "tile": tile, "expected": {k_: sorted(v) if isinstance(v, set) else v for k_, v in exp.items()},
+                            "passed": passed, "business": placed, "goal": u})
+        for ki, (about, tile, what) in enumerate(KEEP, 1):
+            placed, company = company_of(about, 90 + ki)
+            current_case, current_task = about + " · " + what + " · оставить", "goal"
+            u = llm.understand_goal(company, {"type": tile, "what": what, "why": None}, confirm=True)
+            n_done += 1
+            print(f"\n[{n_done}/{TOTAL}] {about} · «{what}» — клиент нажал «оставить {tile}»", flush=True)
+            if u.get("state") != "ok":
+                print(f"    FAIL · ответ не получен: {u.get('reason')}", flush=True)
+                answers.append({"text": about + " · " + what + " · оставить", "passed": False, "goal": u}); continue
+            props = u.get("props") or {}
+            blob = " ".join([u.get("about") or ""] + [t for row in (u.get("labels") or {}).values() for t in row.values()]).lower()
+            leaked = [w for w in ("автомоб", "авто ", "транспорт") if w in blob]
+            ok_ = u.get("type_hint") == tile and props.get("form") == "asset" and not leaked
+            print(f"    Что получит бизнес: {u.get('about')} · form={props.get('form')} · pledge={props.get('pledge')}", flush=True)
+            for k_ in ("form", "pledge"):
+                labels = (u.get("labels") or {}).get(k_, {})
+                print(f"    {k_:6} · кнопки: " + " · ".join(("[" + labels.get(v, "?") + "]") if v == props.get(k_) else labels.get(v, "?") for v in llm.PROPS[k_]), flush=True)
+            print(f"    {'PASS' if ok_ else 'FAIL · ' + ('лишние слова: ' + ', '.join(x.strip() for x in leaked) if leaked else 'не оборудование')}", flush=True)
+            answers.append({"text": about + " · " + what + " · оставить", "passed": ok_, "goal": u})
 finally:
     report = {"model": settings.LLM_MODEL, "label": llm.label(), "prompt_version": llm.PROMPT_VERSION,
               "server": base, "passed": sum(r['passed'] for r in answers), "planned": TOTAL,

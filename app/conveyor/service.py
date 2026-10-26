@@ -51,7 +51,7 @@ def ensure_company(db: Session, inn: str) -> Company:
 def norm_goal(g: dict) -> dict:
     return {"type": g["type"], "what": (g.get("what") or "").strip()[:60], "amount": float(g["amount"]), "deadline": int(g.get("deadline", 45)),
             "maxPay": float(g["maxPay"]) if g.get("maxPay") else None, "noCol": bool(g.get("noCol")), "noLease": bool(g.get("noLease")),
-            "why": g.get("why") or None, "over": g.get("over") or {}, "newDir": bool(g.get("newDir"))}
+            "why": g.get("why") or None, "over": g.get("over") or {}, "newDir": bool(g.get("newDir")), "confirm": bool(g.get("confirm"))}
 
 
 def score(inn: str, goal: dict, checks: dict | None = None) -> dict:
@@ -89,7 +89,17 @@ def ai_company(inn: str) -> dict:
 
 
 def ai_goal(inn: str, goal: dict) -> dict:
-    return llm.understand_goal(ai_company(inn), norm_goal(goal))
+    g = norm_goal(goal)
+    return llm.understand_goal(ai_company(inn), g, confirm=g["confirm"])
+
+
+def goal_reading(inn: str, g: dict) -> dict:
+    """The reading the screen used: by the client's words alone, or — when the client insisted on the tile — under that tile."""
+    key_tile = "confirm:" + g["type"] if g.get("confirm") else "-"
+    a = llm.cached("goal", inn, key_tile, g["what"])
+    if a is None:
+        return llm.understand_goal(ai_company(inn), g, confirm=bool(g.get("confirm")))
+    return dict(a, fits=a.get("type_hint") == g["type"]) if a.get("state") == "ok" else a
 
 
 def ai_steps(inn: str, goal: dict) -> dict:
@@ -101,7 +111,7 @@ def _ai_used(inn: str, g: dict, ai: dict | None) -> dict:
     out = {"goal": None, "steps": None}
     ai = ai or {}
     if ai.get("goal") or demo_label(g["type"], g["what"]) is None:   # a goal in the client's own words is always read by the model
-        a = llm.cached("goal", inn, g["type"], g["what"]) or llm.understand_goal(ai_company(inn), g)
+        a = goal_reading(inn, g)
         out["goal"] = a if a.get("state") == "ok" else None
     if ai.get("steps"):
         a = llm.cached("steps", inn, g["type"], g["what"]) or llm.candidate_steps(ai_company(inn), g)
@@ -137,7 +147,7 @@ def plan(inn: str, goal: dict, state: dict | None = None, ml: dict | None = None
         raise HTTPException(503, "Языковая модель ещё не прочитала цель — без неё RedEngine не строит путь для цели своими словами")
     out = eng.plan()
     out["props"] = dict(eng.gp)
-    out["ai"] = {"goal": None if not used["goal"] else {k: used["goal"].get(k) for k in ("model", "version", "at", "props", "type_hint", "reading", "valid", "related", "fits", "category", "reasons", "clarify")},
+    out["ai"] = {"goal": None if not used["goal"] else {k: used["goal"].get(k) for k in ("model", "version", "at", "props", "type_hint", "reading", "valid", "related", "fits", "confirmed", "category", "reasons", "clarify")},
                  "steps": None if not used["steps"] else {k: used["steps"].get(k) for k in ("model", "version", "at", "rows", "next")},
                  "words": eng.station_words()[0]}
     return out

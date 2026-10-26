@@ -96,6 +96,7 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
     const why3 = await page.evaluate(() => document.getElementById('why3').textContent);
     const x = await page.evaluate(() => __RP.lastPl && __RP.lastPl.op);
     ok(x !== 'xfer' || /ИИ/.test(why3), `the transfer cards say who named the steps (${x}): ${why3.slice(0, 90)}`);
+    await page.waitForFunction(() => __RP.AI.state !== 'wait', null, { timeout: 60000 });   // «думает…» is a moment, not a state to assert on
     const foot = await page.textContent('#rpAi');
     ok(/ИИ/.test(foot) && /на связи/.test(foot), 'footer: ' + foot.trim());
     if (FAKE) {
@@ -133,6 +134,25 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
       await page.click('#ctaB');
       await page.waitForFunction(() => __RP.lastPl && __RP.lastPl.red && !__RP.lastPl.pending, null, { timeout: 15000 });
       ok(true, 'new direction: the question, one click «Да, это новое направление», then the route');
+      // the tile is compared in code: a goods word on the equipment tile → the line names the right tile with the model's why,
+      // «переключить» or «оставить»; «оставить» → the second reading under the confirmed tile, and the line goes away
+      await page.evaluate(() => __RP.go(1)); await page.click('.gtile[data-g="equipment"]');
+      await page.fill('#gWhat', 'Флаг einz zwei drei');
+      await page.waitForFunction(() => __RP.GOAL_AI[__RP.goalKey()], null, { timeout: 60000 }); await page.waitForTimeout(300);
+      const tileLine = await page.textContent('#pchipsW');
+      ok(/Похоже, это «Товар и сырьё» \(флаги на продажу\)/.test(tileLine) && /переключить/.test(tileLine) && /оставить/.test(tileLine), `tile verdict by the code, with the model’s why: ${tileLine.trim().slice(0, 90)}`);
+      await page.click('#pKeep');
+      await page.waitForFunction(() => __RP.GOAL_AI[__RP.goalKey()] && __RP.GOAL_AI[__RP.goalKey()].confirmed, null, { timeout: 60000 }); await page.waitForTimeout(300);
+      const kept = await page.evaluate(() => ({ line: document.getElementById('pchipsW').textContent, hidden: document.getElementById('pchipsW').hidden, t: __RP.GOAL_AI[__RP.goalKey()].type_hint, tile: __RP.G.type }));
+      ok(kept.hidden && kept.t === 'equipment' && kept.tile === 'equipment', `«оставить»: the goal is re-read under the confirmed tile, the line is gone (${kept.t})`);
+      // an ambiguous product name: the model’s one question, a provisional reading, and the route is still built
+      await page.fill('#gWhat', 'Печеньки');
+      await page.waitForFunction(() => __RP.GOAL_AI[__RP.goalKey()], null, { timeout: 60000 }); await page.waitForTimeout(300);
+      const askLine = await page.textContent('#pchipsW');
+      await page.click('#goalForm button[type=submit]');
+      await page.waitForFunction(() => __RP.ST.page === 2 && __RP.lastPl && __RP.lastPl.red, null, { timeout: 30000 });
+      ok(/ИИ уточняет: Закупить сырьё или купить оборудование/.test(askLine), `ambiguous → the question is shown and the route is built: ${askLine.trim().slice(0, 80)}`);
+      await page.evaluate(() => __RP.go(1));
       // «Свой бизнес»: the jury describes a business, the model places it, the server computes its models
       await page.evaluate(() => __RP.go(1));
       await page.click('#coOwn'); await page.fill('#coOwnA', 'Винодельня в Крыму'); await page.fill('#coOwnR', '1800000'); await page.click('#coOwnB');

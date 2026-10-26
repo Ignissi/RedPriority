@@ -19,7 +19,7 @@ LABELS = {"form": {"cash": "Ремонт и запуск", "asset": "Своё п
           "pledge": {"self": "Станет залогом", "none": "Залогом не станет"}}
 GOOD_GOAL = {"about": "Стол мастера маникюра в салон", "labels": LABELS, "type": "equipment", "props": {"form": "asset", "split": "none", "repeat": "once", "effect": "rev", "lag": "1", "pledge": "self"},
              "reading": "Стол мастера маникюра — вещь, которая сразу приносит выручку салону",
-             "valid": True, "related": True, "fits": True, "category": "оборудование салона", "reasons": [{"code": "orders", "label": "Больше записей"}, {"code": "new", "label": "Новая услуга"}], "clarify": ""}
+             "valid": True, "related": True, "category": "оборудование салона", "reasons": [{"code": "orders", "label": "Больше записей"}, {"code": "new", "label": "Новая услуга"}], "clarify": ""}
 GOOD_STEPS = {"actions": [
     {"op": "bottleneck", "what": "Второе рабочее место мастера", "short": "Второе место", "why": "Мастер не простаивает в часы пик, клиентов больше на 30%",
      "cond": "есть второй мастер", "unknown": "сколько записей в день сейчас", "fit": ["orders", "speed"]},

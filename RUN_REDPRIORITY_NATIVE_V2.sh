@@ -166,8 +166,9 @@ rp_detect
 rp_compose up -d --wait db
 rp_compose up -d --force-recreate --no-deps --wait --wait-timeout 120 app
 printf '\nСайт: http://localhost:8004\nМодель: %s. Терминал модели оставить открытым.\n' "$rp_label"
-rp_compose exec -T app python - <<'PY'
-import json, urllib.request
+rp_compose exec -T app python - "${rp_image#redpriority:}" <<'PY'
+import json, sys, urllib.request
+expected = sys.argv[1]   # the version compose built — the one tag in docker-compose.yml, never a number typed here
 health = None
 for path in ['/health', '/api/ai/status']:
     with urllib.request.urlopen('http://127.0.0.1:8000'+path, timeout=8) as response:
@@ -178,9 +179,9 @@ for path in ['/health', '/api/ai/status']:
         raise SystemExit('Связь приложения с Qwen не подтверждена.')
 with urllib.request.urlopen('http://127.0.0.1:8000/', timeout=8) as response:
     page = response.read().decode('utf-8')
-if not health or health.get('app_version') != '1.4.9' or 'id="rp-online-code"' not in page:
-    raise SystemExit('Версия страницы не совпала: ожидается 1.4.9 со встроенным кодом подключения.')
+if not health or health.get('app_version') != expected or 'id="rp-online-code"' not in page:
+    raise SystemExit(f'Версия страницы не совпала: ожидается {expected} со встроенным кодом подключения, сервер отдаёт {health and health.get("app_version")}.')
 if f'data-rp-build="{health.get("ui_build")}"' not in page:
     raise SystemExit('Отпечаток страницы не совпал с сервером.')
-print('Страница 1.4.9 проверена: код подключения встроен, сборка', health['ui_build'])
+print(f'Страница {expected} проверена: код подключения встроен, сборка', health['ui_build'])
 PY

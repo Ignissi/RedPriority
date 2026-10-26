@@ -18,6 +18,7 @@ class GoalIn(BaseModel):
     why: str | None = Field(None, description="Ради чего: orders, season, queue, …")
     over: dict[str, str] = Field(default_factory=dict, description="Свойства цели, поправленные клиентом")
     newDir: bool = Field(False, description="Клиент подтвердил: цель — новое направление, не про нынешний бизнес (ИИ ответил related=false)")
+    confirm: bool = Field(False, description="Клиент настоял на своей плитке («оставить»): ИИ читает цель под неё как подтверждённое намерение")
 
 
 class AIUsed(BaseModel):
@@ -85,6 +86,7 @@ class AIGoalIn(BaseModel):
     type: GoalType = "equipment"
     what: str = Field("", max_length=60, examples=["Маникюрный стол"])
     why: str | None = None
+    confirm: bool = Field(False, description="Второе чтение: клиент настоял на плитке type — читать цель под неё")
 
 
 class CustomCompanyIn(BaseModel):

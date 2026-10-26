@@ -9,6 +9,7 @@ os.environ.setdefault("SEED_DEMO", "1")
 os.environ.setdefault("LLM_REQUIRED", "0")   # the API flows are tested without a model; the model's contract — in test_llm.py
 
 import pytest
+from pathlib import Path
 from fastapi.testclient import TestClient
 
 from app.api.main import app
@@ -48,7 +49,10 @@ def test_health(c):
 def test_screen_delivery(c):
     h = c.get('/health')
     page = c.get('/')
-    assert h.json()['app_version'] == '1.4.9'
+    import re
+    compose = (Path(__file__).resolve().parents[1] / "docker-compose.yml").read_text(encoding="utf-8")
+    tag = re.search(r"image:\s*redpriority:(\S+)", compose).group(1)
+    assert h.json()['app_version'] == tag, "the API version is the image tag compose builds — one number, in docker-compose.yml"
     assert h.headers['cache-control'] == 'no-store'
     assert page.headers['cache-control'] == 'no-cache, must-revalidate'
     assert 'id="rp-online-code"' in page.text

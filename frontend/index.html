@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" data-rp-served="1" data-rp-build="eaee1d105aa055bf">
+<html lang="ru" data-rp-served="1" data-rp-build="47a96b854cf5abb0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -523,6 +523,10 @@
   .gtile { display: grid; gap: 8px; justify-items: start; text-align: left; border: 1px solid var(--line-2); background: transparent; border-radius: 14px; padding: 12px 12px 11px; color: var(--mut); font: 600 12.5px/1.25 var(--f-b); transition: border-color .2s, background .2s, color .2s; }
   .gtile svg { color: var(--mut); }
   .gtile:hover { color: var(--fg); border-color: var(--line-3); }
+  /* what belongs on the tile — only on hover, like the plates */
+  .gtile { position: relative; }
+  .gtile[data-tip]:hover::after, .gtile[data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; width: max(100%, 260px);
+    padding: 9px 11px; border-radius: 10px; background: #1c1d22; border: 1px solid var(--line-3); box-shadow: 0 10px 30px rgba(0,0,0,.5); font: 400 12.5px/1.45 var(--f-b); color: var(--fg); letter-spacing: 0; text-transform: none; white-space: normal; pointer-events: none; }
   .gtile[aria-pressed="true"] { color: #fff; border-color: var(--red); background: var(--red-soft); }
   .gtile[aria-pressed="true"] svg { color: var(--red); }
   .inp { width: 100%; min-width: 0; font: 600 17px var(--f-b); color: var(--fg); background: rgba(0,0,0,.35); border: 1px solid var(--line-2); border-radius: 12px; padding: 12px 14px; font-variant-numeric: tabular-nums; transition: border-color .2s; }
@@ -901,11 +905,11 @@
           <div class="fb">
             <span class="label">Что нужно</span>
             <div class="gtiles" role="group" aria-label="Тип цели">
-              <button type="button" class="gtile" data-g="equipment" aria-pressed="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2.5" y="8" width="15" height="8" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M6 8V5h8v3M7 16v2M13 16v2" stroke="currentColor" stroke-width="1.5"/></svg>Оборудование, транспорт</button>
-              <button type="button" class="gtile" data-g="working" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 7.5 10 4l7 3.5v8L10 19l-7-3.5v-8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m3 7.5 7 3.5 7-3.5M10 11v8" stroke="currentColor" stroke-width="1.5"/></svg>Товар и сырьё</button>
-              <button type="button" class="gtile" data-g="expand" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 17V9l7-5 7 5v8H3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 17v-5h4v5" stroke="currentColor" stroke-width="1.5"/></svg>Точка, помещение</button>
-              <button type="button" class="gtile" data-g="tender" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 2.5h7l3 3v12H5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 10l1.5 1.5L13 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Контракт, тендер</button>
-              <button type="button" class="gtile" data-g="gap" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 15c3-1 4-6 7-6s4 3 7 2M3 5h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Кассовый разрыв</button>
+              <button type="button" class="gtile" data-g="equipment" data-tip="Станки, печи, техника, машины, мебель — вещь, которая остаётся у бизнеса и может быть залогом. Не уверены — впишите цель, ИИ подскажет плитку." aria-pressed="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2.5" y="8" width="15" height="8" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M6 8V5h8v3M7 16v2M13 16v2" stroke="currentColor" stroke-width="1.5"/></svg>Оборудование, транспорт</button>
+              <button type="button" class="gtile" data-g="working" data-tip="Товар на полку, сырьё, материалы, расходники, спецодежда и экипировка, упаковка — то, что продаётся или расходуется. Не уверены — впишите цель, ИИ подскажет плитку." aria-pressed="false"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 7.5 10 4l7 3.5v8L10 19l-7-3.5v-8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m3 7.5 7 3.5 7-3.5M10 11v8" stroke="currentColor" stroke-width="1.5"/></svg>Товар и сырьё</button>
+              <button type="button" class="gtile" data-g="expand" data-tip="Новая точка или филиал, ремонт, покупка или аренда помещения. Не уверены — впишите цель, ИИ подскажет плитку." aria-pressed="false"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 17V9l7-5 7 5v8H3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 17v-5h4v5" stroke="currentColor" stroke-width="1.5"/></svg>Точка, помещение</button>
+              <button type="button" class="gtile" data-g="tender" data-tip="Обеспечение заявки, гарантия исполнения, аванс по контракту: нужны не деньги, а слово банка. Не уверены — впишите цель, ИИ подскажет плитку." aria-pressed="false"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 2.5h7l3 3v12H5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 10l1.5 1.5L13 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Контракт, тендер</button>
+              <button type="button" class="gtile" data-g="gap" data-tip="Зарплата, налоги, аренда, поставщик — когда деньги придут позже, чем надо платить. Не уверены — впишите цель, ИИ подскажет плитку." aria-pressed="false"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 15c3-1 4-6 7-6s4 3 7 2M3 5h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Кассовый разрыв</button>
             </div>
           </div>
           <label class="fb"><span class="label">Что именно</span><input class="inp" id="gWhat" value="Станок ЧПУ" maxlength="40" autocomplete="off"></label>
@@ -1331,7 +1335,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   const AI_SAY = { off: 'На этой странице модели нет — она работает на стенде с сервером.', none: 'На стенде языковая модель не подключена — шагов нет, и мы говорим это прямо.',
                    down: 'Модель сейчас недоступна — стенд показывает это честно, без подмены.', error: 'Ответ модели не прошёл проверку — непроверенные шаги RedEngine не берёт.',
                    loading: 'Модель ещё загружается на стенде — ход появится, как только она ответит.', ok: '', wait: '' };
-  const STATION_TXT = {}, GOAL_AI = {}, NEXT_AI = {}, NEWDIR = new Set();   // NEWDIR: goals the client confirmed as a new direction
+  const STATION_TXT = {}, GOAL_AI = {}, NEXT_AI = {}, NEWDIR = new Set(), CONFIRM = new Set();   // NEWDIR: goals the client confirmed as a new direction; CONFIRM: goals the client insisted on their tile for («оставить»)
   const aiReading = () => ['wait', 'ok', 'loading'].includes(AI.state);   // the model is there and will answer
   const READING = 'ИИ читает вашу цель<i class="dots"><b>.</b><b>.</b><b>.</b></i>';
   const goalKey = () => CO.id + '|' + G.type + '|' + String(G.what || '').trim().toLowerCase();
@@ -2578,17 +2582,24 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     w.innerHTML = g.invalid ? `ИИ не понял цель: ${esc(ai.clarify || 'напишите, что покупаете и для чего')}`
       : g.pending ? (aiReading() ? READING : esc(AI_SAY[AI.state] || 'Цель своими словами читает языковая модель на стенде.') + ' Здесь работают три демо-цели.')
       : g.unrelated ? `${esc(ai.clarify || 'Это не про ваш нынешний бизнес.')} <button type="button" class="lnk" id="pNewDir">Да, это новое направление</button>`
-      : ai && ai.fits === false && ai.type_hint && ai.type_hint !== G.type && CLASS[ai.type_hint] ? `Похоже, это «${esc(CLASS[ai.type_hint].label)}» — <button type="button" class="lnk" id="pSwitch">переключить</button>`
+      : ai && ai.type_hint && ai.type_hint !== G.type && CLASS[ai.type_hint] && !ai.confirmed ? `Похоже, это «${esc(CLASS[ai.type_hint].label)}»${ai.category ? ` (${esc(ai.category)})` : ''} — <button type="button" class="lnk" id="pSwitch">переключить</button> · <button type="button" class="lnk" id="pKeep">оставить «${esc(CLASS[G.type].label)}»</button>`
+      : ai && ai.clarify ? `ИИ уточняет: ${esc(ai.clarify)} Пока читаем так — поправьте плашку, если иначе.`
       : '';
     w.hidden = !w.innerHTML; w.classList.toggle('ask', g.unrelated);
     if ($('pNewDir')) $('pNewDir').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); confirmNewDir(); });
     syncWhyChips();   // a goal in own words: the reasons the model proposed
     if ($('pSwitch')) $('pSwitch').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); switchType(ai.type_hint); });
+    if ($('pKeep')) $('pKeep').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); confirmTile(); });
     if (typeof syncCat === 'function') syncCat();
   }
   function syncCat() {   // the category the client sees next to the goal: the tile, and what the model understood it to be
     const e = $('sCat'); if (!e) return; const g = GP(), ai = g.ai;
     e.innerHTML = `${esc(CLASS[G.type].label)}${ai && ai.category && !g.invalid ? ` · <b>ИИ: ${esc(ai.category)}</b>` : g.demo && !ai ? ' · демо-цель' : g.pending ? ' · ИИ читает…' : ''}`;
+  }
+  function confirmTile() {   // the client insists on the tapped tile: from now on it is a confirmed intent, and the model reads the goal under it (the stand asks again)
+    const k = goalKey(); CONFIRM.add(k); delete GOAL_AI[k]; delete STATION_TXT[k]; delete NEXT_AI[k]; G.touched = { ...G.touched, type: true };
+    syncProps(); if (ST.page === 2) renderRoute(true);
+    toast(`Оставляем «${CLASS[G.type].label}» — ИИ перечитает цель под эту плитку`);
   }
   function confirmNewDir() {   // the client says: yes, a new direction — the model's question is answered, the route is built
     NEWDIR.add(goalKey()); syncProps();
@@ -3570,7 +3581,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
 
   // ================= online hook (served build only — tools/build_frontend.py) =================
   window.__RP = {
-    G, ST, S, COMPANIES, OPS, STATION_TXT, GOAL_AI, NEXT_AI, NEWDIR, AI, ML_BAKED, customWhat: () => customWhat(),
+    G, ST, S, COMPANIES, OPS, STATION_TXT, GOAL_AI, NEXT_AI, NEWDIR, CONFIRM, AI, ML_BAKED, customWhat: () => customWhat(),
     goalKey: () => goalKey(), mlOf: () => mlOf(), applyML: () => applyML(), stationWords: () => stationWords(), nextSlots: () => nextSlots(),
     payFloor: () => payFloor(), syncProps: () => syncProps(), renderNext: () => renderNext(), appr: (...a) => appr(...a), st0: () => st0(),
     GP: () => GP(), get TRACE() { return TRACE; }, directP: () => directP(), CAP: () => CAP(), limitOf: () => limitOf(), PROP,
@@ -3580,7 +3591,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     renderCta: () => renderCta(), chosen: () => chosen(), toast: t => toast(t), syncGoalForm: () => syncGoalForm(), useCompany: co => useCompany(co),
     routeName: m => routeName(m), stepName: id => stepName(id), edgeD: id => edgeEl[id] ? edgeEl[id].getAttribute('d') : null,
     wrap(name, f) { const o = this._fn[name][0](); this._fn[name][1]((...a) => f(o, ...a)); },
-    _fn: { choosePath: [() => choosePath, v => { choosePath = v; }], markDone: [() => markDone, v => { markDone = v; }], sign: [() => sign, v => { sign = v; }], renderPlan: [() => renderPlan, v => { renderPlan = v; }], renderBank: [() => renderBank, v => { renderBank = v; }], go: [() => go, v => { go = v; }], renderRoute: [() => renderRoute, v => { renderRoute = v; }] },
+    _fn: { choosePath: [() => choosePath, v => { choosePath = v; }], markDone: [() => markDone, v => { markDone = v; }], sign: [() => sign, v => { sign = v; }], renderPlan: [() => renderPlan, v => { renderPlan = v; }], renderBank: [() => renderBank, v => { renderBank = v; }], go: [() => go, v => { go = v; }], renderRoute: [() => renderRoute, v => { renderRoute = v; }], confirmTile: [() => confirmTile, v => { confirmTile = v; }] },
   };
 
   // ================= init =================
@@ -3591,7 +3602,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
 })();
 </script>
 
-<link rel="stylesheet" href="assets/online.css?v=eaee1d105aa055bf">
+<link rel="stylesheet" href="assets/online.css?v=47a96b854cf5abb0">
 <script id="rp-online-code">
 /* RedPriority · online layer.
    The same screen, now with a server behind it: the trained models for this company (M2 steps, M1 as a formula, M3 effects)
@@ -3756,7 +3767,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     const m = R.chosen(); if (!m) return null;
     const G = R.G, ST = R.ST;
     return JSON.stringify([innNow(), m.key, ST.xi || 0, ST.op || null, ST.prio, ST.pin || null, !!ST.refused, ST.gain ?? null,
-      G.type, G.what, G.amount, G.deadline, G.maxPay || null, !!G.noCol, !!G.noLease, G.why || null, G.over || {}, !!G.client, !!G.stmt, aiUsed(), R.NEWDIR.has(R.goalKey())]);
+      G.type, G.what, G.amount, G.deadline, G.maxPay || null, !!G.noCol, !!G.noLease, G.why || null, G.over || {}, !!G.client, !!G.stmt, aiUsed(), R.NEWDIR.has(R.goalKey()), R.CONFIRM.has(R.goalKey())]);
   }
   const reconcile = () => (O.chain = O.chain.then(doReconcile).catch(e => { console.warn('[RedPriority]', e.message); paint(); }));
   async function doReconcile() {
@@ -3787,7 +3798,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     const old = O.app; O.sig = sig;
     if (old && !FINAL.has(old.status)) await withdraw(old);
     const goal = { type: G.type, what: String(G.what || '').slice(0, 60), amount: Math.round(G.amount), deadline: Math.min(365, Math.max(1, Math.round(G.deadline))),
-      maxPay: G.maxPay || null, noCol: !!G.noCol, noLease: !!G.noLease, why: G.why || null, over: G.over || {}, newDir: R.NEWDIR.has(R.goalKey()) };
+      maxPay: G.maxPay || null, noCol: !!G.noCol, noLease: !!G.noLease, why: G.why || null, over: G.over || {}, newDir: R.NEWDIR.has(R.goalKey()), confirm: R.CONFIRM.has(R.goalKey()) };
     const a = await api('/api/applications', { method: 'POST', body: { goal }, tok });
     O.app = await api(`/api/applications/${a.id}/submit`, { method: 'POST', tok, body: {
       state: { prio: ST.prio || 'balance', op: ST.op || null, xi: ST.xi || 0, pin: ST.pin || null, refused: !!ST.refused, gain: ST.gain ?? null, ai: aiUsed() },
@@ -3832,7 +3843,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   // would be busy forever. It is asked again when the client edits the goal, or when the model comes back after «down».
   O.aiFail = {};
   const aiUsed = () => { const k = R.goalKey(); return { goal: !!R.GOAL_AI[k], steps: !!R.STATION_TXT[k] }; };
-  const aiBody = () => ({ inn: innNow(), type: R.G.type, what: String(R.G.what || '').slice(0, 60), why: R.G.why || null });
+  const aiBody = () => ({ inn: innNow(), type: R.G.type, what: String(R.G.what || '').slice(0, 60), why: R.G.why || null, confirm: R.CONFIRM.has(R.goalKey()) });
   let aiT; const aiSoon = (ms = 500) => { clearTimeout(aiT); aiT = setTimeout(aiSync, ms); };
   function setAI(state, model) { R.AI.state = state; if (model) R.AI.model = model; aiFooter(); }
   async function aiSync() {
@@ -3840,7 +3851,10 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     const key = R.goalKey(), body = aiBody();
     if (!body.what.trim()) return;
     const need = [['goal', R.GOAL_AI], ['steps', R.STATION_TXT]].filter(([t, box]) => !box[key] && !O.aiWait[t + key] && !O.aiFail[t + key]);
-    if (!need.length) return;
+    if (!need.length) {   // nothing to ask for this goal: «думает…» left by a goal that changed under a request must not stay on
+      if (R.AI.state === 'wait' && !Object.keys(O.aiWait).length) setAI(O.aiFail['goal' + key] || O.aiFail['steps' + key] ? 'error' : 'ok');
+      return;
+    }
     setAI('wait'); rerender();
     let fail = null;
     await Promise.all(need.map(async ([task]) => {
@@ -3848,13 +3862,13 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       try {
         const d = await api('/api/ai/' + task, { method: 'POST', body });
         if (d.state !== 'ok') { fail = d; O.aiFail[task + key] = d.state === 'error' ? 'error' : 'down'; return; }
-        if (task === 'goal') R.GOAL_AI[key] = { props: d.props, type_hint: d.type_hint, reading: d.reading, model: d.model, valid: d.valid !== false, related: d.related !== false, reasons: d.reasons || [], labels: d.labels || null, reason_labels: d.reason_labels || {}, fits: d.fits !== false, category: d.category || '', clarify: d.clarify || '' };
+        if (task === 'goal') R.GOAL_AI[key] = { props: d.props, type_hint: d.type_hint, reading: d.reading, model: d.model, valid: d.valid !== false, related: d.related !== false, reasons: d.reasons || [], labels: d.labels || null, reason_labels: d.reason_labels || {}, fits: d.fits !== false, category: d.category || '', clarify: d.clarify || '', confirmed: !!d.confirmed };
         else { R.STATION_TXT[key] = { rows: d.rows, model: d.model }; R.NEXT_AI[key] = { rows: d.next || [], model: d.model }; }
         R.AI.model = d.model;
       } catch (e) { fail = { state: 'down', reason: e.message }; O.aiFail[task + key] = 'down'; }
       finally { delete O.aiWait[task + key]; }
     }));
-    if (key !== R.goalKey()) return;
+    if (key !== R.goalKey()) { if (!Object.keys(O.aiWait).length) aiSoon(0); return; }   // the goal changed meanwhile: the indicator follows the current goal, never stays «думает…»
     setAI(fail ? (fail.state === 'error' ? 'error' : 'down') : 'ok');
     if (!fail) {
       const g = R.GOAL_AI[key], n = (R.STATION_TXT[key] && R.STATION_TXT[key].rows.length) || 0;
@@ -3907,6 +3921,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   R.wrap('renderBank', (orig, ...a) => { orig(...a); bank(); });
   R.wrap('go', (orig, ...a) => { if (a[0] === 2) aiSoon(0); orig(...a); if (R.ST.page !== 'B') clearTimeout(O.qTimer); });
   R.wrap('renderRoute', (orig, ...a) => { orig(...a); aiSoon(300); });
+  R.wrap('confirmTile', (orig, ...a) => { orig(...a); O.aiFail = {}; aiSoon(0); });   // «оставить»: ask the model again, now under the confirmed tile
   // while the client is still typing the goal, the model is already reading it; a tile or a reason chip — the same
   document.addEventListener('input', e => { if (e.target && (e.target.id === 'gWhat' || e.target.id === 'pWhat')) { O.aiFail = {}; aiSoon(800); } });
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.gtile, .ng')) aiSoon(300); });
