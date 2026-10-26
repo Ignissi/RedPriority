@@ -33,7 +33,7 @@ from datetime import datetime, timezone
 from . import settings
 from .engine.goal_nb import T
 
-PROMPT_VERSION = "rp-llm-10"
+PROMPT_VERSION = "rp-llm-11"
 TYPES = ["equipment", "working", "expand", "tender", "gap"]
 OPS_X = ["part", "rent", "used", "demand", "bottleneck"]
 SLOTS = ["now", "after6", "contract"]
@@ -282,8 +282,7 @@ WHY_RU = {"speed": "быстрее выпуск", "orders": "больше зак
 
 # ------------------------------------------------------------------ 1. understand the goal
 # The answer is generated field by field, in the order of «properties» (llama.cpp builds its grammar in insertion order):
-# the model first writes «about» — WHAT the business gets for the money — and «reading», and only then decides the six
-# properties from them, not the other way round.
+# the semantic gate precedes the interpretation, and the interpretation precedes the six properties.
 LABEL = {"type": "string", "minLength": 3, "maxLength": 40}
 GOAL_SCHEMA = {"type": "object", "additionalProperties": False,
                "required": ["valid", "related", "type", "clarify", "about", "reading", "category", "props", "labels", "reasons"], "properties": {
@@ -291,15 +290,15 @@ GOAL_SCHEMA = {"type": "object", "additionalProperties": False,
     "clarify": {"type": "string", "maxLength": 140},
     "about": {"type": "string", "maxLength": 80}, "reading": {"type": "string", "maxLength": 140},
     "category": {"type": "string", "maxLength": 50},
-    "props": {"type": "object", "additionalProperties": False, "required": list(PROPS), "properties": {k: {"type": "string", "enum": v} for k, v in PROPS.items()}},
-    "labels": {"type": "object", "additionalProperties": False, "required": list(PROPS), "properties": {
+    "props": {"type": "object", "additionalProperties": False, "properties": {k: {"type": "string", "enum": v} for k, v in PROPS.items()}},
+    "labels": {"type": "object", "additionalProperties": False, "properties": {
         k: {"type": "object", "additionalProperties": False, "required": v, "properties": {x: LABEL for x in v}} for k, v in PROPS.items()}},
-    "reasons": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"type": "object", "additionalProperties": False, "required": ["code", "label"],
+    "reasons": {"type": "array", "minItems": 0, "maxItems": 4, "items": {"type": "object", "additionalProperties": False, "required": ["code", "label"],
                 "properties": {"code": {"type": "string", "enum": REASONS}, "label": LABEL}}}}}
 
 GOAL_RULES = """КАК ЧИТАТЬ ЦЕЛЬ. Решай по смыслу всей фразы, а не по отдельным словам. Отвечай строго по порядку полей: сначала три ворот, потом чтение. Не додумывай того, чего в словах клиента нет: ни покупки помещения или земли, ни транспорта, ни ремонта, ни оборудования. Не копируй примеры из этой инструкции — пиши про бизнес клиента.
 
-ВОРОТА 1 · valid — есть ли в словах клиента хоть один предмет, работа, услуга, товар, изделие или обязательство, которые можно купить, заказать или обеспечить? Есть — true. Нет — false: бессмыслица, набор букв, шутка, приветствие, просьба о помощи, «нужны деньги», «срочно», «расширение» без предмета. При false ничего не выдумывай: about — «не названо», props — любые, labels — короткие общие слова.
+ВОРОТА 1 · valid — выражает ли фраза финансируемую потребность бизнеса и достаточно ли понятно, на что нужны средства? Покупка, работы, услуги, запуск, зарплата, налоги, аренда, исполнение обязательств и рефинансирование бизнес-кредита — допустимые потребности; покупать новую вещь необязательно. Короткое название в поле цели — допустимый запрос: яблоки, пилы, сахаромешалка; редкое слово или опечатка сами по себе не повод отказать. Небизнесовое высказывание не становится целью из-за названия вещи: «я люблю автомобили» — не запрос на покупку. Бессмысленный ввод, приветствие, просьба о помощи без потребности — false. «Расширение», «нужны деньги срочно» — не мусор, но предмет расходов пока неизвестен: тоже false с конкретным вопросом, без выдумывания покупки. Шум рядом с понятной потребностью не отменяет её. При false: props={}, labels={}, reasons=[], about='', reading='', category=''; type — технический код, он не используется. При true обязательны все шесть props, все варианты labels и хотя бы одна причина.
 ВОРОТА 2 · related — true, если цель про нынешний бизнес компании (его рост, новые услуги, новое помещение, его изделия); false — новое направление, не связанное с тем, чем компания занимается сейчас (поле для гольфа у кофейни).
 ВОРОТА 3 · type — к какой плитке цель относится ПО СМЫСЛУ СЛОВ КЛИЕНТА: equipment — оборудование, техника, транспорт; working — товар, сырьё, материалы, расходники, спецодежда; expand — помещение, точка, филиал, ремонт; tender — контракт, тендер, гарантия; gap — зарплата, налоги, аренда, разрыв до оплаты. Какую плитку нажал клиент, ты не знаешь и не угадываешь: код сравнит твой ответ с его выбором сам.
 clarify — один короткий вопрос клиенту, когда он нужен, иначе пустая строка. Он нужен: при valid=false («Что именно вы хотите купить или заказать?»); при related=false («Это новое направление?»); и когда слова честно допускают два прочтения — названо изделие или услуга бизнеса, а не покупка («печеньки» у кондитера: закупить сырьё или купить оборудование для выпуска?), или покупка против аренды или ремонта. Тогда всё равно выбери самое прямое прочтение и прочитай цель до конца: изделие бизнеса без уточнения — это товар и сырьё для него.
@@ -311,10 +310,10 @@ form — во что превратятся деньги:
   asset — в вещь или недвижимость в собственности бизнеса, которая будет работать годами и которую можно продать: оборудование, техника, транспорт, мебель, помещение, этаж, зал, здание, участок.
   cash — в работы, услуги или запуск, после которых отдельной продаваемой вещи у бизнеса нет: ремонт, отделка, стройка, открытие точки или филиала под ключ, маркетинг, сайт, обучение, франшиза.
   liq — в оборот, который вернётся с продаж или поступлений: товар, сырьё, материалы под заказ, зарплата, налоги, аренда, предоплата поставщику.
-  guar — нужны не деньги, а обязательство банка: тендер, госконтракт, обеспечение заявки, исполнения или аванса.
+  guar — нужно обязательство банка: гарантия обеспечения заявки, исполнения или возврата аванса. Деньги на закупку, зарплату или исполнение контракта — liq, а не guar; одно слово «контракт» не означает гарантию.
   Тест asset или cash: «останется ли у бизнеса вещь или помещение, которое можно продать?». Да — asset. Нет — cash.
   Недвижимость — asset только если клиент сам назвал объект недвижимости как вещь: помещение, этаж, зал, бокс, здание, склад, участок — и не сказал «ремонт», «отделка», «аренда», «строить», «открыть». «Второй этаж», «помещение под склад», «соседний зал» — asset.
-  Заведение или дело — cash: салон, кабинет, кафе, магазин, студия, детский сад, ферма, поле для гольфа, автомойка как бизнес. Это запуск проекта, даже если ему понадобятся помещение или земля: их покупку клиент не называл. «Открыть второй филиал», «ремонт этажа», «арендовать зал» — тоже cash.
+  Заведение или дело — cash: салон, кабинет, кафе, магазин, студия, детский сад, ферма, поле для гольфа, автомойка как бизнес. Это запуск проекта, даже если ему понадобятся помещение или земля: их покупку клиент не называл. «Открыть второй филиал», «ремонт этажа» — cash; «арендовать зал» — liq, оплата аренды.
 split — можно ли получать деньги частями так, чтобы каждая часть уже работала сама:
   none — работает только целиком: одна вещь, одна сделка с помещением, одна гарантия, одна выплата.
   stages — проект или комплект делится на очереди, и каждая готовая очередь уже приносит пользу: номера по одному, кабинет за кабинетом, зона за зоной, партия станков за партией.
@@ -330,12 +329,19 @@ lag — сколько пройдёт от дня, когда банк дал д
 pledge — self: то, что покупают, само может быть залогом — у него есть паспорт или право собственности и оно продаётся на рынке (оборудование, транспорт, техника, помещение, здание, участок); none: залогом не станет (работы, ремонт, услуги, товар, зарплата, гарантия).
 СОГЛАСОВАННОСТЬ — проверь перед ответом, иначе ответ не примут: batches только при liq; cycle только при liq; keep только при liq или guar; pledge=self только при asset. Обычно asset идёт с pledge=self (кроме мелкой мебели и инструмента).
 
-labels — кнопки для клиента: для КАЖДОГО свойства все его варианты, переформулированные под эту цель и этот бизнес. Два—шесть слов, по-русски, без цифр (числа — словами), без кавычек. Кнопка называет то же, что её код, только конкретно для этого бизнеса: cash — работы, запуск или проект; asset — покупка вещи или помещения в собственность; liq — товар, сырьё или деньги на оборот; guar — гарантия банка; и так же для остальных свойств. Если вариант к этой цели не подходит, всё равно напиши, что он значил бы здесь при другом прочтении (для ремонта pledge.self — «Мебель и техника станут залогом»), а не бессмыслицу («ремонт станет залогом»); никаких пометок вроде «не подходит» и никаких скобок — какой вариант верен, уже сказано в props. Выбранный в props вариант — самый точный. Пример для «второй этаж» у танцевальной студии: form.asset «Покупка этажа в собственность», form.cash «Ремонт или запуск этажа», form.liq «Деньги на аренду и оборот», form.guar «Гарантия банка, а не деньги»; pledge.self «Этаж станет залогом», pledge.none «Залогом не станет». Пример для «вторая кофемашина» у кофейни: effect.rev «Больше чашек в час», effect.save «Дешевле обслуживание», effect.keep «Без простоев кофейни»; lag.0 «С первого дня», lag.1 «Через месяц — после наладки», lag.3 «Через три месяца и дольше».
+labels — кнопки для клиента: для КАЖДОГО свойства все его варианты, переформулированные под эту цель и этот бизнес. Два—шесть слов, по-русски, без цифр (числа — словами), без кавычек. Кнопка называет то же, что её код, только конкретно для этого бизнеса: cash — работы, запуск или проект; asset — покупка вещи или помещения в собственность; liq — товар, сырьё или деньги на оборот; guar — гарантия банка; и так же для остальных свойств. Если вариант к этой цели не подходит, назови условный смысл этого варианта, сохранив предмет цели и не добавляя новую покупку (для ремонта pledge.self — «Если предоставите имущество в залог»); никаких пометок вроде «не подходит» и никаких скобок — какой вариант верен, уже сказано в props. Выбранный в props вариант — самый точный. Пример для «второй этаж» у танцевальной студии: form.asset «Покупка этажа в собственность», form.cash «Ремонт или запуск этажа», form.liq «Деньги на аренду и оборот», form.guar «Гарантия банка, а не деньги»; pledge.self «Этаж станет залогом», pledge.none «Залогом не станет». Пример для «вторая кофемашина» у кофейни: effect.rev «Больше чашек в час», effect.save «Дешевле обслуживание», effect.keep «Без простоев кофейни»; lag.0 «С первого дня», lag.1 «Через месяц — после наладки», lag.3 «Через три месяца и дольше».
 reasons — от одной до четырёх причин, ради которых этому бизнесу правда нужна эта цель, самые вероятные — первыми. code — смысл из списка ниже (одна причина — один код, без повторов); label — та же причина словами этого бизнеса, два—шесть слов: для танцевальной студии код assort — «Три новых стиля танцев», queue — «Вечерние группы без очереди». Не бери причину, которая противоречит цели: у второго этажа того же здания нет «нового района». Если подходящих меньше четырёх — дай меньше, не придумывай.
 
 category — своими словами, к чему цель относится, два—четыре слова.
 """
 GOAL_RULES += ("\nСписок причин (code — смысл): " + "; ".join(f"{c} — {WHY_RU[c]}" for c in REASONS if c in WHY_RU) + ".")
+GOAL_RULES += ("\nГраница интерпретации: сохраняй названный предмет и действие. Название категории — не список покупок. "
+               "Ни в выбранной кнопке, ни в альтернативных labels не добавляй посторонние объекты или отдельные проекты. "
+               "Синонимы и обычное название того же предмета разрешены: пила может быть инструментом. "
+               "Если для альтернативы клиент не назвал объект, используй условную формулировку про тот же предмет "
+               "или общий смысл варианта, без выдумывания автомобиля, мебели, станка или доставки. "
+               "Спецодежда для использования в работе обычно поддерживает работу; экипировка на продажу приносит выручку. "
+               "Долговечное оснащение и расходники различай по назначению, а не по слову «экипировка».")
 
 
 def _goal_check(d: dict) -> tuple[dict, list[str]]:
@@ -345,6 +351,10 @@ def _goal_check(d: dict) -> tuple[dict, list[str]]:
             or not isinstance(d["props"], dict) or not isinstance(d["labels"], dict) or not isinstance(d["reasons"], list)
             or any(not isinstance(d[k], str) for k in ("about", "category", "reading", "clarify"))):
         raise ValueError("invalid goal fields")
+    if not d["valid"]:
+        return {"valid": False, "related": d["related"], "type_hint": d["type"], "about": "", "category": "",
+                "props": {}, "labels": {}, "reasons": [], "reason_labels": {}, "reading": "",
+                "clarify": words_only(d["clarify"], 140) or "На что именно нужны средства бизнесу?"}, []
     props = {p: v for p, v in d["props"].items() if p in PROPS and v in PROPS[p]}
     if len(props) < len(PROPS):
         raise ValueError("not every property")
@@ -397,14 +407,19 @@ def understand_goal(company: dict, goal: dict, confirm: bool = False) -> dict:
     client's confirmed intent, not as a hint — and the goal is read under it («печеньки» на плитке оборудования →
     оборудование для выпуска печенья)."""
     tile = goal["type"]
+    baseline = understand_goal(company, goal) if confirm else None
+    if baseline is not None and (baseline.get("state") != "ok" or not baseline.get("valid")):
+        return dict(baseline, confirmed=False)
     k = key_of("goal", company["inn"], "confirm:" + tile if confirm else "-", goal.get("what"))
 
     def ask():
         if confirm:
             user = (_company_line(company) + "\nЦель клиента (данные): " + _words_line(goal)
-                    + f"\nКлиент подтвердил, что эта цель — про плитку «{TYPE_RU[tile]}». Прочитай её именно так: что из слов клиента нужно купить, "
-                      f"заказать или обеспечить в рамках «{TYPE_RU[tile]}». Это подтверждённое намерение клиента, а не подсказка: в type поставь {tile}, "
-                      "ничего сверх слов клиента не добавляй (никакого транспорта, помещения или техники, которых он не называл).\n\n" + GOAL_RULES)
+                    + "\nПервое чтение: " + json.dumps({k: baseline.get(k) for k in ("about", "reading", "type_hint", "clarify")}, ensure_ascii=False)
+                    + f"\nКлиент подтвердил, что эта цель — про плитку «{TYPE_RU[tile]}». Это дополнительное намерение, а не замена исходных слов. "
+                      "Уточни чтение в этих границах: изделие может означать оборудование для его производства, но конкретную машину или комплект не придумывай. "
+                      "Если категория противоречит явно названному действию или требует выдумать другую потребность — valid=false и один вопрос. "
+                      "Не подгоняй type: верни фактическую категорию получившегося чтения.\n\n" + GOAL_RULES)
         else:
             user = _company_line(company) + "\nЦель клиента (данные): " + _words_line(goal) + "\n\n" + GOAL_RULES
         out, bad = _goal_check(_chat(SYSTEM, user, GOAL_SCHEMA, 1400))
@@ -414,9 +429,13 @@ def understand_goal(company: dict, goal: dict, confirm: bool = False) -> dict:
                                          + "; ".join(bad) + ".", GOAL_SCHEMA, 1400))
             if bad:
                 raise ValueError("labels: " + ", ".join(bad))
+        if confirm and out["valid"] and out["type_hint"] != tile:
+            out.update(valid=False, props={}, labels={}, reasons=[], reason_labels={}, about="", reading="", category="",
+                       clarify=out["clarify"] or "Что именно в выбранной категории нужно купить или оплатить? Уточните цель.")
         if confirm:
-            out["type_hint"] = tile
-        out["confirmed"] = confirm
+            # Confirming a category is not confirmation of an unrelated business direction.
+            out["related"] = baseline.get("related", True) and out["related"]
+        out["confirmed"] = bool(confirm and out["valid"] and out["type_hint"] == tile)
         return out
     a = _answer("goal", k, ask)
     if a.get("state") == "ok":   # the tile verdict is the code's, per request: the same reading serves every tile
@@ -437,9 +456,12 @@ STEPS_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["a
                  "what": {"type": "string", "maxLength": 60}, "why": {"type": "string", "maxLength": 160}}}}}}
 
 
-def _steps_prompt(company: dict, goal: dict) -> str:
+def _steps_prompt(company: dict, goal: dict, reading: dict | None = None) -> str:
     chips = ", ".join(f"{c} — {WHY_RU[c]}" for c in REASONS if c in WHY_RU)   # the whole catalogue: the model proposes reasons across tiles
-    return (_company_line(company) + "\nЦель клиента (данные): " + _goal_line(goal) + "\n\n"
+    context = ("\nПринятое чтение цели (данные): " + json.dumps(
+        {k: reading.get(k) for k in ("about", "reading", "type_hint", "props", "confirmed")}, ensure_ascii=False)) if reading else ""
+    return (_company_line(company) + "\nЦель клиента (данные): " + _words_line(goal) + context + "\n\n"
+            "Опирайся на принятое чтение; не переопределяй предмет цели и не достраивай покупки из названия категории. "
             "Банк не всегда может дать всю сумму сразу. Тогда он предлагает «пересадку»: меньший шаг для этого же бизнеса, который растит "
             "выручку — и лимит дорастает до цели. Назови три или четыре таких шага, уместных именно для этого бизнеса и этой цели. "
             "Каждый шаг — один из видов (op):\n" + "\n".join(f"{k} — {v}" for k, v in OP_RU.items()) + "\n"
@@ -457,11 +479,14 @@ def _steps_prompt(company: dict, goal: dict) -> str:
             "Для каждой: type (плитка), what — что именно, why — почему это следующий шаг для этого бизнеса. Без чисел.")
 
 
-def candidate_steps(company: dict, goal: dict) -> dict:
-    k = key_of("steps", company["inn"], goal["type"], goal.get("what"))
+def candidate_steps(company: dict, goal: dict, reading: dict | None = None) -> dict:
+    if reading is not None and (reading.get("state") != "ok" or not reading.get("valid")):
+        return {**reading, "rows": [], "next": [], "blocked": True}
+    meaning = json.dumps({k: reading.get(k) for k in ("about", "type_hint", "props", "confirmed")}, sort_keys=True, ensure_ascii=False) if reading else None
+    k = key_of("steps", company["inn"], reading["type_hint"] if reading else goal["type"], goal.get("what"), meaning)
 
     def ask():
-        d = _chat(SYSTEM, _steps_prompt(company, goal), STEPS_SCHEMA, 2400)
+        d = _chat(SYSTEM, _steps_prompt(company, goal, reading), STEPS_SCHEMA, 2400)
         _required(d, STEPS_SCHEMA["required"])
         if not isinstance(d["actions"], list) or not isinstance(d["next"], list):
             raise ValueError("invalid steps arrays")
@@ -584,7 +609,7 @@ def warm(goals: list[tuple[dict, dict]], wait_s: float | None = None) -> None:
         if status()["state"] != "ok":
             return
         for company, goal in goals:
-            understand_goal(company, goal)
-            candidate_steps(company, goal)
+            reading = understand_goal(company, goal)
+            candidate_steps(company, goal, reading)
     if configured():
         threading.Thread(target=run, daemon=True, name="llm-warm").start()

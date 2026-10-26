@@ -157,7 +157,7 @@ if [[ "$rp_mode" == check ]]; then
     -e LLM_PROVIDER=openai -e LLM_URL="$rp_url" -e LLM_MODEL="$rp_model_name" \
     -e LLM_LABEL="$rp_label" -e LLM_TIMEOUT=120 -e LLM_REQUIRED=0 \
     -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/srv \
-    "$rp_image" python -u tools/check_native_llm.py
+    "$rp_image" python -u tools/check_native_llm.py "${@:2}"
   exit 0
 fi
 

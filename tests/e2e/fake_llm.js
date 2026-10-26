@@ -10,7 +10,7 @@ const FAKE_LABELS = w => ({ form: { cash: 'Работы и запуск', asset:
 const http = require('http');
 let mode = 'good';
 const send = (res, code, d) => { const b = Buffer.from(JSON.stringify(d)); res.writeHead(code, { 'Content-Type': 'application/json', 'Content-Length': b.length }); res.end(b); };
-const goalOf = text => { const m = text.match(/"что нужно": "([^"]*)"/); return m ? m[1] : 'цель'; };
+const goalOf = text => { const m = text.match(/Цель клиента \(данные\): (\{[^\n]*\})/); try { return JSON.parse(m[1])['что нужно']; } catch { return 'цель'; } };
 http.createServer((req, res) => {
   let body = ''; req.on('data', c => (body += c)); req.on('end', () => {
     if (req.url === '/__mode') { mode = JSON.parse(body || '{}').mode || 'good'; return send(res, 200, { mode }); }
@@ -18,6 +18,9 @@ http.createServer((req, res) => {
     if (mode === 'loading') return send(res, 503, { error: 'Loading model' });   // llama-server while the weights load
     if (req.method === 'GET') return send(res, 200, { data: [{ id: 'fake-llm' }] });
     const q = JSON.parse(body), user = q.messages[q.messages.length - 1].content, w = goalOf(user), lw = w.toLowerCase();
+    const confirmed = /Клиент подтвердил/.test(user), goods = /товар|сырь|расходник|флаг|одежд|печеньк/.test(lw);
+    const rejected = /ыыы|я люблю|сегодня хорошая погода|^(нужны деньги|помогите|срочно|расширение)/.test(lw) || (confirmed && /флаг/.test(lw));
+    const category = confirmed && /печеньк/.test(lw) ? 'equipment' : goods ? 'working' : /этаж|помещен|филиал/.test(lw) ? 'expand' : 'equipment';
     let out;
     if (mode === 'garbage') out = 'не JSON';
     else if (/пересадк/.test(user)) out = JSON.stringify({ actions: [
@@ -34,13 +37,12 @@ http.createServer((req, res) => {
     else if (/Карточка заявки/.test(user)) out = JSON.stringify({ summary: 'Клиент идёт к цели маршрутом RedPriority; проверки без стоп-факторов.', check: ['документы по шагу маршрута'] });
     else out = '<think>…</think>' + JSON.stringify({
       // by the words alone (the tile is not in the prompt any more): a flag is goods on any tile — unless the client insisted («подтвердил»)
-      type: /подтвердил, что эта цель — про плитку «оборудование/.test(user) ? 'equipment' : /подтвердил, что эта цель — про плитку «точка/.test(user) ? 'expand'
-        : /товар|сырь|расходник|флаг|одежд/.test(lw) ? 'working' : /этаж|помещен|филиал/.test(lw) ? 'expand' : 'equipment',
-      props: { form: 'asset', split: 'none', repeat: 'once', effect: 'rev', lag: '1', pledge: /стол|кресл|станок|печ/.test(lw) ? 'self' : 'none' }, reading: `${w} — вещь, которая приносит выручку`,
+      type: category,
+      props: { form: category === 'working' ? 'liq' : 'asset', split: category === 'working' ? 'batches' : 'none', repeat: 'once', effect: 'rev', lag: '1', pledge: category !== 'working' && /стол|кресл|станок|печ|этаж/.test(lw) ? 'self' : 'none' }, reading: `${w} — вещь, которая приносит выручку`,
       // the fake answers like a model would for the test goals: «ыыы»-like noise is not a business goal
-      valid: !/^[^аеёиоуыэюя]*$|^(.)\1+$/.test(lw.replace(/[^а-яё]/g, '')) && !/^(нужны деньги|помогите|срочно|расширение)/.test(lw), category: /флаг/.test(lw) ? 'флаги на продажу' : 'оборудование для работы',
+      valid: !rejected && !/^(.)\1+$/.test(lw.replace(/[^а-яё]/g, '')), category: /флаг/.test(lw) ? 'флаги на продажу' : 'оборудование для работы',
       // the fake plays the model's two answers the screen must handle: a new direction for this business, and a few reasons
-      related: !/гольф/.test(lw), clarify: /гольф/.test(lw) ? 'Это новое направление для вашего бизнеса?' : /печеньк/.test(lw) ? 'Закупить сырьё или купить оборудование для выпуска?' : '',
+      related: !/гольф/.test(lw), clarify: rejected ? 'Уточните, что нужно купить или оплатить бизнесу' : /гольф/.test(lw) ? 'Это новое направление для вашего бизнеса?' : /печеньк/.test(lw) && !confirmed ? 'Закупить сырьё или купить оборудование для выпуска?' : '',
       about: w, labels: FAKE_LABELS(w),
       reasons: (/гольф/.test(lw) ? [['new', 'Новое направление'], ['area', 'Новый район']] : [['orders', 'Больше заказов'], ['speed', 'Быстрее выпуск']]).map(([code, label]) => ({ code, label })) });
     send(res, 200, { choices: [{ message: { content: out } }] });

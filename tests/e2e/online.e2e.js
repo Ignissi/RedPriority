@@ -45,7 +45,7 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
         if (aiOn) {
           Object.assign(__RP.G, { type, what: AIW });
           const g = await post('/api/ai/goal', { inn, type, what: AIW }), st = await post('/api/ai/steps', { inn, type, what: AIW });
-          if (g.state === 'ok') __RP.GOAL_AI[__RP.goalKey()] = { props: g.props, model: g.model, labels: g.labels, reasons: g.reasons, reason_labels: g.reason_labels };
+          if (g.state === 'ok') __RP.GOAL_AI[__RP.goalKey()] = { props: g.props, type_hint: g.type_hint, model: g.model, labels: g.labels, reasons: g.reasons, reason_labels: g.reason_labels };
           if (st.state === 'ok') __RP.STATION_TXT[__RP.goalKey()] = { rows: st.rows, model: st.model };
         }
         for (const amount of [600000, 2500000, 6000000, 15000000, 60000000])
@@ -57,7 +57,7 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
                 let k = __RP.goalKey();
                 if (w === 'Печки' && !__RP.GOAL_AI[k]) {   // own words: the screen does not plan them until the model has read the goal
                   const g = await post('/api/ai/goal', { inn, type, what: w });
-                  if (g.state === 'ok') __RP.GOAL_AI[k] = { props: g.props, model: g.model, valid: g.valid !== false, labels: g.labels, reasons: g.reasons, reason_labels: g.reason_labels };
+                  if (g.state === 'ok') __RP.GOAL_AI[k] = { props: g.props, type_hint: g.type_hint, model: g.model, valid: g.valid !== false, labels: g.labels, reasons: g.reasons, reason_labels: g.reason_labels };
                 }
                 const ai = { goal: !!__RP.GOAL_AI[k], steps: !!__RP.STATION_TXT[k] };
                 const pl = __RP.plan();
@@ -142,9 +142,9 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
       const tileLine = await page.textContent('#pchipsW');
       ok(/Похоже, это «Товар и сырьё» \(флаги на продажу\)/.test(tileLine) && /переключить/.test(tileLine) && /оставить/.test(tileLine), `tile verdict by the code, with the model’s why: ${tileLine.trim().slice(0, 90)}`);
       await page.click('#pKeep');
-      await page.waitForFunction(() => __RP.GOAL_AI[__RP.goalKey()] && __RP.GOAL_AI[__RP.goalKey()].confirmed, null, { timeout: 60000 }); await page.waitForTimeout(300);
+      await page.waitForFunction(() => __RP.GOAL_AI[__RP.goalKey()] && __RP.GOAL_AI[__RP.goalKey()].valid === false, null, { timeout: 60000 }); await page.waitForTimeout(300);
       const kept = await page.evaluate(() => ({ line: document.getElementById('pchipsW').textContent, hidden: document.getElementById('pchipsW').hidden, t: __RP.GOAL_AI[__RP.goalKey()].type_hint, tile: __RP.G.type }));
-      ok(kept.hidden && kept.t === 'equipment' && kept.tile === 'equipment', `«оставить»: the goal is re-read under the confirmed tile, the line is gone (${kept.t})`);
+      ok(!kept.hidden && /не понял/.test(kept.line) && kept.t === 'working', '«оставить» cannot turn a flag into equipment: asks for clarification');
       // an ambiguous product name: the model’s one question, a provisional reading, and the route is still built
       await page.fill('#gWhat', 'Печеньки');
       await page.waitForFunction(() => __RP.GOAL_AI[__RP.goalKey()], null, { timeout: 60000 }); await page.waitForTimeout(300);

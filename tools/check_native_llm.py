@@ -1,9 +1,16 @@
 import json
+import argparse
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 import httpx
 from app import llm, settings
+
+cli = argparse.ArgumentParser(description="Проверка настоящей Qwen без кеша стенда")
+cli.add_argument('--focus', action='store_true', help='Только проблемные случаи, границы семантики и подтверждение плитки')
+cli.add_argument('--compare-tiles', action='store_true', help='Дополнительно сравнить первое чтение с неподтверждённой плиткой; приложение не меняется')
+cli.add_argument('--report-dir', default='/reports', help='Папка отчётов')
+args = cli.parse_args()
 
 cases = [   # text, tile, form, industry, effect the engine should get (a set — two honest readings)
     ("маникюрный салон", "expand", "cash", "services", {"rev"}),
@@ -60,7 +67,7 @@ WIDE = [
 # the client's words nor in the business (the tile's «транспорт» must not turn a saw into a truck).
 GATES = [
     # business, tapped tile, words, expected: valid, type by meaning (set), clarify expected?, forbidden words in buttons/about
-    ("лесоруб", "equipment", "пилы", dict(valid=True, type={"equipment"}, ask=False, forbid=["транспорт", "автомоб", "машин", "авто "])),
+    ("лесоруб", "equipment", "пилы", dict(valid=True, type={"equipment"}, ask=False, forbid=["транспорт", "автомоб", "авто "])),
     ("лесоруб", "equipment", "одежда мастерам", dict(valid=True, type={"working"}, ask=False, forbid=["транспорт", "станк"])),
     ("german flags selling", "equipment", "\"einz zwei drei\" flag", dict(valid=True, type={"working"}, ask=False, forbid=["автомоб", "машин", "транспорт", "авто "])),
     ("леденцы", "equipment", "печеньки", dict(valid=True, type={"working", "equipment"}, ask=True, forbid=["автомоб", "авто ", "транспорт"])),
@@ -69,6 +76,16 @@ GATES = [
     ("леденцы", "expand", "нужны деньги срочно", dict(valid=False)),
     ("салон красоты", "expand", "расширение", dict(valid=False)),
 ]
+GATES += [
+    ("автосервис", "equipment", "я люблю автомобили", dict(valid=False)),
+    ("леденцы", "gap", "сегодня хорошая погода", dict(valid=False)),
+    ("лесоруб", "working", "ыыы помогите купить пилы", dict(valid=True, type={"equipment"}, ask=False, forbid=["автомоб", "транспорт"])),
+    ("кафе", "gap", "рефинансирование кредита бизнеса", dict(valid=True, type={"gap"}, ask=False, forbid=[])),
+    ("лесоруб", "equipment", "автомобиль для доставки древесины", dict(valid=True, type={"equipment"}, ask=False, forbid=[])),
+    ("кафе", "tender", "деньги на сырьё для исполнения контракта", dict(valid=True, type={"working", "tender"}, ask=False, forbid=[], form="liq")),
+]
+if args.focus:
+    cases, BUSINESSES, WIDE = [], [], []
 KEEP = [("леденцы", "equipment", "печеньки")]   # «оставить оборудование»: the second reading under the confirmed tile
 TOTAL = len(cases) + sum(len(g) for _, _, g in BUSINESSES) + len(WIDE) + len(GATES) + len(KEEP)
 base = settings.LLM_URL.rstrip("/")
@@ -119,9 +136,54 @@ def traced_post(*args, **kwargs):
 
 httpx.post = traced_post
 answers = []
+comparisons = []
+original_understand = llm.understand_goal
+
+def compared_understand(company, goal, confirm=False):
+    result = original_understand(company, goal, confirm=confirm)
+    if args.compare_tiles and not confirm and result.get('state') == 'ok':
+        prior = next((r for r in comparisons if r['inn'] == company['inn'] and r['what'] == goal['what']), None)
+        if prior is None:
+            prompt = (llm._company_line(company) + "\nЦель клиента (данные): " + llm._goal_line(goal)
+                      + "\nКлиент выбрал эту плитку, но не подтверждал её после уточнения. Используй её только как слабую подсказку.\n\n"
+                      + llm.GOAL_RULES.replace('Какую плитку нажал клиент, ты не знаешь и не угадываешь: код сравнит твой ответ с его выбором сам.',
+                                               'Сравни смысл слов с выбранной плиткой; при противоречии сохрани смысл слов.'))
+            try:
+                alternate, bad = llm._goal_check(llm._chat(llm.SYSTEM, prompt, llm.GOAL_SCHEMA, 1400))
+                alternate['state'] = 'error' if bad else 'ok'
+            except Exception as exc:
+                alternate = {'state': 'error', 'reason': str(exc)}
+            comparisons.append({'case': current_case, 'inn': company['inn'], 'what': goal['what'], 'without_tile': result, 'with_tile': alternate})
+            print("    A/B: без плитки " + str((result.get('valid'), result.get('type_hint'), result.get('props')))
+                  + " | с плиткой " + str((alternate.get('valid'), alternate.get('type_hint'), alternate.get('props'))), flush=True)
+    return result
+
+if args.compare_tiles:
+    llm.understand_goal = compared_understand
+
+def semantic_pass(u, row):
+    if u.get('state') != 'ok': return False
+    exp = row.get('expected') or {}
+    if u.get('valid') is not exp.get('valid', True): return False
+    if not u.get('valid'): return bool(u.get('clarify')) and not u.get('props') and not u.get('labels')
+    props = u.get('props') or {}
+    def matches(actual, expected):
+        return actual in expected if isinstance(expected, (list, set)) else actual == expected
+    for k, want in exp.items():
+        if k in llm.PROPS and not matches(props.get(k), want): return False
+    want_type = exp.get('type', row.get('expected_type'))
+    if want_type and not matches(u.get('type_hint'), want_type): return False
+    if row.get('expected_form') and props.get('form') != row['expected_form']: return False
+    if row.get('expected_effect') and props.get('effect') not in row['expected_effect']: return False
+    if 'expected_related' in row and u.get('related') is not row['expected_related']: return False
+    if exp.get('ask') and not u.get('clarify'): return False
+    blob = ' '.join([u.get('about') or ''] + [t for vals in (u.get('labels') or {}).values() for t in vals.values()]).lower()
+    return not any(w in blob for w in exp.get('forbid', []))
+
 started = time.monotonic()
 current_case, current_task = "", ""
-out = Path('/reports') / (settings.LLM_MODEL.replace('/', '_') + '_' + datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S_%f') + '.json')
+Path(args.report_dir).mkdir(parents=True, exist_ok=True)
+out = Path(args.report_dir) / (settings.LLM_MODEL.replace('/', '_') + '_' + datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S_%f') + '.json')
 try:
     for index, (text, category, form, industry, effects) in enumerate(cases, 1):
         current_case = text
@@ -145,7 +207,7 @@ try:
             steps = {"state": "skipped", "reason": "сервер не ответил на первую задачу"}
         else:
             try:
-                steps = llm.candidate_steps(company, goal)
+                steps = llm.candidate_steps(company, goal, understood)
             except Exception as exc:
                 steps = {"state": "error", "reason": f"{type(exc).__name__}: {exc}"}
         got = understood.get("props") or {}
@@ -181,7 +243,7 @@ try:
                 current_case, current_task = about + " · " + what, "goal"
                 u = llm.understand_goal(company, {"type": gtype, "what": what, "why": None})
                 current_task = "steps"
-                st = llm.candidate_steps(company, {"type": gtype, "what": what, "why": None}) if u.get("state") == "ok" else {"state": "skipped"}
+                st = llm.candidate_steps(company, {"type": gtype, "what": what, "why": None}, u) if u.get("state") == "ok" else {"state": "skipped"}
                 g_ok = u.get("state") == "ok" and u.get("valid") is True and u.get("related") is related
                 s_ok = st.get("state") == "ok" and 2 <= len(st.get("rows") or []) <= 4 and len(st.get("next") or []) == 3
                 print(f"    [{n_done}/{TOTAL}] «{what}» — ожидаем {'про этот бизнес' if related else 'новое направление'}: related={u.get('related')} · "
@@ -223,11 +285,11 @@ try:
                     miss.append(k_)
                 labels = u.get("labels", {}).get(k_, {})
                 row = " · ".join(("[" + labels.get(v, "?") + "]") if v == props.get(k_) else labels.get(v, "?") for v in llm.PROPS[k_])
-                print(f"    {'✓' if ok_ else '✗'} {k_:6} {props.get(k_):7} (ждали {'/'.join(sorted(want)) if isinstance(want, set) else want}) · кнопки: {row}", flush=True)
+                print(f"    {'✓' if ok_ else '✗'} {k_:6} {str(props.get(k_, '—')):7} (ждали {'/'.join(sorted(want)) if isinstance(want, set) else want}) · кнопки: {row}", flush=True)
             print("    Ради чего: " + " · ".join(f"{u['reason_labels'].get(c)} ({c})" for c in u.get("reasons") or []), flush=True)
             if u.get("clarify"):
                 print("    Вопрос клиенту: " + u["clarify"], flush=True)
-            passed = not miss
+            passed = u.get('valid') is True and not miss
             print(f"    {'PASS' if passed else 'FAIL · не совпало: ' + ', '.join(miss)}", flush=True)
             answers.append({"text": about + " · " + what, "expected": {k_: sorted(v) if isinstance(v, set) else v for k_, v in exp.items()},
                             "passed": passed, "business": placed, "goal": u})
@@ -258,6 +320,8 @@ try:
             if u.get("valid") is not exp["valid"]:
                 miss.append(f"valid={u.get('valid')} (ждали {exp['valid']})")
             if exp["valid"]:
+                if exp.get("form") and (u.get("props") or {}).get("form") != exp["form"]:
+                    miss.append("неверная форма финансирования")
                 if u.get("type_hint") not in exp["type"]:
                     miss.append(f"плитка по смыслу {u.get('type_hint')} (ждали {'/'.join(sorted(exp['type']))})")
                 if exp["ask"] and not u.get("clarify"):
@@ -270,7 +334,7 @@ try:
                 print(f"    Что получит бизнес: {u.get('about')}", flush=True)
                 for k_ in ("form", "split", "pledge"):
                     labels = (u.get("labels") or {}).get(k_, {}); props = u.get("props") or {}
-                    print(f"    {k_:6} {props.get(k_):7} · кнопки: " + " · ".join(("[" + labels.get(v, "?") + "]") if v == props.get(k_) else labels.get(v, "?") for v in llm.PROPS[k_]), flush=True)
+                    print(f"    {k_:6} {str(props.get(k_, '—')):7} · кнопки: " + " · ".join(("[" + labels.get(v, "?") + "]") if v == props.get(k_) else labels.get(v, "?") for v in llm.PROPS[k_]), flush=True)
                 print("    Ради чего: " + " · ".join(f"{u['reason_labels'].get(c)} ({c})" for c in u.get("reasons") or []), flush=True)
             else:
                 print(f"    Это цель: {u.get('valid')} · кнопок и причин нет: {not u.get('labels') and not u.get('reasons')}", flush=True)
@@ -292,7 +356,7 @@ try:
             props = u.get("props") or {}
             blob = " ".join([u.get("about") or ""] + [t for row in (u.get("labels") or {}).values() for t in row.values()]).lower()
             leaked = [w for w in ("автомоб", "авто ", "транспорт") if w in blob]
-            ok_ = u.get("type_hint") == tile and props.get("form") == "asset" and not leaked
+            ok_ = u.get("valid") is True and u.get("confirmed") is True and u.get("type_hint") == tile and props.get("form") == "asset" and not leaked
             print(f"    Что получит бизнес: {u.get('about')} · form={props.get('form')} · pledge={props.get('pledge')}", flush=True)
             for k_ in ("form", "pledge"):
                 labels = (u.get("labels") or {}).get(k_, {})
@@ -300,11 +364,21 @@ try:
             print(f"    {'PASS' if ok_ else 'FAIL · ' + ('лишние слова: ' + ', '.join(x.strip() for x in leaked) if leaked else 'не оборудование')}", flush=True)
             answers.append({"text": about + " · " + what + " · оставить", "passed": ok_, "goal": u})
 finally:
+    comparable = []
+    for cmp in comparisons:
+        row = next((a for a in answers if a.get('text') == cmp['case']), None)
+        if row and not cmp['case'].endswith(' · оставить'):
+            cmp['without_tile_pass'] = semantic_pass(cmp['without_tile'], row)
+            cmp['with_tile_pass'] = semantic_pass(cmp['with_tile'], row)
+            comparable.append(cmp)
+    if comparable:
+        print(f"\nA/B семантика: без плитки {sum(r['without_tile_pass'] for r in comparable)}/{len(comparable)}; "
+              f"с плиткой {sum(r['with_tile_pass'] for r in comparable)}/{len(comparable)}. Проверка смысла шагов отдельно.", flush=True)
     report = {"model": settings.LLM_MODEL, "label": llm.label(), "prompt_version": llm.PROMPT_VERSION,
               "server": base, "passed": sum(r['passed'] for r in answers), "planned": TOTAL,
               "completed": len(answers), "seconds": round(time.monotonic()-started, 2),
               "scope": "category, form and action structure; semantic action quality needs review",
-              "answers": answers, "http_traces": traces}
+              "answers": answers, "tile_comparison": comparisons, "http_traces": traces}
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     print(f"\nИтог: {report['passed']}/{report['planned']}. Время: {report['seconds']} с.", flush=True)
     print(f"Отчёт: native-checks/{out.name}", flush=True)

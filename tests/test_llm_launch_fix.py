@@ -176,7 +176,9 @@ def test_tile_is_compared_in_code_not_by_the_model(monkeypatch):
 def test_confirmed_tile_is_a_second_reading(monkeypatch):
     """«Оставить» — the client insists on the tile: a second reading under it, keyed apart from the first."""
     calls = []
-    def chat(system, user, schema, n): calls.append(user); return copy.deepcopy(dict(VALID, type='expand'))
+    def chat(system, user, schema, n):
+        calls.append(user)
+        return copy.deepcopy(dict(VALID, type='equipment' if len(calls) == 2 else 'expand'))
     monkeypatch.setattr(llm, '_chat', chat)
     first = llm.understand_goal(CO, dict(GOAL, type='equipment'))
     kept = llm.understand_goal(CO, dict(GOAL, type='equipment'), confirm=True)

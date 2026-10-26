@@ -242,27 +242,29 @@
   function setAI(state, model) { R.AI.state = state; if (model) R.AI.model = model; aiFooter(); }
   async function aiSync() {
     if (!O.on || !O.llm || O.llm.state === 'off' || R.AI.state === 'loading') return;   // loading: the status loop calls back when it is ready
-    const key = R.goalKey(), body = aiBody();
+    const key = R.goalKey(), body = aiBody(), requestKey = key + (body.confirm ? '|confirmed' : '|initial');
     if (!body.what.trim()) return;
-    const need = [['goal', R.GOAL_AI], ['steps', R.STATION_TXT]].filter(([t, box]) => !box[key] && !O.aiWait[t + key] && !O.aiFail[t + key]);
+    const need = [['goal', R.GOAL_AI], ['steps', R.STATION_TXT]].filter(([t, box]) => !box[key] && !O.aiWait[t + requestKey] && !O.aiFail[t + requestKey]);
     if (!need.length) {   // nothing to ask for this goal: «думает…» left by a goal that changed under a request must not stay on
-      if (R.AI.state === 'wait' && !Object.keys(O.aiWait).length) setAI(O.aiFail['goal' + key] || O.aiFail['steps' + key] ? 'error' : 'ok');
+      if (R.AI.state === 'wait' && !Object.keys(O.aiWait).length) setAI(O.aiFail['goal' + requestKey] || O.aiFail['steps' + requestKey] ? 'error' : 'ok');
       return;
     }
     setAI('wait'); rerender();
     let fail = null;
     await Promise.all(need.map(async ([task]) => {
-      O.aiWait[task + key] = true;
+      O.aiWait[task + requestKey] = true;
       try {
         const d = await api('/api/ai/' + task, { method: 'POST', body });
-        if (d.state !== 'ok') { fail = d; O.aiFail[task + key] = d.state === 'error' ? 'error' : 'down'; return; }
+        if (!!body.confirm !== R.CONFIRM.has(key)) return;   // an older interpretation cannot overwrite «оставить»
+        if (d.state !== 'ok') { fail = d; O.aiFail[task + requestKey] = d.state === 'error' ? 'error' : 'down'; return; }
         if (task === 'goal') R.GOAL_AI[key] = { props: d.props, type_hint: d.type_hint, reading: d.reading, model: d.model, valid: d.valid !== false, related: d.related !== false, reasons: d.reasons || [], labels: d.labels || null, reason_labels: d.reason_labels || {}, fits: d.fits !== false, category: d.category || '', clarify: d.clarify || '', confirmed: !!d.confirmed };
         else { R.STATION_TXT[key] = { rows: d.rows, model: d.model }; R.NEXT_AI[key] = { rows: d.next || [], model: d.model }; }
         R.AI.model = d.model;
-      } catch (e) { fail = { state: 'down', reason: e.message }; O.aiFail[task + key] = 'down'; }
-      finally { delete O.aiWait[task + key]; }
+        if (task === 'goal' && key === R.goalKey()) rerender();   // show the reading without waiting for the step wording
+      } catch (e) { fail = { state: 'down', reason: e.message }; O.aiFail[task + requestKey] = 'down'; }
+      finally { delete O.aiWait[task + requestKey]; }
     }));
-    if (key !== R.goalKey()) { if (!Object.keys(O.aiWait).length) aiSoon(0); return; }   // the goal changed meanwhile: the indicator follows the current goal, never stays «думает…»
+    if (key !== R.goalKey() || !!body.confirm !== R.CONFIRM.has(key)) { if (!Object.keys(O.aiWait).length) aiSoon(0); return; }   // the goal changed meanwhile: the indicator follows the current goal, never stays «думает…»
     setAI(fail ? (fail.state === 'error' ? 'error' : 'down') : 'ok');
     if (!fail) {
       const g = R.GOAL_AI[key], n = (R.STATION_TXT[key] && R.STATION_TXT[key].rows.length) || 0;
@@ -274,7 +276,7 @@
   }
   // the tile the client did not choose himself follows the model's reading — once per goal, out loud
   function maybeSwitchType(g) {
-    const G = R.G, w = String(G.what || '').trim().toLowerCase();
+    const G = R.G, w = R.CO.id + '|' + String(G.what || '').trim().toLowerCase();
     if (g.valid === false || !g.type_hint || g.type_hint === G.type || (G.touched && G.touched.type) || O.switched[w] || !R.customWhat()) return false;
     O.switched[w] = true;
     Object.assign(G, { type: g.type_hint, why: null, over: {} });
@@ -315,6 +317,7 @@
   R.wrap('renderBank', (orig, ...a) => { orig(...a); bank(); });
   R.wrap('go', (orig, ...a) => { if (a[0] === 2) aiSoon(0); orig(...a); if (R.ST.page !== 'B') clearTimeout(O.qTimer); });
   R.wrap('renderRoute', (orig, ...a) => { orig(...a); aiSoon(300); });
+  R.wrap('switchType', (orig, ...a) => { orig(...a); aiSoon(0); });
   R.wrap('confirmTile', (orig, ...a) => { orig(...a); O.aiFail = {}; aiSoon(0); });   // «оставить»: ask the model again, now under the confirmed tile
   // while the client is still typing the goal, the model is already reading it; a tile or a reason chip — the same
   document.addEventListener('input', e => { if (e.target && (e.target.id === 'gWhat' || e.target.id === 'pWhat')) { O.aiFail = {}; aiSoon(800); } });

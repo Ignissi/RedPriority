@@ -20,7 +20,7 @@ FONTS_OLD = [
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n',
     '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">\n',
 ]
-WRAP = ["choosePath", "markDone", "sign", "renderPlan", "renderBank", "go", "renderRoute", "confirmTile"]
+WRAP = ["choosePath", "markDone", "sign", "renderPlan", "renderBank", "go", "renderRoute", "confirmTile", "switchType"]
 ANCHOR = "  // ================= init =================\n"
 HOOK = """  // ================= online hook (served build only — tools/build_frontend.py) =================
   window.__RP = {

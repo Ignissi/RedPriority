@@ -134,8 +134,9 @@ class State:
 
 
 class RedEngine:
-    def __init__(self, co: Company, g: Goal, st: State | None = None, ml: dict | None = None, words: list | None = None, ai_props: dict | None = None):
+    def __init__(self, co: Company, g: Goal, st: State | None = None, ml: dict | None = None, words: list | None = None, ai_props: dict | None = None, semantic_type: str | None = None):
         self.co, self.g, self.st = co, g, st or State()
+        self.semantic_type = semantic_type or g.type
         # the models for this company: {'steps': M2, 'appr': M1 as a formula per purpose, 'eff': M3 curves + peers}
         base = T["ML"].get(co.id) or T["ML"]["_default"]
         self.ml = {k: (ml or {}).get(k) or base[k] for k in ("steps", "appr", "eff", "pd")}
@@ -151,7 +152,7 @@ class RedEngine:
     # ---------------- goal and bank parameters
     def gain_rate(self): return GAIN.get(self.gp["effect"], {}).get(self.gp["form"], 0)
     def lag(self): return int(self.gp["lag"])
-    def leasable(self): return self.gp["form"] == "asset" and self.gp["pledge"] == "self" and self.g.type == "equipment"   # premises are bought on credit
+    def leasable(self): return self.gp["form"] == "asset" and self.gp["pledge"] == "self" and self.semantic_type == "equipment"   # premises are bought on credit
     def lease_ok(self): return self.leasable() and not self.g.noLease and not self.st.refused   # the client allows it, the bank has not refused
     def gap_like(self): return self.gp["form"] == "liq" and self.gp["effect"] == "keep"
     def guar_like(self): return self.gp["form"] == "guar"
@@ -173,7 +174,7 @@ class RedEngine:
 
     def appr(self, product, amount, st, term):
         """M1 distilled: the chance the bank approves this request at this state (the same formula the browser evaluates)."""
-        c = self.ml["appr"].get(self.g.type) or self.ml["appr"]["equipment"]
+        c = self.ml["appr"].get(self.semantic_type) or self.ml["appr"]["equipment"]
         lr = math.log(max(1e-4, amount / (12 * st["rev"])))
         ls, gu = (1 if product == "lease" else 0), (1 if product == "guarantee" else 0)
         x = [1, ls, 1 if product == "overdraft" else 0, gu, 1 if product == "line" else 0, lr] + [max(0, lr - k) for k in APPR_KNOTS] + \
@@ -398,7 +399,7 @@ class RedEngine:
 
     def pd_at(self, A):
         g = self.ml["pd"]
-        r, v = g["ratios"], g["by_type"].get(self.g.type) or g["by_type"]["equipment"]
+        r, v = g["ratios"], g["by_type"].get(self.semantic_type) or g["by_type"]["equipment"]
         x = math.log(max(r[0], min(r[-1], A / (12 * self.co.rev))))
         i = 0
         while i < len(r) - 2 and math.log(r[i + 1]) < x: i += 1

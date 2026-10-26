@@ -55,6 +55,8 @@ def norm_goal(g: dict) -> dict:
 
 
 def score(inn: str, goal: dict, checks: dict | None = None) -> dict:
+    if demo_label(goal["type"], goal.get("what", "")) is None:
+        goal = semantic_goal(goal, goal_reading(inn, norm_goal(goal)))
     return scorer().score(C.ml_company(inn, checks), goal)
 
 
@@ -103,7 +105,15 @@ def goal_reading(inn: str, g: dict) -> dict:
 
 
 def ai_steps(inn: str, goal: dict) -> dict:
-    return llm.candidate_steps(ai_company(inn), norm_goal(goal))
+    g = norm_goal(goal)
+    return llm.candidate_steps(ai_company(inn), g, goal_reading(inn, g))
+
+
+def semantic_goal(g: dict, reading: dict | None) -> dict:
+    """Keep the selected tile in the draft, but compute on the actual interpreted category."""
+    if reading and reading.get("state") == "ok" and reading.get("valid") and reading.get("type_hint") in llm.TYPES:
+        return dict(g, type=reading["type_hint"])
+    return g
 
 
 def _ai_used(inn: str, g: dict, ai: dict | None) -> dict:
@@ -114,7 +124,7 @@ def _ai_used(inn: str, g: dict, ai: dict | None) -> dict:
         a = goal_reading(inn, g)
         out["goal"] = a if a.get("state") == "ok" else None
     if ai.get("steps"):
-        a = llm.cached("steps", inn, g["type"], g["what"]) or llm.candidate_steps(ai_company(inn), g)
+        a = llm.candidate_steps(ai_company(inn), g, out["goal"] or goal_reading(inn, g))
         out["steps"] = a if a.get("state") == "ok" else None
     return out
 
@@ -123,12 +133,13 @@ def _engine(inn: str, g: dict, st: dict, ml: dict | None, stmt: bool, client: bo
     p = C.company_profile(inn)
     is_client = client if (client is not None and (p["demo_key"] or p.get("custom"))) else p["is_client"]
     used = used or {}
+    category = semantic_goal(g, used.get("goal"))["type"]
     return RedEngine(ECompany(p["demo_key"] or inn, p["revenue_month"], p["tenure_months"], is_client, stmt and not is_client, p["no_fk"]),
                      EGoal(g["type"], g["what"], g["amount"], g["deadline"], g["maxPay"], g["noCol"], g["noLease"], g["why"], g["over"]),
                      EState(prio=st.get("prio", "balance"), pin=st.get("pin"), xi=int(st.get("xi") or 0), op=st.get("op"),
                             refused=bool(st.get("refused")), gain=st.get("gain")),
                      ml or model(inn),
-                     (used.get("steps") or {}).get("rows"), (used.get("goal") or {}).get("props"))
+                     (used.get("steps") or {}).get("rows"), (used.get("goal") or {}).get("props"), semantic_type=category)
 
 
 def plan(inn: str, goal: dict, state: dict | None = None, ml: dict | None = None, stmt: bool = False, client: bool | None = None) -> dict:
@@ -137,6 +148,8 @@ def plan(inn: str, goal: dict, state: dict | None = None, ml: dict | None = None
     the screen used ({'goal': bool, 'steps': bool}); the server reads the same answers from its store."""
     g, state = norm_goal(goal), state or {}
     used = _ai_used(inn, g, state.get("ai"))
+    if not used["goal"] and demo_label(g["type"], g["what"]) is None:
+        raise HTTPException(503, "Языковая модель ещё не прочитала цель — уточнение свойств не заменяет проверку цели")
     if used["goal"] and used["goal"].get("valid") is False and not demo_label(g["type"], g["what"]):
         raise HTTPException(422, "ИИ не понял цель: " + (used["goal"].get("clarify") or "напишите, что покупаете и для чего"))
     if used["goal"] and used["goal"].get("related") is False and not g["newDir"] and not demo_label(g["type"], g["what"]):
@@ -146,6 +159,7 @@ def plan(inn: str, goal: dict, state: dict | None = None, ml: dict | None = None
     except GoalNotUnderstood:
         raise HTTPException(503, "Языковая модель ещё не прочитала цель — без неё RedEngine не строит путь для цели своими словами")
     out = eng.plan()
+    out["goal_type"] = eng.semantic_type
     out["props"] = dict(eng.gp)
     out["ai"] = {"goal": None if not used["goal"] else {k: used["goal"].get(k) for k in ("model", "version", "at", "props", "type_hint", "reading", "valid", "related", "fits", "confirmed", "category", "reasons", "clarify")},
                  "steps": None if not used["steps"] else {k: used["steps"].get(k) for k in ("model", "version", "at", "rows", "next")},
