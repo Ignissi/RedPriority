@@ -79,7 +79,7 @@ def startup():
     llm.warm([(svc.ai_company(inn), svc.norm_goal({"type": t, "what": what, "amount": 1e6})) for inn, t, first, what in sorted(demo, key=lambda x: not x[2])])
 
 
-app = FastAPI(title="RedPriority API", version="1.4.3", openapi_tags=TAGS, lifespan=lifespan,
+app = FastAPI(title="RedPriority API", version="1.4.4", openapi_tags=TAGS, lifespan=lifespan,
               description="Умный кредитный кабинет предпринимателя. Все данные синтетические, внешние сервисы — симуляторы.")
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 

@@ -143,3 +143,18 @@ def test_goal_schema_asks_what_first():
     """The model writes what the business gets before it decides the properties (the grammar follows this order)."""
     order = list(llm.GOAL_SCHEMA['properties'])
     assert order.index('about') < order.index('reading') < order.index('props')
+
+
+def test_inconsistent_props_get_one_named_correction(monkeypatch):
+    """Oak barrels read as «batches, every turnover» (an asset the engine would put on a revolving line) are sent back
+    with the rule named; the second, consistent answer is used. Nothing is patched silently."""
+    bad = copy.deepcopy(VALID); bad['props'].update(form='asset', split='batches', repeat='cycle', pledge='self')
+    calls = []
+    def chat(system, user, schema, n): calls.append(user); return copy.deepcopy(bad if len(calls) == 1 else VALID)
+    monkeypatch.setattr(llm, '_chat', chat)
+    a = llm.understand_goal(CO, GOAL)
+    assert a['state'] == 'ok' and len(calls) == 2 and 'split=batches' in calls[1] and 'repeat=cycle' in calls[1]
+    assert a['props'] == VALID['props']
+    monkeypatch.setattr(llm, '_chat', lambda *args: copy.deepcopy(bad))
+    llm._mem.clear()
+    assert llm.understand_goal(CO, GOAL)['state'] == 'error'

@@ -5,17 +5,17 @@ from pathlib import Path
 import httpx
 from app import llm, settings
 
-cases = [
-    ("маникюрный салон", "expand", "cash", "services"),
-    ("поле для гольфа", "expand", "cash", "services"),
-    ("промышленные печи", "equipment", "asset", "manufacturing"),
-    ("плита для кухни", "equipment", "asset", "cafe"),
-    ("ремонт кабинета", "expand", "cash", "services"),
-    ("зарплата сотрудникам", "gap", "liq", "services"),
-    ("ткань для пошива", "working", "liq", "manufacturing"),
-    ("гарантия исполнения контракта", "tender", "guar", "construction"),
-    ("ветеринарный кабинет", "expand", "cash", "services"),
-    ("оборудование для лазерной резки", "equipment", "asset", "manufacturing"),
+cases = [   # text, tile, form, industry, effect the engine should get (a set — two honest readings)
+    ("маникюрный салон", "expand", "cash", "services", {"rev"}),
+    ("поле для гольфа", "expand", "cash", "services", {"rev"}),
+    ("промышленные печи", "equipment", "asset", "manufacturing", {"rev", "save"}),
+    ("плита для кухни", "equipment", "asset", "cafe", {"rev", "save"}),
+    ("ремонт кабинета", "expand", "cash", "services", {"rev", "save"}),
+    ("зарплата сотрудникам", "gap", "liq", "services", {"keep"}),
+    ("ткань для пошива", "working", "liq", "manufacturing", {"rev"}),
+    ("гарантия исполнения контракта", "tender", "guar", "construction", {"rev", "keep"}),
+    ("ветеринарный кабинет", "expand", "cash", "services", {"rev"}),
+    ("оборудование для лазерной резки", "equipment", "asset", "manufacturing", {"rev", "save"}),
 ]
 # «Свой бизнес»: five businesses the demos do not have. The model places each in an industry the models know, then reads
 # one goal of that business (related) and one that is not about it (a new direction: related=false, a question to the client)
@@ -105,14 +105,14 @@ started = time.monotonic()
 current_case, current_task = "", ""
 out = Path('/reports') / (settings.LLM_MODEL.replace('/', '_') + '_' + datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S_%f') + '.json')
 try:
-    for index, (text, category, form, industry) in enumerate(cases, 1):
+    for index, (text, category, form, industry, effects) in enumerate(cases, 1):
         current_case = text
         company = {"inn": f"99{index:08d}", "name": "Тестовая компания", "okved": industry}
         goal = {"type": category, "what": text, "why": None}
         n_done += 1
         if index == 1:
             print(f"\n— Часть 1: {len(cases)} целей —", flush=True)
-        print(f"\n[{n_done}/{TOTAL}] {text} — ожидаем type={category}, form={form}", flush=True)
+        print(f"\n[{n_done}/{TOTAL}] {text} — ожидаем type={category}, form={form}, effect={'/'.join(sorted(effects))}", flush=True)
         current_task = "goal"
         try:
             understood = llm.understand_goal(company, goal)
@@ -130,8 +130,11 @@ try:
                 steps = llm.candidate_steps(company, goal)
             except Exception as exc:
                 steps = {"state": "error", "reason": f"{type(exc).__name__}: {exc}"}
+        got = understood.get("props") or {}
         goal_ok = (understood.get("state") == "ok" and understood.get("valid") is True
-                   and understood.get("type_hint") == category and (understood.get("props") or {}).get("form") == form)
+                   and understood.get("type_hint") == category and got.get("form") == form and got.get("effect") in effects)
+        if understood.get("state") == "ok" and got.get("effect") not in effects:
+            print(f"    Эффект: {got.get('effect')} — ждали {'/'.join(sorted(effects))} (от него зависит ход: «без сбоев» для товара = кассовый разрыв)", flush=True)
         rows = steps.get("rows") or []
         next_goals = steps.get("next") or []
         steps_ok = (steps.get("state") == "ok" and 2 <= len(rows) <= 4
@@ -142,7 +145,7 @@ try:
         if not steps_ok:
             print("    Шаги:", steps.get("reason") or f"получено {len(rows)} шагов и {len(next_goals)} следующих целей", flush=True)
         print(f"    {'PASS' if passed else 'FAIL'} · понимание={'OK' if goal_ok else 'FAIL'} · структура шагов={'OK' if steps_ok else 'FAIL'}", flush=True)
-        answers.append({"text": text, "expected_type": category, "expected_form": form,
+        answers.append({"text": text, "expected_type": category, "expected_form": form, "expected_effect": sorted(effects),
                         "passed": passed, "goal": understood, "steps": steps})
         if understood.get("state") == "down":
             print("Сервер недоступен. Остальные запросы остановлены.", flush=True)
