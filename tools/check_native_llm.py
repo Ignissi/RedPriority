@@ -90,7 +90,7 @@ KEEP = [("леденцы", "equipment", "печеньки")]   # «остави�
 TOTAL = len(cases) + sum(len(g) for _, _, g in BUSINESSES) + len(WIDE) + len(GATES) + len(KEEP)
 base = settings.LLM_URL.rstrip("/")
 try:
-    response = httpx.get(base + "/models", timeout=5)
+    response = httpx.get(base + "/models", timeout=15, headers=llm._headers())   # a provider by API wants its token
     response.raise_for_status()
     models = [m.get("id") for m in response.json().get("data", [])]
 except Exception as exc:
