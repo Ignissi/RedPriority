@@ -9,8 +9,8 @@ rp_image="$(sed -n 's/^ *image: *\(redpriority:[^ ]*\) *$/\1/p' "$rp_root/docker
 rp_log_dir="$rp_root/native-checks"
 rp_selection="$rp_log_dir/selected-model.json"
 rp_port="${RP_NATIVE_PORT:-8081}"
-rp_model_name="redpriority-local"
-rp_label="Qwen3.5-27B-Q4_K_M"
+rp_model_name=""   # which model answers is asked from the running server itself (rp_detect), never assumed
+rp_label=""
 rp_new_model="${RP_QWEN38_MODEL:-$HOME/ai/models/redpriority-qwen38/Qwen3.8-27B-UD-Q4_K_XL.gguf}"
 rp_sha="3f227079003add2511437e5b1e94812e363385225bf6a9b47b0054a72bc8b01e"
 rp_download="https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/313447f257f7ebde0b968e4778feef774546ed81/Qwen3.8-27B-UD-Q4_K_XL.gguf"
@@ -84,6 +84,32 @@ rp_compose() {
 }
 if [[ "$rp_mode" == build ]]; then rp_compose build app; exit 0; fi
 
+# Which model is really answering on the port: asked from llama-server itself (its --alias), from inside Docker — the
+# same way the app reaches it. A note left by an earlier launch in another folder is never trusted over the server.
+rp_detect() {
+  local alias
+  alias="$("${rp_sudo[@]}" docker run --rm --add-host host.docker.internal:host-gateway "$rp_image" python -c "
+import json, urllib.request
+try:
+    d = json.load(urllib.request.urlopen('http://host.docker.internal:${rp_port}/v1/models', timeout=5))
+    print(d['data'][0]['id'])
+except Exception as e:
+    print('')
+" 2>/dev/null | tail -n 1)"
+  if [[ -z "$alias" ]]; then
+    printf 'На порту %s модель не отвечает. Сначала в терминале 1: bash RUN_REDPRIORITY_NATIVE_V2.sh model38 и дождитесь «server is listening».\n' "$rp_port" >&2
+    exit 1
+  fi
+  rp_model_name="$alias"
+  case "$alias" in
+    redpriority-qwen38-udq4xl) rp_label="Qwen3.8-27B-UD-Q4_K_XL" ;;
+    redpriority-qwen35-q4)     rp_label="Qwen3.5-27B-Q4_K_M" ;;
+    *)                         rp_label="$alias" ;;
+  esac
+  printf 'Модель, которая сейчас отвечает на порту %s: %s\n' "$rp_port" "$rp_label"
+  [[ "$alias" == redpriority-qwen38-udq4xl ]] || printf 'Это не Qwen3.8. Для Qwen3.8: Ctrl+C в терминале 1, затем bash RUN_REDPRIORITY_NATIVE_V2.sh model38\n'
+}
+
 if [[ "$rp_mode" == model || "$rp_mode" == model38 ]]; then
   rp_bin="${RP_LLAMA_SERVER:-$HOME/ai/lab/src/llama.cpp-vanilla/build/bin/llama-server}"
   if [[ "$rp_mode" == model38 ]]; then
@@ -121,10 +147,8 @@ PY
 fi
 
 if [[ "$rp_mode" == check ]]; then
-  [[ -f "$rp_selection" ]] || { printf 'Модель ещё не запускалась. Сначала в терминале 1: bash RUN_REDPRIORITY_NATIVE_V2.sh model38\n' >&2; exit 1; }
-  printf 'Проверяем модель, запущенную в терминале 1: %s\n' "$rp_label"
-  [[ "$rp_model_name" == redpriority-qwen38-udq4xl ]] || printf 'Это не Qwen3.8. Для Qwen3.8: Ctrl+C в терминале 1, затем bash RUN_REDPRIORITY_NATIVE_V2.sh model38\n'
   "${rp_sudo[@]}" docker image inspect "$rp_image" >/dev/null 2>&1 || rp_compose build app
+  rp_detect
   "${rp_sudo[@]}" docker run --rm -i \
     --add-host host.docker.internal:host-gateway \
     --user "$(id -u):$(id -g)" \
@@ -137,6 +161,7 @@ if [[ "$rp_mode" == check ]]; then
 fi
 
 rp_compose build app
+rp_detect
 rp_compose up -d --wait db
 rp_compose up -d --force-recreate --no-deps --wait --wait-timeout 120 app
 printf '\nСайт: http://localhost:8002\nМодель: %s. Терминал модели оставить открытым.\n' "$rp_label"
