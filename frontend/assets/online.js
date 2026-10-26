@@ -214,6 +214,9 @@
   // goals. Words only — RedEngine sizes and checks every step. The server keeps the answers, so the application and the bank
   // read the same ones. Not reachable → a goal in the client's own words waits and the screen says why; nothing is replaced behind the client's back.
   O.aiWait = {}; O.switched = {};
+  // a goal the model could not answer is not asked again by itself: every render would ask again, and the single model
+  // would be busy forever. It is asked again when the client edits the goal, or when the model comes back after «down».
+  O.aiFail = {};
   const aiUsed = () => { const k = R.goalKey(); return { goal: !!R.GOAL_AI[k], steps: !!R.STATION_TXT[k] }; };
   const aiBody = () => ({ inn: innNow(), type: R.G.type, what: String(R.G.what || '').slice(0, 60), why: R.G.why || null });
   let aiT; const aiSoon = (ms = 500) => { clearTimeout(aiT); aiT = setTimeout(aiSync, ms); };
@@ -222,7 +225,7 @@
     if (!O.on || !O.llm || O.llm.state === 'off' || R.AI.state === 'loading') return;   // loading: the status loop calls back when it is ready
     const key = R.goalKey(), body = aiBody();
     if (!body.what.trim()) return;
-    const need = [['goal', R.GOAL_AI], ['steps', R.STATION_TXT]].filter(([t, box]) => !box[key] && !O.aiWait[t + key]);
+    const need = [['goal', R.GOAL_AI], ['steps', R.STATION_TXT]].filter(([t, box]) => !box[key] && !O.aiWait[t + key] && !O.aiFail[t + key]);
     if (!need.length) return;
     setAI('wait'); rerender();
     let fail = null;
@@ -230,11 +233,11 @@
       O.aiWait[task + key] = true;
       try {
         const d = await api('/api/ai/' + task, { method: 'POST', body });
-        if (d.state !== 'ok') { fail = d; return; }
+        if (d.state !== 'ok') { fail = d; O.aiFail[task + key] = d.state === 'error' ? 'error' : 'down'; return; }
         if (task === 'goal') R.GOAL_AI[key] = { props: d.props, type_hint: d.type_hint, reading: d.reading, model: d.model, valid: d.valid !== false, related: d.related !== false, reasons: d.reasons || [], labels: d.labels || null, reason_labels: d.reason_labels || {}, fits: d.fits !== false, category: d.category || '', clarify: d.clarify || '' };
         else { R.STATION_TXT[key] = { rows: d.rows, model: d.model }; R.NEXT_AI[key] = { rows: d.next || [], model: d.model }; }
         R.AI.model = d.model;
-      } catch (e) { fail = { state: 'down', reason: e.message }; }
+      } catch (e) { fail = { state: 'down', reason: e.message }; O.aiFail[task + key] = 'down'; }
       finally { if (fail) delete O.aiWait[task + key]; }
     }));
     setAI(fail ? (fail.state === 'error' ? 'error' : 'down') : 'ok');
@@ -270,7 +273,7 @@
       if (R.AI.state !== 'wait') {
         const was = R.AI.state;
         setAI(s.state === 'off' ? 'none' : s.state === 'ok' ? (was === 'error' ? 'error' : 'ok') : s.state === 'loading' ? 'loading' : 'down', s.model);
-        if (s.state === 'ok' && was !== 'ok') { aiSoon(0); rerender(); }
+        if (s.state === 'ok' && was !== 'ok') { for (const k of Object.keys(O.aiFail)) if (O.aiFail[k] === 'down') delete O.aiFail[k]; aiSoon(0); rerender(); }
         if (s.state !== 'ok' && was === 'ok') rerender();
       }
     } catch { /* the next tick */ }
@@ -286,7 +289,7 @@
   R.wrap('go', (orig, ...a) => { if (a[0] === 2) aiSoon(0); orig(...a); if (R.ST.page !== 'B') clearTimeout(O.qTimer); });
   R.wrap('renderRoute', (orig, ...a) => { orig(...a); aiSoon(300); });
   // while the client is still typing the goal, the model is already reading it; a tile or a reason chip — the same
-  document.addEventListener('input', e => { if (e.target && (e.target.id === 'gWhat' || e.target.id === 'pWhat')) aiSoon(800); });
+  document.addEventListener('input', e => { if (e.target && (e.target.id === 'gWhat' || e.target.id === 'pWhat')) { O.aiFail = {}; aiSoon(800); } });
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.gtile, .ng')) aiSoon(300); });
 
   // ------------------------------------------------------------------ client: status pill, drawer, step tags
@@ -517,7 +520,11 @@
   // ------------------------------------------------------------------ start: the API is there or it is not
   (async () => {
     try {
-      const h = await api('/health');
+      // a page opened while the stand restarts would stay a plain demo page for good: knock a little longer (a minute)
+      let h = null;
+      // a network error is retried; an HTTP answer without the API (a page hosted elsewhere) or a file means: no stand here
+      for (let i = 0; i < 20 && !h; i++) { try { h = await api('/health'); } catch (e) { if (location.protocol === 'file:' || e.status) throw e; await new Promise(r => setTimeout(r, 3000)); } }
+      if (!h) throw new Error('no API');
       O.on = true; O.model = h.model_version; O.llm = h.llm || { state: 'off' };
       if ($('coOwnB')) $('coOwnB').dataset.online = '1';   // «Свой бизнес» is handled here, on the stand
       R.AI.state = O.llm.state === 'off' ? 'none' : O.llm.state === 'ok' ? 'ok' : O.llm.state === 'loading' ? 'loading' : 'down'; R.AI.model = O.llm.model;

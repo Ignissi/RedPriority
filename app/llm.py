@@ -231,6 +231,8 @@ def _answer(task: str, k: str, fn) -> dict:
         except LLMTruncated:
             return {"state": "error", "reason": "ответ модели оборвался по лимиту токенов после повторной попытки", "model": label()}
         except (ValueError, KeyError, TypeError, IndexError) as e:
+            # said in the app's log too: which task and what exactly did not pass — so a failing goal can be found, not guessed
+            print(f"[RedPriority] ИИ · {task}: ответ не прошёл проверку — {type(e).__name__}: {str(e)[:300]}", flush=True)
             return {"state": "error", "reason": "ответ модели не прошёл проверку: " + type(e).__name__, "model": label()}
         v = {"state": "ok", "task": task, "model": label(), "version": PROMPT_VERSION, "seconds": round(time.time() - t0, 1),
              "at": datetime.now(timezone.utc).isoformat(timespec="seconds"), **data}

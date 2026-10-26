@@ -106,6 +106,12 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
       const pend = await page.evaluate(() => ({ p: !!(__RP.lastPl && __RP.lastPl.pending), t: document.getElementById('p2Title').textContent, s: document.getElementById('p2Sub').textContent }));
       const mapOff = await page.evaluate(() => getComputedStyle(document.querySelector('#p2 .stage-wrap')).display === 'none');
       ok(pend.p && mapOff && /прочитает ИИ/.test(pend.t) && /недоступн/.test(pend.s), `the model is gone → a goal in own words waits, no route and no old map: «${pend.t}» · ${pend.s.slice(0, 60)}`);
+      // an answer that does not pass the checks is not asked again and again: the one model must not stay busy forever
+      await fetch(FAKE + '/__mode', { method: 'POST', body: JSON.stringify({ mode: 'garbage' }) });
+      let asks = 0; const count = r => { if (/\/api\/ai\/(goal|steps)$/.test(r.url())) asks++; }; page.on('request', count);
+      await page.evaluate(w => { __RP.G.what = w; __RP.go(1); __RP.go(2); }, 'Сушилка для досок ' + Date.now() % 997);
+      await page.waitForTimeout(12000); page.off('request', count);
+      ok(asks <= 4, `a failing answer is asked once, not in a loop: ${asks} requests in 12 s`);
       await fetch(FAKE + '/__mode', { method: 'POST', body: JSON.stringify({ mode: 'good' }) });
       // noise is not a goal: the model says so, the screen asks to clarify instead of planning
       await page.evaluate(() => __RP.go(1));

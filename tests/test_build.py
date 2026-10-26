@@ -35,3 +35,16 @@ def test_page_script_parses():
             f.write(js)
         r = subprocess.run([node, "--check", f.name], capture_output=True, text=True)
         assert r.returncode == 0, r.stderr[-400:]
+
+
+def test_stand_layer_parses():
+    """The stand's own layer (frontend/assets/online.js) is valid JavaScript too — a broken file would leave the stand a plain
+    demo page («Свой бизнес работает на стенде…») with no error on the screen."""
+    import shutil, subprocess
+    node = shutil.which("node")
+    if not node:
+        import pytest
+        pytest.skip("node is not installed")
+    path = Path(__file__).resolve().parents[1] / "frontend" / "assets" / "online.js"
+    r = subprocess.run([node, "--check", str(path)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-400:]
