@@ -4,6 +4,7 @@
 #   LLM_HF=unsloth/<Model>-GGUF:UD-Q4_K_XL     LLM_MODEL=<short-name>     LLM_CTX=16384
 services:
   llm:
+    profiles: ["local"]
     runtime: nvidia                 # GPU через рантайм NVIDIA: так работает и Docker из snap (режим CDI), и docker-ce после nvidia-ctk
     image: ${LLM_IMAGE_GPU:-ghcr.io/ggml-org/llama.cpp:server-cuda}
     environment:

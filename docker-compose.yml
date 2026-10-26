@@ -1,12 +1,11 @@
-# Native Qwen already on 8081: bash RUN_REDPRIORITY_NATIVE_V2.sh app → http://localhost:8010 (only app + db).
-# Alternative with a separate bundled CPU model: docker compose up --build → http://localhost:8010 · /docs (Swagger)
-#   first start downloads the model (Qwen3-4B-Instruct-2507, Q4_K_M, ~2.5 GB, Apache-2.0) into the volume «llm-models»;
-#   the app opens at once: demo goals and the golden answers (artifacts/ai_golden.json) work while the model loads;
-#   the footer and the status line say when the model is on.
-# GPU and a bigger model:  docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
-#   with LLM_HF=<repo-GGUF>:<quant> LLM_MODEL=<name> in .env (see README «Языковая модель»)
-# a model already running on the host (LM Studio, Ollama, vLLM):  LLM_URL=http://host.docker.internal:1234/v1 docker compose up --no-deps app db
-#   (the app itself checks the model on start and refuses to start without it)
+# Ordinary PC, a model by API (OpenRouter or any OpenAI-compatible provider):
+#   cp .env.example .env   → set LLM_URL, LLM_API_KEY, LLM_MODEL   → docker compose up --build   → http://localhost:8010 · /docs
+# Ordinary PC, a model on its own CPU (Qwen3-4B-Instruct-2507, Q4_K_M, ~2.5 GB, Apache-2.0, downloaded on first start):
+#   docker compose --profile local up --build
+# Without any model: docker compose up --build — the stand opens; demo goals and the shipped answers (artifacts/ai_golden.json)
+#   work; a new goal in own words gets an honest «модель недоступна».
+# Native Qwen already on 8081: bash RUN_REDPRIORITY_NATIVE_V2.sh app (only app + db).
+# GPU and a bigger model:  docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile local up --build
 # docker compose --profile train run --rm trainer            → retrain the models into ./artifacts (CPU)
 # docker compose --profile train-gpu run --rm trainer-gpu    → the same on an NVIDIA GPU (needs nvidia-container-toolkit)
 name: redpriority-v1-12
@@ -33,8 +32,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      llm:
-        condition: service_started          # the app opens at once; the model's state is in the footer and in the status line
     environment:
       DATABASE_URL: postgresql+psycopg://rp:rp@db:5432/redpriority
       APP_SECRET: ${APP_SECRET:-change-me-before-a-public-stand}
@@ -45,7 +42,8 @@ services:
       PD_STOP: ${PD_STOP:-0.25}
       MANUAL_REVIEW_AMOUNT: ${MANUAL_REVIEW_AMOUNT:-10000000}
       LLM_PROVIDER: ${LLM_PROVIDER:-openai}
-      LLM_URL: ${LLM_URL:-http://llm:8080/v1}
+      LLM_URL: ${LLM_URL:-http://llm:8080/v1}         # any OpenAI-compatible API: OpenRouter, vLLM, LM Studio, Ollama, llama.cpp
+      LLM_API_KEY: ${LLM_API_KEY:-}                   # its token (Authorization: Bearer); empty for a local server
       LLM_MODEL: ${LLM_MODEL:-qwen3-4b-instruct-2507}
       LLM_LABEL: ${LLM_LABEL:-}
       LLM_TIMEOUT: ${LLM_TIMEOUT:-600}         # a CPU model may need minutes for a new goal
@@ -60,6 +58,7 @@ services:
 
   # the language model — open weights, a required part of the stand: understands the goal, names the steps (words only)
   llm:
+    profiles: ["local"]                     # only with: docker compose --profile local up — a model on this PC's CPU
     image: ${LLM_IMAGE:-ghcr.io/ggml-org/llama.cpp:server}
     environment:
       LLAMA_CACHE: /models

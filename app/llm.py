@@ -116,10 +116,14 @@ def _chat_once(system: str, user: str, schema: dict, max_tokens: int) -> dict:
                 raise LLMTruncated("output token limit")
             text = body["message"]["content"]
         else:
-            r = httpx.post(base + "/chat/completions", timeout=settings.LLM_TIMEOUT, headers=_headers(), json={
-                "model": settings.LLM_MODEL, "messages": msgs, "temperature": 0, "seed": 7, "max_tokens": max_tokens,
-                "response_format": {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": schema}},
-                "chat_template_kwargs": {"enable_thinking": False}})
+            body = {"model": settings.LLM_MODEL, "messages": msgs, "temperature": 0, "max_tokens": max_tokens,
+                    "response_format": {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": schema}}}
+            if "openrouter.ai" in base:
+                # OpenRouter: thinking off by its own parameter; only providers that honour the JSON schema and that parameter
+                body |= {"reasoning": {"enabled": False}, "provider": {"require_parameters": True}}
+            else:   # llama.cpp / vLLM / LM Studio: a fixed seed, and Qwen's thinking off through the chat template
+                body |= {"seed": 7, "chat_template_kwargs": {"enable_thinking": False}}
+            r = httpx.post(base + "/chat/completions", timeout=settings.LLM_TIMEOUT, headers=_headers(), json=body)
             r.raise_for_status()
             choice = r.json()["choices"][0]
             if choice.get("finish_reason") == "length":

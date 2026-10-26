@@ -76,10 +76,10 @@ eval-llm-docker:  ## the real model on the labelled goals from the app image; LI
 	docker run --rm --network host -v "$(CURDIR)":/srv -w /srv --user root -e LLM_URL=http://localhost:$${LLM_PORT:-8080}/v1 $(if $(LLM_MODEL),-e LLM_MODEL=$(LLM_MODEL)) $(IMG) python -m tools.eval_llm $(if $(LIMIT),--limit $(LIMIT)) --workers 2
 
 up:               ## the whole stand in Docker: PostgreSQL + app + the language model (CPU)
-	docker compose up --build -d && echo "→ $(URL)  ·  Swagger $(URL)/docs"
+	docker compose --profile local up --build -d && echo "→ $(URL)  ·  Swagger $(URL)/docs"
 
 up-gpu:           ## the same with the language model on an NVIDIA GPU (LLM_HF / LLM_MODEL in .env for a bigger model)
-	docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build -d && echo "→ $(URL)"
+	docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile local up --build -d && echo "→ $(URL)"
 
 down:
 	docker compose down
