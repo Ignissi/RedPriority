@@ -1,10 +1,10 @@
 // End-to-end on the served screen: the models feed the screen, the screen's RedEngine equals the server's (also on the
 // language model's words), the language model is visible — or its absence is, the client walks a path to the money, a new
 // business lands in manual review, the bank approves it from the conveyor.
-// node tests/e2e/online.e2e.js http://localhost:8000 [http://127.0.0.1:8099 — the fake LLM's control, to test its absence]
+// node tests/e2e/online.e2e.js http://localhost:8010 [http://127.0.0.1:8099 — the fake LLM's control, to test its absence]
 const { chromium } = require('playwright');
 
-const BASE = process.argv[2] || 'http://localhost:8000';
+const BASE = process.argv[2] || 'http://localhost:8010';
 const FAKE = process.argv[3] || null;
 const DEMO_INN = { ceh: '7700000007', zerno: '772900000014', polka: '7703000011' };
 let fails = 0;

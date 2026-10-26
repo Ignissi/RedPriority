@@ -2,12 +2,12 @@
   "info": {
     "name": "RedPriority API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Сквозной сценарий: клиент → конвейер → сотрудник банка → выдача. Запускать по порядку (Runner). base = http://localhost:8000"
+    "description": "Сквозной сценарий: клиент → конвейер → сотрудник банка → выдача. Запускать по порядку (Runner). base = http://localhost:8010"
   },
   "variable": [
     {
       "key": "base",
-      "value": "http://localhost:8000"
+      "value": "http://localhost:8010"
     },
     {
       "key": "inn",

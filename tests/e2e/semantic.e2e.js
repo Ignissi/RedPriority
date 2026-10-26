@@ -1,7 +1,7 @@
 // Wiring checks against fake_llm.js. These do not measure the real Qwen's semantic quality.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8000';
+const BASE = process.argv[2] || 'http://127.0.0.1:8010';
 (async () => {
   const browser = await chromium.launch();
   try {

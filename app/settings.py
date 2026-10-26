@@ -24,5 +24,6 @@ LLM_LABEL = os.getenv("LLM_LABEL", "")                              # how the sc
 LLM_API_KEY = os.getenv("LLM_API_KEY", "")
 LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "120"))                 # seconds per answer (a CPU stand is slow; a GPU answers in seconds)
 LLM_WARM_WAIT = float(os.getenv("LLM_WARM_WAIT", "900"))             # how long the warm-up waits for the model to load
+LLM_WARM_ENABLED = os.getenv("LLM_WARM_ENABLED", "1") == "1"         # disable bulk prefetch when sharing one model across stands
 LLM_REQUIRED = os.getenv("LLM_REQUIRED", "1") == "1"                 # the stand does not start without the language model
 LLM_START_WAIT = float(os.getenv("LLM_START_WAIT", "1800"))          # seconds the start waits for it (first start downloads the weights)

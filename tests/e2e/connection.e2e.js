@@ -1,8 +1,8 @@
 // Regression: the UI must recover from a failed startup request and must not depend on a separately cached online.js.
-// Run against the TEST stand with fake_llm.js: node tests/e2e/connection.e2e.js http://127.0.0.1:8000
+// Run against the TEST stand with fake_llm.js: node tests/e2e/connection.e2e.js http://127.0.0.1:8010
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8000';
+const BASE = process.argv[2] || 'http://127.0.0.1:8010';
 
 (async () => {
   const browser = await chromium.launch(process.env.RP_TEST_CHROMIUM ? { executablePath: process.env.RP_TEST_CHROMIUM } : {});

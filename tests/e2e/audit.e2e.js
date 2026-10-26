@@ -1,5 +1,5 @@
 // Audit of every interactive element on the served screen: does touching it change what the client sees / the engine's state?
-// node tests/e2e/audit.e2e.js http://localhost:8000 [scenario,…]  → per page: elements with NO visible effect, console errors
+// node tests/e2e/audit.e2e.js http://localhost:8010 [scenario,…]  → per page: elements with NO visible effect, console errors
 // Takes ~10 minutes: every element gets a fresh page so it is judged on its own.
 const { chromium } = require('playwright');
 const BASE = process.argv[2];

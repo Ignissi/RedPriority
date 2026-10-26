@@ -1,0 +1,27 @@
+RedPriority GPT v1_12 / app 1.4.12
+Date: 2026-10-26
+Base: v1.4.11 (4f6c307be70e5a1bcf4055403471e3094cd4b0b4)
+
+PASS: bash -n RUN_REDPRIORITY_NATIVE_V2.sh
+PASS: git diff --check
+PASS: YAML syntax, isolated Compose project, image and 8010 port; no globally named/external volumes or containers.
+PASS: 12 targeted tests (8 launcher/warm-up isolation cases + 4 build checks), 2.29 s.
+PASS: full Python suite, 5473 passed in 66.66 s, LLM_REQUIRED=0 / LLM_WARM_ENABLED=0.
+PASS: browser connection regressions on localhost:8010, 5/5:
+  normal startup; 503; network failure; HTML instead of API JSON; timed-out health request.
+  Each creates a custom business, reads a custom goal through the test model and displays 6 AI property groups.
+PASS: frontend, model artifacts, financial engine, conveyor and real-model checker unchanged from v1.4.11.
+PASS: app/llm.py differs only in the optional warm-up guard; prompts and PROMPT_VERSION unchanged.
+
+Launcher tests intercept Docker calls. They exercise app/check/down/status/logs/build from a folder with spaces,
+with old RP_COMPOSE_PROJECT, COMPOSE_PROJECT_NAME, PORT and LLM_URL exports.
+All Compose calls use redpriority-v1-12, 127.0.0.1:8010 and the host model on 8081.
+The native app command starts app + db only. Check does not start/recreate an app or DB.
+Down does not delete volumes or stop the shared Qwen.
+
+Limits:
+- No Docker daemon or real Qwen available in the build environment.
+- Browser/API/model contract tests use a fake LLM, not a measurement of Qwen quality.
+- Actual Compose startup and real-model quality must be checked on the user's machine.
+- User-reported 49/49 is a previous run, not a result produced for this release.
+- No repeat of the 250k-state audit/Postman claimed for this release.

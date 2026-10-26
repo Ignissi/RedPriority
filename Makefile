@@ -2,8 +2,8 @@
 PY      ?= python3.11
 VENV    ?= .venv
 BIN      = $(VENV)/bin
-URL     ?= http://localhost:8000
-IMG     ?= redpriority:1.4.11
+URL     ?= http://localhost:8010
+IMG     ?= redpriority:1.4.12
 -include .env
 LLM_MODEL := $(strip $(LLM_MODEL))
 
@@ -55,7 +55,7 @@ golden:           ## re-derive the engine tables and the parity cases from the s
 	node tests/e2e/dump_golden.js /tmp/rp_golden.html tests/golden/engine_cases.json
 
 run:              ## API + screen on SQLite, no Docker
-	$(BIN)/uvicorn app.api.main:app --reload --port 8000
+	$(BIN)/uvicorn app.api.main:app --reload --port 8010
 
 check:            ## quick check of a running stand, nothing to install but Docker: health · the model · Python tests · browser e2e · Postman
 	@echo "→ здоровье стенда" && curl -fsS $(URL)/health && echo

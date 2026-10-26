@@ -1,6 +1,6 @@
 # API RedPriority
 
-Базовый адрес стенда — `http://localhost:8000`. Интерактивная документация — `/docs` (Swagger UI), спецификация — `/openapi.json`
+Базовый адрес стенда — `http://localhost:8010`. Интерактивная документация — `/docs` (Swagger UI), спецификация — `/openapi.json`
 и [openapi.json](openapi.json). Коллекция запросов — [postman_collection.json](postman_collection.json): запускается по порядку
 и проходит весь сценарий (33 запроса).
 
@@ -92,7 +92,7 @@
 ## Пример: сквозной путь в curl
 
 ```bash
-B=http://localhost:8000
+B=http://localhost:8010
 T=$(curl -s -X POST $B/api/auth/client -H 'Content-Type: application/json' -d '{"inn":"7700000007"}' | jq -r .token)
 
 # путь RedPriority на числах моделей

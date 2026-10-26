@@ -8,3 +8,4 @@ node_modules/
 *.zip
 .pytest_cache/
 artifacts/llm_eval.json
+native-checks/

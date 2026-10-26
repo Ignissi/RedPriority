@@ -611,5 +611,5 @@ def warm(goals: list[tuple[dict, dict]], wait_s: float | None = None) -> None:
         for company, goal in goals:
             reading = understand_goal(company, goal)
             candidate_steps(company, goal, reading)
-    if configured():
+    if settings.LLM_WARM_ENABLED and configured():
         threading.Thread(target=run, daemon=True, name="llm-warm").start()

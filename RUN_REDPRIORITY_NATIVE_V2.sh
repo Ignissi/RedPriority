@@ -4,7 +4,9 @@ set -euo pipefail
 rp_mode="${1:-help}"
 rp_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$rp_root"
-rp_project="${RP_COMPOSE_PROJECT:-redpriority-v249}"
+# This release must coexist with the stands on 8004/8005, including shells with old RP_* exports.
+rp_project="redpriority-v1-12"
+rp_app_port=8010
 rp_image="$(sed -n 's/^ *image: *\(redpriority:[^ ]*\) *$/\1/p' "$rp_root/docker-compose.yml" | head -n 1)"   # the tag compose builds
 [[ -n "$rp_image" ]] || { printf 'Не найден образ приложения в docker-compose.yml\n' >&2; exit 1; }
 rp_log_dir="$rp_root/native-checks"
@@ -17,14 +19,17 @@ rp_sha="3f227079003add2511437e5b1e94812e363385225bf6a9b47b0054a72bc8b01e"
 rp_download="https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/313447f257f7ebde0b968e4778feef774546ed81/Qwen3.8-27B-UD-Q4_K_XL.gguf"
 
 case "$rp_mode" in
-  download38|model38|model|check|app|build) ;;
+  download38|model38|model|check|app|build|down|logs|status) ;;
   *) printf '%s\n' \
        'Из папки redpriority (где лежит этот файл):' \
        '  bash RUN_REDPRIORITY_NATIVE_V2.sh download38 — скачать Qwen3.8 (можно при работающей Qwen3.5)' \
        '  bash RUN_REDPRIORITY_NATIVE_V2.sh model38    — Qwen3.8 27B на GPU в терминале 1 (основная)' \
        '  bash RUN_REDPRIORITY_NATIVE_V2.sh model      — прежняя Qwen3.5 27B на GPU (только для сравнения)' \
-       '  bash RUN_REDPRIORITY_NATIVE_V2.sh check      — 40 случаев, без кеша, в терминале 2 (проверяет ту модель, что запущена в терминале 1)' \
-       '  bash RUN_REDPRIORITY_NATIVE_V2.sh app        — собрать и открыть стенд на localhost:8004'
+       '  bash RUN_REDPRIORITY_NATIVE_V2.sh check      — 55 случаев; --focus: 15; --compare-tiles: сравнение чтения' \
+       '  bash RUN_REDPRIORITY_NATIVE_V2.sh app        — только v1_12 на localhost:8010; Qwen на 8081 уже работает' \
+       '  bash RUN_REDPRIORITY_NATIVE_V2.sh status     — контейнеры только v1_12' \
+       '  bash RUN_REDPRIORITY_NATIVE_V2.sh logs       — лог приложения только v1_12' \
+       '  bash RUN_REDPRIORITY_NATIVE_V2.sh down       — остановить только v1_12, сохранив базу и Qwen'
      exit 0 ;;
 esac
 for rp_file in docker-compose.yml Dockerfile app/llm.py tools/check_native_llm.py; do
@@ -78,11 +83,16 @@ if ! docker info >/dev/null 2>&1; then rp_sudo=(sudo); fi
 "${rp_sudo[@]}" docker info >/dev/null
 
 rp_compose() {
-  "${rp_sudo[@]}" env PORT=127.0.0.1:8004 \
+  "${rp_sudo[@]}" env PORT="127.0.0.1:$rp_app_port" \
     LLM_URL="$rp_url" LLM_MODEL="$rp_model_name" LLM_LABEL="$rp_label" \
-    LLM_PROVIDER=openai LLM_REQUIRED=1 LLM_TIMEOUT=120 LLM_START_WAIT=60 \
+    LLM_PROVIDER=openai LLM_REQUIRED=1 LLM_TIMEOUT=120 LLM_START_WAIT=60 LLM_WARM_ENABLED=0 \
     docker compose -p "$rp_project" -f "$rp_root/docker-compose.yml" "$@"
 }
+case "$rp_mode" in
+  down) rp_compose down; exit 0 ;;
+  logs) rp_compose logs -f app; exit 0 ;;
+  status) rp_compose ps; exit 0 ;;
+esac
 if [[ "$rp_mode" == build ]]; then rp_compose build app; exit 0; fi
 
 # Which model is really answering on the port: asked from llama-server itself (its --alias), from inside Docker — the
@@ -165,7 +175,7 @@ rp_compose build app
 rp_detect
 rp_compose up -d --wait db
 rp_compose up -d --force-recreate --no-deps --wait --wait-timeout 120 app
-printf '\nСайт: http://localhost:8004\nМодель: %s. Терминал модели оставить открытым.\n' "$rp_label"
+printf '\nСайт: http://localhost:%s/?build=1.4.12\nПроект Docker: %s\nМодель: %s. Терминал модели оставить открытым.\n' "$rp_app_port" "$rp_project" "$rp_label"
 rp_compose exec -T app python - "${rp_image#redpriority:}" <<'PY'
 import json, sys, urllib.request
 expected = sys.argv[1]   # the version compose built — the one tag in docker-compose.yml, never a number typed here

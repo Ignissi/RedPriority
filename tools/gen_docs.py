@@ -57,8 +57,8 @@ def postman():
     goal = {"type": "equipment", "what": "Станок ЧПУ", "amount": 8000000, "deadline": 45}
     col = {
         "info": {"name": "RedPriority API", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-                 "description": "Сквозной сценарий: клиент → конвейер → сотрудник банка → выдача. Запускать по порядку (Runner). base = http://localhost:8000"},
-        "variable": [{"key": "base", "value": "http://localhost:8000"}, {"key": "inn", "value": "7700000007"}, {"key": "inn_review", "value": "7700000077"},
+                 "description": "Сквозной сценарий: клиент → конвейер → сотрудник банка → выдача. Запускать по порядку (Runner). base = http://localhost:8010"},
+        "variable": [{"key": "base", "value": "http://localhost:8010"}, {"key": "inn", "value": "7700000007"}, {"key": "inn_review", "value": "7700000077"},
                      {"key": "client_token", "value": ""}, {"key": "review_token", "value": ""}, {"key": "staff_token", "value": ""},
                      {"key": "app_id", "value": ""}, {"key": "step_id", "value": ""}, {"key": "tries", "value": "0"}, {"key": "review_id", "value": ""}, {"key": "version", "value": ""}],
         "item": [
