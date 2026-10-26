@@ -9,8 +9,14 @@ from app import llm, settings
 
 CO = {"inn": "9900000001", "name": "Компания", "okved": "services"}
 GOAL = {"type": "expand", "what": "Новая мастерская"}
-VALID = {"valid": True, "related": True, "fits": True, "type": "expand", "category": "Новая точка", "reading": "Запуск бизнеса",
-         "reasons": ["area", "queue"], "clarify": "", "props": {"form": "cash", "split": "stages", "repeat": "once", "effect": "rev", "lag": "1", "pledge": "none"}}
+LABELS = {"form": {"cash": "Ремонт и запуск", "asset": "Своё помещение", "guar": "Гарантия банка", "liq": "Деньги на оборот"},
+          "split": {"none": "Только целиком", "stages": "По очереди", "batches": "Партиями"},
+          "repeat": {"once": "Один раз", "cycle": "Каждый сезон"},
+          "effect": {"rev": "Новые клиенты", "save": "Меньше расходов", "keep": "Без сбоев"},
+          "lag": {"0": "С первого дня", "1": "Через месяц", "3": "Через три месяца"},
+          "pledge": {"self": "Станет залогом", "none": "Залогом не станет"}}
+VALID = {"about": "Новая мастерская под ключ", "labels": LABELS, "valid": True, "related": True, "fits": True, "type": "expand", "category": "Новая точка", "reading": "Запуск бизнеса",
+         "reasons": [{"code": "area", "label": "Мастерская в новом районе"}, {"code": "queue", "label": "Без очереди на ремонт"}], "clarify": "", "props": {"form": "cash", "split": "stages", "repeat": "once", "effect": "rev", "lag": "1", "pledge": "none"}}
 STEPS = {"actions": [
     {"op": op, "what": what, "short": what, "why": "Подтверждает спрос", "cond": "Есть заказ", "unknown": "Условия заказа", "fit": []}
     for op, what in [("demand", "Подтвердить спрос"), ("part", "Выделить первую очередь")]],
@@ -59,7 +65,7 @@ def test_repeated_truncation_is_error_and_not_cached(monkeypatch):
     assert not llm._mem
 
 
-@pytest.mark.parametrize('field', ['valid', 'related', 'fits', 'type', 'props', 'reasons', 'reading', 'category', 'clarify'])
+@pytest.mark.parametrize('field', ['about', 'valid', 'related', 'fits', 'type', 'props', 'labels', 'reasons', 'reading', 'category', 'clarify'])
 def test_missing_goal_field_is_not_success(monkeypatch, field):
     answer = copy.deepcopy(VALID); del answer[field]
     monkeypatch.setattr(llm, '_chat', lambda *args: answer)
@@ -113,3 +119,27 @@ def test_cache_still_reuses_same_goal(monkeypatch):
     assert llm.understand_goal(CO, dict(GOAL, why='replace')) == first
     assert llm.cached('goal', CO['inn'], GOAL['type'], GOAL['what']) == first
     assert len(calls) == 1 and first['related'] is True and first['reasons'] == ['area', 'queue']
+
+
+def test_bad_buttons_get_one_named_correction(monkeypatch):
+    """A button the model left empty or wrote in digits is asked again by name — once; the second answer is used as is."""
+    bad = copy.deepcopy(VALID); bad['labels']['lag']['3'] = '3'; bad['reasons'][0]['label'] = ''
+    calls = []
+    def chat(system, user, schema, n): calls.append(user); return copy.deepcopy(bad if len(calls) == 1 else VALID)
+    monkeypatch.setattr(llm, '_chat', chat)
+    a = llm.understand_goal(CO, GOAL)
+    assert a['state'] == 'ok' and len(calls) == 2 and 'labels.lag.3' in calls[1] and 'reasons.area.label' in calls[1]
+    assert a['labels']['form']['asset'] == 'Своё помещение' and a['reason_labels']['area'] == 'Мастерская в новом районе'
+
+
+def test_bad_buttons_twice_is_an_error_not_a_stock_phrase(monkeypatch):
+    bad = copy.deepcopy(VALID); bad['labels']['form']['asset'] = bad['labels']['form']['cash']
+    monkeypatch.setattr(llm, '_chat', lambda *args: copy.deepcopy(bad))
+    a = llm.understand_goal(CO, GOAL)
+    assert a['state'] == 'error' and not llm._mem
+
+
+def test_goal_schema_asks_what_first():
+    """The model writes what the business gets before it decides the properties (the grammar follows this order)."""
+    order = list(llm.GOAL_SCHEMA['properties'])
+    assert order.index('about') < order.index('reading') < order.index('props')

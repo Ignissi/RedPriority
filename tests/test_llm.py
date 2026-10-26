@@ -11,9 +11,15 @@ import pytest
 from app import llm, settings
 from app.conveyor import service as svc
 
-GOOD_GOAL = {"type": "equipment", "props": {"form": "asset", "split": "none", "repeat": "once", "effect": "rev", "lag": "1", "pledge": "self"},
+LABELS = {"form": {"cash": "Ремонт и запуск", "asset": "Своё помещение", "guar": "Гарантия банка", "liq": "Деньги на оборот"},
+          "split": {"none": "Только целиком", "stages": "По очереди", "batches": "Партиями"},
+          "repeat": {"once": "Один раз", "cycle": "Каждый сезон"},
+          "effect": {"rev": "Новые клиенты", "save": "Меньше расходов", "keep": "Без сбоев"},
+          "lag": {"0": "С первого дня", "1": "Через месяц", "3": "Через три месяца"},
+          "pledge": {"self": "Станет залогом", "none": "Залогом не станет"}}
+GOOD_GOAL = {"about": "Стол мастера маникюра в салон", "labels": LABELS, "type": "equipment", "props": {"form": "asset", "split": "none", "repeat": "once", "effect": "rev", "lag": "1", "pledge": "self"},
              "reading": "Стол мастера маникюра — вещь, которая сразу приносит выручку салону",
-             "valid": True, "related": True, "fits": True, "category": "оборудование салона", "reasons": ["orders", "new"], "clarify": ""}
+             "valid": True, "related": True, "fits": True, "category": "оборудование салона", "reasons": [{"code": "orders", "label": "Больше записей"}, {"code": "new", "label": "Новая услуга"}], "clarify": ""}
 GOOD_STEPS = {"actions": [
     {"op": "bottleneck", "what": "Второе рабочее место мастера", "short": "Второе место", "why": "Мастер не простаивает в часы пик, клиентов больше на 30%",
      "cond": "есть второй мастер", "unknown": "сколько записей в день сейчас", "fit": ["orders", "speed"]},
@@ -21,7 +27,7 @@ GOOD_STEPS = {"actions": [
      "unknown": "срок выкупа", "fit": ["new"]},
     {"op": "teleport", "what": "Волшебный шаг", "short": "Волшебный", "why": "вне списка видов", "cond": "", "unknown": "", "fit": []},
     {"op": "used", "what": "Стол с витрины у дилера за 1,5 млн", "short": "Стол с витрины", "why": "Та же модель дешевле", "cond": "гарантия дилера", "unknown": "",
-     "fit": ["replace", "bulk"]}],
+     "fit": ["replace", "bulk", "invented"]}],
     "next": [{"slot": "now", "type": "working", "what": "Расходники на сезон", "why": "Больше клиентов — больше лака и гелей"},
              {"slot": "after6", "type": "expand", "what": "Второй кабинет", "why": "История платежей поднимет лимит"},
              {"slot": "contract", "type": "tender", "what": "Обслуживание сотрудников бизнес-центра", "why": "Корпоративный договор под гарантию"}]}
@@ -94,7 +100,7 @@ def test_steps_are_checked_numbers_dropped(fake):
     assert "teleport" not in ops and ops == ["bottleneck", "rent", "used"], "a kind of step outside the list is dropped"
     assert all(not any(ch.isdigit() for ch in r["what"] + r["why"]) and "%" not in r["why"] for r in a["rows"]), "digits the model wrote are removed"
     used = next(r for r in a["rows"] if r["op"] == "used")
-    assert used["fit"] == ["replace"], "a reason chip that does not belong to the goal's tile is dropped"
+    assert used["fit"] == ["replace", "bulk"], "reasons come from the whole catalogue (like the goal's own); a code outside it is dropped"
     assert [n["slot"] for n in a["next"]] == ["now", "after6", "contract"]
 
 

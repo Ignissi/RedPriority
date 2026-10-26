@@ -26,7 +26,7 @@ except Exception as exc:
     raise SystemExit(f"Qwen недоступна из Docker: {type(exc).__name__}: {exc}. Сначала дождитесь server is listening в терминале 1.")
 if settings.LLM_MODEL not in models:
     raise SystemExit(f"Ожидали модель {settings.LLM_MODEL}, сервер отдаёт {models}. Проверка остановлена.")
-print(f"Сервер: {base}\nМодель: {settings.LLM_MODEL}\n10 целей + 5 своих бизнесов по 2 цели; при обрыве допускается один повтор. Без кеша приложения.", flush=True)
+print(f"Сервер: {base}\nМодель: {settings.LLM_MODEL}\n10 целей + 5 своих бизнесов по 2 цели + 20 разных бизнесов (свойства и кнопки); при обрыве допускается один повтор. Без кеша приложения.", flush=True)
 llm.STORE = None
 llm._mem.clear()
 traces = []
@@ -134,9 +134,73 @@ try:
                 print(f"    {'PASS' if passed else 'FAIL'} · отрасль={'OK' if biz_ok else 'FAIL'} · связь с бизнесом={'OK' if g_ok else 'FAIL'} · шаги={'OK' if s_ok else 'FAIL'}", flush=True)
                 answers.append({"text": about + " · " + what, "expected_type": gtype, "expected_related": related, "expected_okved": okved,
                                 "passed": passed, "business": placed, "goal": u, "steps": st})
+    # 20 very different small businesses: how the model reads each goal into the six properties, and the buttons it writes
+    # for the client (every value of every property in this business's words) plus up to four reasons. The expected
+    # properties are a person's reading; where two readings are honest both are accepted (a set).
+    A, C, G, L = "asset", "cash", "guar", "liq"
+    WIDE = [
+        ("Танцевальная студия", "expand", "второй этаж для трёх новых видов танцев", dict(form=A, split="none", repeat="once", effect="rev", lag={"1", "3"}, pledge="self")),
+        ("Кофейня у метро", "equipment", "вторая кофемашина", dict(form=A, split="none", repeat="once", effect="rev", lag={"0", "1"}, pledge="self")),
+        ("Пекарня", "equipment", "газовая печь вместо электрической", dict(form=A, split="none", repeat="once", effect="save", lag={"0", "1"}, pledge="self")),
+        ("Автосервис", "equipment", "второй подъёмник", dict(form=A, split="none", repeat="once", effect="rev", lag={"0", "1"}, pledge="self")),
+        ("Стоматологическая клиника", "equipment", "компьютерный томограф", dict(form=A, split="none", repeat="once", effect="rev", lag={"1", "3"}, pledge="self")),
+        ("Грузоперевозки", "equipment", "второй грузовик", dict(form=A, split="none", repeat="once", effect="rev", lag={"0", "1"}, pledge="self")),
+        ("Шаурма и уличная еда", "equipment", "фудтрак для фестивалей", dict(form=A, split="none", repeat="once", effect="rev", lag={"0", "1"}, pledge="self")),
+        ("Фермерское хозяйство", "working", "семена и удобрения на сезон", dict(form=L, split={"batches", "none"}, repeat="cycle", effect="rev", lag="3", pledge="none")),
+        ("Интернет-магазин одежды", "working", "партия зимней коллекции", dict(form=L, split="batches", repeat={"cycle", "once"}, effect="rev", lag={"0", "1"}, pledge="none")),
+        ("Цветочный магазин", "working", "цветы к восьмому марта", dict(form=L, split={"batches", "none"}, repeat={"once", "cycle"}, effect="rev", lag={"0", "1"}, pledge="none")),
+        ("Швейный цех", "working", "ткань под заказ формы для торговой сети", dict(form=L, split={"batches", "none"}, repeat="once", effect="rev", lag={"0", "1"}, pledge="none")),
+        ("Детский развивающий центр", "expand", "открыть второй филиал в новом жилом комплексе", dict(form=C, split={"stages", "none"}, repeat="once", effect="rev", lag="3", pledge="none")),
+        ("Мини-гостиница", "expand", "ремонт шести номеров", dict(form=C, split="stages", repeat="once", effect="rev", lag={"1", "3"}, pledge="none")),
+        ("Пункт выдачи заказов", "expand", "открыть второй пункт выдачи", dict(form=C, split={"none", "stages"}, repeat="once", effect="rev", lag={"1", "3"}, pledge="none")),
+        ("Строительная бригада", "tender", "обеспечение госконтракта на ремонт школы", dict(form=G, split="none", repeat="once", effect={"rev", "keep"}, lag={"0", "1"}, pledge="none")),
+        ("Магазин у дома", "gap", "зарплата сотрудникам до поступления выручки", dict(form=L, split="none", repeat="once", effect="keep", lag="0", pledge="none")),
+        ("IT-студия", "gap", "деньги на работу до оплаты заказчика", dict(form=L, split="none", repeat="once", effect="keep", lag="0", pledge="none")),
+        ("Продавец на маркетплейсе", "working", "предоплата фабрике за партию товара", dict(form=L, split="batches", repeat="cycle", effect="rev", lag={"1", "3"}, pledge="none")),
+        ("Фитнес-клуб", "equipment", "тренажёры во второй зал", dict(form=A, split={"stages", "none"}, repeat="once", effect="rev", lag={"0", "1"}, pledge="self")),
+        ("Автомойка", "equipment", "система оборотной воды", dict(form=A, split="none", repeat="once", effect="save", lag={"0", "1"}, pledge="self")),
+    ]
+    if not answers or answers[-1].get("goal", {}).get("state") != "down":
+        print(f"\n— 20 разных бизнесов: шесть свойств, кнопки под клиента и причины —", flush=True)
+        shown_prompt = False
+        for wi, (about, gtype, what, exp) in enumerate(WIDE, 1):
+            current_case, current_task = about + " · " + what, "company"
+            placed = llm.classify_business(about)
+            company = {"inn": f"97{wi:08d}", "name": placed.get("name") or about, "okved": placed.get("okved") or "services",
+                       "okved_title": placed.get("title") or about}
+            goal = {"type": gtype, "what": what, "why": None}
+            if not shown_prompt:   # what technically goes to the model: the company line, the goal as data, the rules, the schema order
+                print("    В модель уходит: " + llm._company_line(company) + " | Цель (данные): " + llm._goal_line(goal), flush=True)
+                print("    Порядок полей ответа: " + ", ".join(llm.GOAL_SCHEMA["properties"]) + f" · правила: {len(llm.GOAL_RULES)} знаков", flush=True)
+                shown_prompt = True
+            current_task = "goal"
+            u = llm.understand_goal(company, goal)
+            print(f"\n[Ш{wi}] {about} · «{what}» (плитка {gtype}) — отрасль {placed.get('okved')}", flush=True)
+            if u.get("state") != "ok":
+                print(f"    FAIL · ответ не получен: {u.get('reason')}", flush=True)
+                answers.append({"text": about + " · " + what, "passed": False, "goal": u, "business": placed}); 
+                if u.get("state") == "down":
+                    break
+                continue
+            props, miss = u.get("props") or {}, []
+            print(f"    Что получит бизнес: {u.get('about')}\n    Понимание: {u.get('reading')}", flush=True)
+            for k_, want in exp.items():
+                ok_ = props.get(k_) in (want if isinstance(want, set) else {want})
+                if not ok_:
+                    miss.append(k_)
+                labels = u.get("labels", {}).get(k_, {})
+                row = " · ".join(("[" + labels.get(v, "?") + "]") if v == props.get(k_) else labels.get(v, "?") for v in llm.PROPS[k_])
+                print(f"    {'✓' if ok_ else '✗'} {k_:6} {props.get(k_):7} (ждали {'/'.join(sorted(want)) if isinstance(want, set) else want}) · кнопки: {row}", flush=True)
+            print("    Ради чего: " + " · ".join(f"{u['reason_labels'].get(c)} ({c})" for c in u.get("reasons") or []), flush=True)
+            if u.get("clarify"):
+                print("    Вопрос клиенту: " + u["clarify"], flush=True)
+            passed = not miss
+            print(f"    {'PASS' if passed else 'FAIL · не совпало: ' + ', '.join(miss)}", flush=True)
+            answers.append({"text": about + " · " + what, "expected": {k_: sorted(v) if isinstance(v, set) else v for k_, v in exp.items()},
+                            "passed": passed, "business": placed, "goal": u})
 finally:
     report = {"model": settings.LLM_MODEL, "label": llm.label(), "prompt_version": llm.PROMPT_VERSION,
-              "server": base, "passed": sum(r['passed'] for r in answers), "planned": len(cases) + 10,
+              "server": base, "passed": sum(r['passed'] for r in answers), "planned": len(cases) + 10 + 20,
               "completed": len(answers), "seconds": round(time.monotonic()-started, 2),
               "scope": "category, form and action structure; semantic action quality needs review",
               "answers": answers, "http_traces": traces}
@@ -144,4 +208,4 @@ finally:
     print(f"\nИтог: {report['passed']}/{report['planned']}. Время: {report['seconds']} с.", flush=True)
     print(f"Отчёт: native-checks/{out.name}", flush=True)
     print("PASS проверяет категорию, форму и структуру. Смысл предложенных шагов проверяем по тексту выше.", flush=True)
-raise SystemExit(0 if report['passed'] == len(cases) else 1)
+raise SystemExit(0 if report['passed'] == report['planned'] else 1)

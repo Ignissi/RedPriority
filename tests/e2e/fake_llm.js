@@ -2,6 +2,11 @@
 // words so the end-to-end test can check the wiring (understand → steps → RedEngine → application → bank) without a GPU.
 // POST /__mode {"mode": "good" | "absent" | "loading" | "garbage"} switches its behaviour, so the test can see the screen say «нужен ИИ».
 // node tests/e2e/fake_llm.js 8099   →   LLM_URL=http://127.0.0.1:8099/v1 LLM_MODEL=fake-llm
+// the fake writes the client's buttons the way the model does: every value of every property, worded for this goal
+const FAKE_LABELS = w => ({ form: { cash: 'Работы и запуск', asset: `${w} в собственность`.slice(0, 40), guar: 'Гарантия банка', liq: 'Деньги на оборот' },
+  split: { none: 'Только целиком', stages: 'По очереди', batches: 'Партиями' }, repeat: { once: 'Один раз', cycle: 'Каждый оборот' },
+  effect: { rev: 'Новая выручка', save: 'Меньше расходов', keep: 'Без сбоев' }, lag: { '0': 'С первого дня', '1': 'Через месяц', '3': 'Через три месяца' },
+  pledge: { self: 'Станет залогом', none: 'Залогом не станет' } });
 const http = require('http');
 let mode = 'good';
 const send = (res, code, d) => { const b = Buffer.from(JSON.stringify(d)); res.writeHead(code, { 'Content-Type': 'application/json', 'Content-Length': b.length }); res.end(b); };
@@ -32,7 +37,9 @@ http.createServer((req, res) => {
       // the fake answers like a model would for the test goals: «ыыы»-like noise is not a business goal
       valid: !/^[^аеёиоуыэюя]*$|^(.)\1+$/.test(lw.replace(/[^а-яё]/g, '')), fits: true, category: 'оборудование для работы',
       // the fake plays the model's two answers the screen must handle: a new direction for this business, and a few reasons
-      related: !/гольф/.test(lw), reasons: /гольф/.test(lw) ? ['new', 'area'] : ['orders', 'speed'], clarify: /гольф/.test(lw) ? 'Это новое направление для вашего бизнеса?' : '' });
+      related: !/гольф/.test(lw), clarify: /гольф/.test(lw) ? 'Это новое направление для вашего бизнеса?' : '',
+      about: w, labels: FAKE_LABELS(w),
+      reasons: (/гольф/.test(lw) ? [['new', 'Новое направление'], ['area', 'Новый район']] : [['orders', 'Больше заказов'], ['speed', 'Быстрее выпуск']]).map(([code, label]) => ({ code, label })) });
     send(res, 200, { choices: [{ message: { content: out } }] });
   });
 }).listen(+process.argv[2] || 8099, '127.0.0.1', () => console.log('fake llm on', +process.argv[2] || 8099));
