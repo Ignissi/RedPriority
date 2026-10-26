@@ -25,7 +25,7 @@ flowchart TB
 
   PG[("PostgreSQL 16<br/>companies · applications · route_steps<br/>checks · events · users")]
   ART[["artifacts/<br/>модели CatBoost + метрики"]]
-  LLM["llm · llama.cpp server<br/>Qwen3-4B-Instruct (CPU) или своя GGUF на GPU"]
+  LLM["Открытая модель через API<br/>OpenRouter или локальный llama.cpp"]
 
   SCR --- JSE
   SCR --- ONL

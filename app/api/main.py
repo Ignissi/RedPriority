@@ -74,6 +74,7 @@ def startup():
     scorer()   # load the models once
     seed()
     llm.STORE = AIStore()
+    svc.recover_signing()
     llm.load_golden(settings.ROOT / "artifacts" / "ai_golden.json")   # the big model's answers for typical goals, if shipped
     # the demo goals are answered by the language model before the first visitor (the model may still be loading)
     demo = [(inn, t, t == T["COMPANIES"][d["demo_key"]]["def"]["type"], T["COMPANIES"][d["demo_key"]]["whats"][t][0])

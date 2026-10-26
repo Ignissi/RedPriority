@@ -9,3 +9,11 @@ node_modules/
 .pytest_cache/
 artifacts/llm_eval.json
 native-checks/
+
+# Local keys, reports and persistent demo data
+.env.*
+!.env.example
+.runtime/
+*.env
+openrouter-checks/
+!.env.jury.example

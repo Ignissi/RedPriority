@@ -251,7 +251,8 @@ def pipeline(app_id: int, start: str = "completeness", pause: bool = True):
                 app.checks.append(Check(source="bki", result="ok" if b["overdue_90d"] < 2 else "warn", summary=f"Балл {b['score']} · просрочек за 90 дней: {b['overdue_90d']}", payload=b))
                 app.checks.append(Check(source="fns", result="warn" if f["tax_debt"] else "ok", summary=("Долг по налогам " + f"{f['tax_debt_rub']:,} ₽".replace(",", " ")) if f["tax_debt"] else "Долгов по налогам нет", payload=f))
             elif st == "scoring":
-                transition(app, "scoring", "system")
+                if app.status != "scoring":
+                    transition(app, "scoring", "system")
                 ch = {c.source: c.payload for c in app.checks}
                 sc = score(app.company.inn, app.goal, ch)
                 app.scoring = sc; app.pd = sc["pd"]
@@ -375,8 +376,8 @@ def sign(db: Session, app: Application, actor: str) -> Application:
 
 def _disburse(app_id: int):
     with session() as db:
-        app = db.get(Application, app_id)
-        if app.status == "signing":
+        app = db.get(Application, app_id, with_for_update=True)
+        if app is not None and app.status == "signing":
             d = app.decision or {}; sp = d.get("split") or {}
             rub = lambda v: f"{v:,.0f} ₽".replace(",", " ")
             if d.get("mode") == "split" and sp.get("now"):   # a part of the goal now: the bank's own amount, the rest stays in this application
@@ -386,6 +387,14 @@ def _disburse(app_id: int):
             else:
                 msg = f"Деньги отправлены поставщику: {rub(app.goal['amount'])} (симуляция выдачи)"
             transition(app, "disbursed", "system", msg)
+
+
+def recover_signing():
+    """Resume persisted simulated disbursements after a single-worker server restarts."""
+    with session() as db:
+        ids = list(db.scalars(select(Application.id).where(Application.status == "signing")))
+    for app_id in ids:
+        _disburse(app_id)
 
 
 def manager_action(db: Session, app: Application, action: str, comment: str, actor: str) -> Application:
@@ -421,7 +430,7 @@ def provide_info(db: Session, app: Application, text: str, actor: str) -> Applic
     transition(app, "scoring", actor, "Данные получены — пересчитываем риск")
     app.request_note = None
     db.flush()
-    run_async(pipeline, app.id, "decision")
+    run_async(pipeline, app.id, "scoring")
     return app
 
 

@@ -10,3 +10,11 @@ node_modules
 .env
 *.zip
 native-checks
+
+# Local keys, reports and persistent demo data
+.env.*
+!.env.example
+.runtime/
+*.env
+openrouter-checks/
+!.env.jury.example
