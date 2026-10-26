@@ -17,6 +17,43 @@ cases = [
     ("ветеринарный кабинет", "expand", "cash", "services"),
     ("оборудование для лазерной резки", "equipment", "asset", "manufacturing"),
 ]
+# «Свой бизнес»: five businesses the demos do not have. The model places each in an industry the models know, then reads
+# one goal of that business (related) and one that is not about it (a new direction: related=false, a question to the client)
+BUSINESSES = [
+    ("Винодельня в Крыму", "manufacturing", [("Дубовые бочки для выдержки", "equipment", True), ("Детский сад", "expand", False)]),
+    ("Ресторан грузинской кухни", "cafe", [("Тандырная печь", "equipment", True), ("Поле для гольфа", "expand", False)]),
+    ("Автосервис на окраине", "services", [("Подъёмник для машин", "equipment", True), ("Свиноферма", "expand", False)]),
+    ("Салон красоты", "services", [("Педикюрное кресло", "equipment", True), ("Экскаватор", "equipment", False)]),
+    ("Строительная бригада", "construction", [("Бетономешалка", "equipment", True), ("Маникюрный стол", "equipment", False)]),
+]
+
+# 20 very different small businesses: how the model reads each goal into the six properties, and the buttons it writes
+# for the client (every value of every property in this business's words) plus up to four reasons. The expected
+# properties are a person's reading; where two readings are honest both are accepted (a set).
+A, C, G, L = "asset", "cash", "guar", "liq"
+WIDE = [
+    ("Танцевальная студия", "expand", "второй этаж для трёх новых видов танцев", dict(form=A, split="none", repeat="once", effect="rev", lag={"1", "3"}, pledge="self")),
+    ("Кофейня у метро", "equipment", "вторая кофемашина", dict(form=A, split="none", repeat="once", effect="rev", lag={"0", "1"}, pledge="self")),
+    ("Пекарня", "equipment", "газовая печь вместо электрической", dict(form=A, split="none", repeat="once", effect="save", lag={"0", "1"}, pledge="self")),
+    ("Автосервис", "equipment", "второй подъёмник", dict(form=A, split="none", repeat="once", effect="rev", lag={"0", "1"}, pledge="self")),
+    ("Стоматологическая клиника", "equipment", "компьютерный томограф", dict(form=A, split="none", repeat="once", effect="rev", lag={"1", "3"}, pledge="self")),
+    ("Грузоперевозки", "equipment", "второй грузовик", dict(form=A, split="none", repeat="once", effect="rev", lag={"0", "1"}, pledge="self")),
+    ("Шаурма и уличная еда", "equipment", "фудтрак для фестивалей", dict(form=A, split="none", repeat="once", effect="rev", lag={"0", "1"}, pledge="self")),
+    ("Фермерское хозяйство", "working", "семена и удобрения на сезон", dict(form=L, split={"batches", "none"}, repeat="cycle", effect="rev", lag="3", pledge="none")),
+    ("Интернет-магазин одежды", "working", "партия зимней коллекции", dict(form=L, split="batches", repeat={"cycle", "once"}, effect="rev", lag={"0", "1"}, pledge="none")),
+    ("Цветочный магазин", "working", "цветы к восьмому марта", dict(form=L, split={"batches", "none"}, repeat={"once", "cycle"}, effect="rev", lag={"0", "1"}, pledge="none")),
+    ("Швейный цех", "working", "ткань под заказ формы для торговой сети", dict(form=L, split={"batches", "none"}, repeat="once", effect="rev", lag={"0", "1"}, pledge="none")),
+    ("Детский развивающий центр", "expand", "открыть второй филиал в новом жилом комплексе", dict(form=C, split={"stages", "none"}, repeat="once", effect="rev", lag="3", pledge="none")),
+    ("Мини-гостиница", "expand", "ремонт шести номеров", dict(form=C, split="stages", repeat="once", effect="rev", lag={"1", "3"}, pledge="none")),
+    ("Пункт выдачи заказов", "expand", "открыть второй пункт выдачи", dict(form=C, split={"none", "stages"}, repeat="once", effect="rev", lag={"1", "3"}, pledge="none")),
+    ("Строительная бригада", "tender", "обеспечение госконтракта на ремонт школы", dict(form=G, split="none", repeat="once", effect={"rev", "keep"}, lag={"0", "1"}, pledge="none")),
+    ("Магазин у дома", "gap", "зарплата сотрудникам до поступления выручки", dict(form=L, split="none", repeat="once", effect="keep", lag="0", pledge="none")),
+    ("IT-студия", "gap", "деньги на работу до оплаты заказчика", dict(form=L, split="none", repeat="once", effect="keep", lag="0", pledge="none")),
+    ("Продавец на маркетплейсе", "working", "предоплата фабрике за партию товара", dict(form=L, split="batches", repeat="cycle", effect="rev", lag={"1", "3"}, pledge="none")),
+    ("Фитнес-клуб", "equipment", "тренажёры во второй зал", dict(form=A, split={"stages", "none"}, repeat="once", effect="rev", lag={"0", "1"}, pledge="self")),
+    ("Автомойка", "equipment", "система оборотной воды", dict(form=A, split="none", repeat="once", effect="save", lag={"0", "1"}, pledge="self")),
+]
+TOTAL = len(cases) + sum(len(g) for _, _, g in BUSINESSES) + len(WIDE)
 base = settings.LLM_URL.rstrip("/")
 try:
     response = httpx.get(base + "/models", timeout=5)
@@ -26,7 +63,12 @@ except Exception as exc:
     raise SystemExit(f"Qwen недоступна из Docker: {type(exc).__name__}: {exc}. Сначала дождитесь server is listening в терминале 1.")
 if settings.LLM_MODEL not in models:
     raise SystemExit(f"Ожидали модель {settings.LLM_MODEL}, сервер отдаёт {models}. Проверка остановлена.")
-print(f"Сервер: {base}\nМодель: {settings.LLM_MODEL}\n10 целей + 5 своих бизнесов по 2 цели + 20 разных бизнесов (свойства и кнопки); при обрыве допускается один повтор. Без кеша приложения.", flush=True)
+print(f"Сервер: {base}\nМодель: {settings.LLM_LABEL or settings.LLM_MODEL} (имя на сервере: {settings.LLM_MODEL})\n"
+      f"Всего {TOTAL} случаев: часть 1 — {len(cases)} целей, часть 2 — {len(BUSINESSES)} своих бизнесов по 2 цели, часть 3 — {len(WIDE)} разных бизнесов (свойства и кнопки).\n"
+      "При обрыве допускается один повтор. Без кеша приложения.", flush=True)
+if "qwen35" in (settings.LLM_MODEL or ""):
+    print("ВНИМАНИЕ: сейчас запущена Qwen3.5. Для Qwen3.8 остановите модель в терминале 1 (Ctrl+C) и запустите: bash RUN_REDPRIORITY_NATIVE_V2.sh model38", flush=True)
+n_done = 0
 llm.STORE = None
 llm._mem.clear()
 traces = []
@@ -67,7 +109,10 @@ try:
         current_case = text
         company = {"inn": f"99{index:08d}", "name": "Тестовая компания", "okved": industry}
         goal = {"type": category, "what": text, "why": None}
-        print(f"\n[{index}/10] {text} — ожидаем type={category}, form={form}", flush=True)
+        n_done += 1
+        if index == 1:
+            print(f"\n— Часть 1: {len(cases)} целей —", flush=True)
+        print(f"\n[{n_done}/{TOTAL}] {text} — ожидаем type={category}, form={form}", flush=True)
         current_task = "goal"
         try:
             understood = llm.understand_goal(company, goal)
@@ -102,31 +147,23 @@ try:
         if understood.get("state") == "down":
             print("Сервер недоступен. Остальные запросы остановлены.", flush=True)
             break
-    # «Свой бизнес»: five businesses the demos do not have. The model places each in an industry the models know, then reads
-    # one goal of that business (related) and one that is not about it (a new direction: related=false, a question to the client)
-    BUSINESSES = [
-        ("Винодельня в Крыму", "manufacturing", [("Дубовые бочки для выдержки", "equipment", True), ("Детский сад", "expand", False)]),
-        ("Ресторан грузинской кухни", "cafe", [("Тандырная печь", "equipment", True), ("Поле для гольфа", "expand", False)]),
-        ("Автосервис на окраине", "services", [("Подъёмник для машин", "equipment", True), ("Свиноферма", "expand", False)]),
-        ("Салон красоты", "services", [("Педикюрное кресло", "equipment", True), ("Экскаватор", "equipment", False)]),
-        ("Строительная бригада", "construction", [("Бетономешалка", "equipment", True), ("Маникюрный стол", "equipment", False)]),
-    ]
     if not answers or answers[-1]["goal"].get("state") != "down":
-        print(f"\n— Свой бизнес: {len(BUSINESSES)} бизнесов, по две цели —", flush=True)
+        print(f"\n— Часть 2: {len(BUSINESSES)} своих бизнесов, по две цели —", flush=True)
         for bi, (about, okved, goals) in enumerate(BUSINESSES, 1):
             current_case, current_task = about, "company"
             placed = llm.classify_business(about)
             biz_ok = placed.get("state") == "ok" and placed.get("valid") is True and placed.get("okved") == okved
-            print(f"\n[Б{bi}] {about} — ожидаем отрасль {okved}: ИИ → {placed.get('okved')} · «{placed.get('name')}» · {placed.get('title') or placed.get('reason')}", flush=True)
+            print(f"\n[бизнес {bi}/{len(BUSINESSES)}] {about} — ожидаем отрасль {okved}: ИИ → {placed.get('okved')} · «{placed.get('name')}» · {placed.get('title') or placed.get('reason')}", flush=True)
             company = {"inn": f"98{bi:08d}", "name": placed.get("name") or about, "okved": placed.get("okved") or okved, "okved_title": placed.get("title") or about}
             for what, gtype, related in goals:
+                n_done += 1
                 current_case, current_task = about + " · " + what, "goal"
                 u = llm.understand_goal(company, {"type": gtype, "what": what, "why": None})
                 current_task = "steps"
                 st = llm.candidate_steps(company, {"type": gtype, "what": what, "why": None}) if u.get("state") == "ok" else {"state": "skipped"}
                 g_ok = u.get("state") == "ok" and u.get("valid") is True and u.get("related") is related
                 s_ok = st.get("state") == "ok" and 2 <= len(st.get("rows") or []) <= 4 and len(st.get("next") or []) == 3
-                print(f"    «{what}» — ожидаем {'про этот бизнес' if related else 'новое направление'}: related={u.get('related')} · "
+                print(f"    [{n_done}/{TOTAL}] «{what}» — ожидаем {'про этот бизнес' if related else 'новое направление'}: related={u.get('related')} · "
                       f"причины {u.get('reasons')} · {u.get('clarify') or u.get('reading') or u.get('reason')}", flush=True)
                 for row in st.get("rows") or []:
                     print(f"      [{row.get('op')}] {row.get('what')}", flush=True)
@@ -134,34 +171,8 @@ try:
                 print(f"    {'PASS' if passed else 'FAIL'} · отрасль={'OK' if biz_ok else 'FAIL'} · связь с бизнесом={'OK' if g_ok else 'FAIL'} · шаги={'OK' if s_ok else 'FAIL'}", flush=True)
                 answers.append({"text": about + " · " + what, "expected_type": gtype, "expected_related": related, "expected_okved": okved,
                                 "passed": passed, "business": placed, "goal": u, "steps": st})
-    # 20 very different small businesses: how the model reads each goal into the six properties, and the buttons it writes
-    # for the client (every value of every property in this business's words) plus up to four reasons. The expected
-    # properties are a person's reading; where two readings are honest both are accepted (a set).
-    A, C, G, L = "asset", "cash", "guar", "liq"
-    WIDE = [
-        ("Танцевальная студия", "expand", "второй этаж для трёх новых видов танцев", dict(form=A, split="none", repeat="once", effect="rev", lag={"1", "3"}, pledge="self")),
-        ("Кофейня у метро", "equipment", "вторая кофемашина", dict(form=A, split="none", repeat="once", effect="rev", lag={"0", "1"}, pledge="self")),
-        ("Пекарня", "equipment", "газовая печь вместо электрической", dict(form=A, split="none", repeat="once", effect="save", lag={"0", "1"}, pledge="self")),
-        ("Автосервис", "equipment", "второй подъёмник", dict(form=A, split="none", repeat="once", effect="rev", lag={"0", "1"}, pledge="self")),
-        ("Стоматологическая клиника", "equipment", "компьютерный томограф", dict(form=A, split="none", repeat="once", effect="rev", lag={"1", "3"}, pledge="self")),
-        ("Грузоперевозки", "equipment", "второй грузовик", dict(form=A, split="none", repeat="once", effect="rev", lag={"0", "1"}, pledge="self")),
-        ("Шаурма и уличная еда", "equipment", "фудтрак для фестивалей", dict(form=A, split="none", repeat="once", effect="rev", lag={"0", "1"}, pledge="self")),
-        ("Фермерское хозяйство", "working", "семена и удобрения на сезон", dict(form=L, split={"batches", "none"}, repeat="cycle", effect="rev", lag="3", pledge="none")),
-        ("Интернет-магазин одежды", "working", "партия зимней коллекции", dict(form=L, split="batches", repeat={"cycle", "once"}, effect="rev", lag={"0", "1"}, pledge="none")),
-        ("Цветочный магазин", "working", "цветы к восьмому марта", dict(form=L, split={"batches", "none"}, repeat={"once", "cycle"}, effect="rev", lag={"0", "1"}, pledge="none")),
-        ("Швейный цех", "working", "ткань под заказ формы для торговой сети", dict(form=L, split={"batches", "none"}, repeat="once", effect="rev", lag={"0", "1"}, pledge="none")),
-        ("Детский развивающий центр", "expand", "открыть второй филиал в новом жилом комплексе", dict(form=C, split={"stages", "none"}, repeat="once", effect="rev", lag="3", pledge="none")),
-        ("Мини-гостиница", "expand", "ремонт шести номеров", dict(form=C, split="stages", repeat="once", effect="rev", lag={"1", "3"}, pledge="none")),
-        ("Пункт выдачи заказов", "expand", "открыть второй пункт выдачи", dict(form=C, split={"none", "stages"}, repeat="once", effect="rev", lag={"1", "3"}, pledge="none")),
-        ("Строительная бригада", "tender", "обеспечение госконтракта на ремонт школы", dict(form=G, split="none", repeat="once", effect={"rev", "keep"}, lag={"0", "1"}, pledge="none")),
-        ("Магазин у дома", "gap", "зарплата сотрудникам до поступления выручки", dict(form=L, split="none", repeat="once", effect="keep", lag="0", pledge="none")),
-        ("IT-студия", "gap", "деньги на работу до оплаты заказчика", dict(form=L, split="none", repeat="once", effect="keep", lag="0", pledge="none")),
-        ("Продавец на маркетплейсе", "working", "предоплата фабрике за партию товара", dict(form=L, split="batches", repeat="cycle", effect="rev", lag={"1", "3"}, pledge="none")),
-        ("Фитнес-клуб", "equipment", "тренажёры во второй зал", dict(form=A, split={"stages", "none"}, repeat="once", effect="rev", lag={"0", "1"}, pledge="self")),
-        ("Автомойка", "equipment", "система оборотной воды", dict(form=A, split="none", repeat="once", effect="save", lag={"0", "1"}, pledge="self")),
-    ]
     if not answers or answers[-1].get("goal", {}).get("state") != "down":
-        print(f"\n— 20 разных бизнесов: шесть свойств, кнопки под клиента и причины —", flush=True)
+        print(f"\n— Часть 3: {len(WIDE)} разных бизнесов: шесть свойств, кнопки под клиента и причины —", flush=True)
         shown_prompt = False
         for wi, (about, gtype, what, exp) in enumerate(WIDE, 1):
             current_case, current_task = about + " · " + what, "company"
@@ -175,7 +186,8 @@ try:
                 shown_prompt = True
             current_task = "goal"
             u = llm.understand_goal(company, goal)
-            print(f"\n[Ш{wi}] {about} · «{what}» (плитка {gtype}) — отрасль {placed.get('okved')}", flush=True)
+            n_done += 1
+            print(f"\n[{n_done}/{TOTAL}] {about} · «{what}» (плитка {gtype}) — отрасль {placed.get('okved')}", flush=True)
             if u.get("state") != "ok":
                 print(f"    FAIL · ответ не получен: {u.get('reason')}", flush=True)
                 answers.append({"text": about + " · " + what, "passed": False, "goal": u, "business": placed}); 
@@ -200,7 +212,7 @@ try:
                             "passed": passed, "business": placed, "goal": u})
 finally:
     report = {"model": settings.LLM_MODEL, "label": llm.label(), "prompt_version": llm.PROMPT_VERSION,
-              "server": base, "passed": sum(r['passed'] for r in answers), "planned": len(cases) + 10 + 20,
+              "server": base, "passed": sum(r['passed'] for r in answers), "planned": TOTAL,
               "completed": len(answers), "seconds": round(time.monotonic()-started, 2),
               "scope": "category, form and action structure; semantic action quality needs review",
               "answers": answers, "http_traces": traces}

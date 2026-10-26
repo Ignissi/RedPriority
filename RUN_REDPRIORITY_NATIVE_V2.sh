@@ -18,16 +18,16 @@ rp_download="https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/313447f257f
 case "$rp_mode" in
   download38|model38|model|check|app|build) ;;
   *) printf '%s\n' \
-       'Из папки v2_4/redpriority:' \
+       'Из папки redpriority (где лежит этот файл):' \
        '  bash RUN_REDPRIORITY_NATIVE_V2.sh download38 — скачать Qwen3.8 (можно при работающей Qwen3.5)' \
-       '  bash RUN_REDPRIORITY_NATIVE_V2.sh model38    — Qwen3.8 на GPU в терминале 1' \
-       '  bash RUN_REDPRIORITY_NATIVE_V2.sh model      — прежняя Qwen3.5 на GPU' \
-       '  bash RUN_REDPRIORITY_NATIVE_V2.sh check      — 10 целей, без кеша, в терминале 2' \
+       '  bash RUN_REDPRIORITY_NATIVE_V2.sh model38    — Qwen3.8 27B на GPU в терминале 1 (основная)' \
+       '  bash RUN_REDPRIORITY_NATIVE_V2.sh model      — прежняя Qwen3.5 27B на GPU (только для сравнения)' \
+       '  bash RUN_REDPRIORITY_NATIVE_V2.sh check      — 40 случаев, без кеша, в терминале 2 (проверяет ту модель, что запущена в терминале 1)' \
        '  bash RUN_REDPRIORITY_NATIVE_V2.sh app        — собрать и открыть стенд на localhost:8002'
      exit 0 ;;
 esac
 for rp_file in docker-compose.yml Dockerfile app/llm.py tools/check_native_llm.py; do
-  [[ -f "$rp_file" ]] || { printf 'Нет %s. Перейдите в v2_4/redpriority и примените исправление.\n' "$rp_file" >&2; exit 1; }
+  [[ -f "$rp_file" ]] || { printf 'Нет %s. Перейдите в папку redpriority, где лежит этот файл.\n' "$rp_file" >&2; exit 1; }
 done
 mkdir -p "$rp_log_dir"
 
@@ -121,6 +121,9 @@ PY
 fi
 
 if [[ "$rp_mode" == check ]]; then
+  [[ -f "$rp_selection" ]] || { printf 'Модель ещё не запускалась. Сначала в терминале 1: bash RUN_REDPRIORITY_NATIVE_V2.sh model38\n' >&2; exit 1; }
+  printf 'Проверяем модель, запущенную в терминале 1: %s\n' "$rp_label"
+  [[ "$rp_model_name" == redpriority-qwen38-udq4xl ]] || printf 'Это не Qwen3.8. Для Qwen3.8: Ctrl+C в терминале 1, затем bash RUN_REDPRIORITY_NATIVE_V2.sh model38\n'
   "${rp_sudo[@]}" docker image inspect "$rp_image" >/dev/null 2>&1 || rp_compose build app
   "${rp_sudo[@]}" docker run --rm -i \
     --add-host host.docker.internal:host-gateway \
