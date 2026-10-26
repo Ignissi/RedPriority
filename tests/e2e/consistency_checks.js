@@ -46,11 +46,12 @@
         if (!(X.pocket > 0)) add('E9', `из кармана ${X.pocket}`);
         if (!(X.up > 0 && X.lo <= X.up && X.up <= X.hi)) add('E9', `эффект ${X.lo}/${X.up}/${X.hi}`);
       }
-      if (m && !pl.partial && G.maxPay != null && !sp && !(xf && R.XFER.over > 0)) {
+      if (m && G.maxPay != null) {   // «платёж до» is the whole monthly payment — on every route, the transfer and the stages included
         const gp = g.form === 'liq' && g.effect === 'keep';
-        const val = m.selfPay || m.xr ? m.pocket : m.pay;
-        if (!gp && val > G.maxPay + 1) add('E6', `платёж ${Math.round(val)} > потолка ${G.maxPay}`);
+        if (!gp && m.pay > G.maxPay + 1) add('E6', `платёж ${Math.round(m.pay)} > потолка ${G.maxPay}`);
       }
+      if (xf && (G.noLease || R.ST.refused) && m && m.loans.some(l => l.product === 'Лизинг')) add('E11', 'лизинг при «без лизинга»');
+      if (xf && m && !!pl.partial === !!R.XFER.cross) add('E12', `карточка «${R.XFER.short}»: cross=${R.XFER.cross}, partial=${!!pl.partial}`);
       if (G.maxPay != null && G.maxPay < R.payFloor() - 1) add('E8', `потолок ${G.maxPay} ниже минимума ${R.payFloor()}`);
     return v;
   };

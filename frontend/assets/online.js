@@ -25,6 +25,7 @@
   const INN_DEMO = Object.fromEntries(Object.entries(DEMO_INN).map(([k, v]) => [v, k]));
   const TEST_INN = [['7700000077', 'ручная проверка'], ['7700000099', 'ЕГРЮЛ: ликвидация'], ['7801234567', 'новый бизнес']];
   const OKV_DEMO = { manufacturing: 'ceh', cafe: 'zerno', retail: 'polka' };
+  const OKV_RU = { manufacturing: 'производство', cafe: 'общепит', retail: 'розница', services: 'услуги', construction: 'стройка', transport: 'перевозки' };
   const STEPABLE = new Set(['approved', 'route_offered', 'in_progress', 'manual_review', 'info_requested']);
   const SIGNABLE = new Set([...STEPABLE, 'conditions_confirmed']);
   const FINAL = new Set(['disbursed', 'policy_stop', 'withdrawn']);
@@ -82,9 +83,9 @@
   // ------------------------------------------------------------------ company: demo switch, client switch, lookup by INN
   function initials(s) { const w = String(s).split(/[^A-Za-zА-Яа-яЁё0-9]+/).filter(Boolean); return ((w[0] || '?')[0] + ((w[1] || '')[0] || '')).toUpperCase(); }
   function companyChanged() { abandon(); loadModel(innNow()); aiSoon(); paint(); }
-  document.querySelectorAll('#coSw button').forEach(b => b.addEventListener('click', () => { O.synthetic = null; O.lastDemo = b.dataset.co; companyChanged(); }));
+  document.querySelectorAll('#coSw button[data-co]').forEach(b => b.addEventListener('click', () => { O.synthetic = null; O.lastDemo = b.dataset.co; companyChanged(); }));
   document.querySelectorAll('.who button').forEach(b => b.addEventListener('click', () => {
-    if (b.dataset.who === 'client' && O.synthetic) {   // a found company is not the bank's client: back to the demo business
+    if (b.dataset.who === 'client' && O.synthetic && !O.synthetic.custom) {   // a found company is not the bank's client: back to the demo business
       O.synthetic = null; R.CO = R.COMPANIES[O.lastDemo]; R.syncGoalForm();
     }
     companyChanged();
@@ -108,6 +109,26 @@
       R.toast(`Нашли по ИНН: ${c.name}`);
     } catch (e) { box.innerHTML = `<b style="color:var(--red)">${esc(e.message)}</b>`; }
   });
+  // «Свой бизнес»: the language model places the business in an industry the models know; the server gives it an INN and its
+  // own M0–M3; from here it is a company like any other — the same RedEngine on the screen and on the server
+  const ownB = $('coOwnB');
+  if (ownB) ownB.addEventListener('click', async () => {
+    if (!O.on) return;
+    const s = $('coOwnS'), about = $('coOwnA').value.trim(), rev = Number(String($('coOwnR').value).replace(/\D/g, ''));
+    if (about.length < 3 || !(rev >= 1e5)) { s.textContent = 'Опишите бизнес словами и выручку в месяц — от 100 000 ₽.'; return; }
+    s.textContent = 'ИИ читает, чем занимается бизнес…'; ownB.disabled = true;
+    try {
+      const c = await api('/api/companies/custom', { method: 'POST', body: { about, revenue_month: rev, tenure_months: 12 } });
+      const blank = Object.fromEntries(['equipment', 'working', 'expand', 'tender', 'gap'].map(t => [t, ['', 'Цель достигнута', 'бизнес', 0]]));
+      O.synthetic = { ...c, custom: true };
+      R.useCompany({ ...R.COMPANIES.ceh, ml: null, id: c.inn, custom: true, name: c.name, short: c.short, ini: initials(c.short), okved: c.okved_title, rev: c.revenue_month,
+        months: c.tenure_months, noFk: false, whats: blank, def: { type: 'equipment', amount: Math.max(5e5, Math.round(c.revenue_month * 2 / 1e5) * 1e5), deadline: 45, maxPay: null, why: null } });
+      $('gInn').value = c.inn;
+      s.textContent = `${c.name}: ${c.okved_title}. Модели банка считают его как «${OKV_RU[c.okved_key] || c.okved_key}» · ИНН ${c.inn}. Впишите цель.`;
+      companyChanged(); $('gWhat').focus();
+    } catch (e) { s.textContent = e.message; }
+    finally { ownB.disabled = false; }
+  });
   function testInnChips() {   // the INNs the conveyor scenarios run on, right where a new client types theirs
     const card = $('coNew'); if (!card || $('rpInn')) return;
     const d = document.createElement('div'); d.className = 'rp-inns'; d.id = 'rpInn';
@@ -121,7 +142,7 @@
     const m = R.chosen(); if (!m) return null;
     const G = R.G, ST = R.ST;
     return JSON.stringify([innNow(), m.key, ST.xi || 0, ST.op || null, ST.prio, ST.pin || null, !!ST.refused, ST.gain ?? null,
-      G.type, G.what, G.amount, G.deadline, G.maxPay || null, !!G.noCol, !!G.noLease, G.why || null, G.over || {}, !!G.client, !!G.stmt, aiUsed()]);
+      G.type, G.what, G.amount, G.deadline, G.maxPay || null, !!G.noCol, !!G.noLease, G.why || null, G.over || {}, !!G.client, !!G.stmt, aiUsed(), R.NEWDIR.has(R.goalKey())]);
   }
   const reconcile = () => (O.chain = O.chain.then(doReconcile).catch(e => { console.warn('[RedPriority]', e.message); paint(); }));
   async function doReconcile() {
@@ -152,7 +173,7 @@
     const old = O.app; O.sig = sig;
     if (old && !FINAL.has(old.status)) await withdraw(old);
     const goal = { type: G.type, what: String(G.what || '').slice(0, 60), amount: Math.round(G.amount), deadline: Math.min(365, Math.max(1, Math.round(G.deadline))),
-      maxPay: G.maxPay || null, noCol: !!G.noCol, noLease: !!G.noLease, why: G.why || null, over: G.over || {} };
+      maxPay: G.maxPay || null, noCol: !!G.noCol, noLease: !!G.noLease, why: G.why || null, over: G.over || {}, newDir: R.NEWDIR.has(R.goalKey()) };
     const a = await api('/api/applications', { method: 'POST', body: { goal }, tok });
     O.app = await api(`/api/applications/${a.id}/submit`, { method: 'POST', tok, body: {
       state: { prio: ST.prio || 'balance', op: ST.op || null, xi: ST.xi || 0, pin: ST.pin || null, refused: !!ST.refused, gain: ST.gain ?? null, ai: aiUsed() },
@@ -210,7 +231,7 @@
       try {
         const d = await api('/api/ai/' + task, { method: 'POST', body });
         if (d.state !== 'ok') { fail = d; return; }
-        if (task === 'goal') R.GOAL_AI[key] = { props: d.props, type_hint: d.type_hint, reading: d.reading, model: d.model, valid: d.valid !== false, fits: d.fits !== false, category: d.category || '', clarify: d.clarify || '' };
+        if (task === 'goal') R.GOAL_AI[key] = { props: d.props, type_hint: d.type_hint, reading: d.reading, model: d.model, valid: d.valid !== false, related: d.related !== false, reasons: d.reasons || [], fits: d.fits !== false, category: d.category || '', clarify: d.clarify || '' };
         else { R.STATION_TXT[key] = { rows: d.rows, model: d.model }; R.NEXT_AI[key] = { rows: d.next || [], model: d.model }; }
         R.AI.model = d.model;
       } catch (e) { fail = { state: 'down', reason: e.message }; }
@@ -498,6 +519,7 @@
     try {
       const h = await api('/health');
       O.on = true; O.model = h.model_version; O.llm = h.llm || { state: 'off' };
+      if ($('coOwnB')) $('coOwnB').dataset.online = '1';   // «Свой бизнес» is handled here, on the stand
       R.AI.state = O.llm.state === 'off' ? 'none' : O.llm.state === 'ok' ? 'ok' : O.llm.state === 'loading' ? 'loading' : 'down'; R.AI.model = O.llm.model;
       footer(); testInnChips();
       await loadModel(innNow());

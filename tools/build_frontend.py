@@ -21,14 +21,14 @@ WRAP = ["choosePath", "markDone", "sign", "renderPlan", "renderBank", "go", "ren
 ANCHOR = "  // ================= init =================\n"
 HOOK = """  // ================= online hook (served build only — tools/build_frontend.py) =================
   window.__RP = {
-    G, ST, S, COMPANIES, OPS, STATION_TXT, GOAL_AI, NEXT_AI, AI, ML_BAKED, customWhat: () => customWhat(),
+    G, ST, S, COMPANIES, OPS, STATION_TXT, GOAL_AI, NEXT_AI, NEWDIR, AI, ML_BAKED, customWhat: () => customWhat(),
     goalKey: () => goalKey(), mlOf: () => mlOf(), applyML: () => applyML(), stationWords: () => stationWords(), nextSlots: () => nextSlots(),
     payFloor: () => payFloor(), syncProps: () => syncProps(), renderNext: () => renderNext(), appr: (...a) => appr(...a), st0: () => st0(),
     GP: () => GP(), get TRACE() { return TRACE; }, directP: () => directP(), CAP: () => CAP(), limitOf: () => limitOf(), PROP,
     get CO() { return CO; }, set CO(v) { CO = v; },
     get MODE() { return MODE; }, get XFER() { return XFER; }, get SPLIT() { return SPLIT; }, get lastPl() { return lastPl; },
     plan: (...a) => plan(...a), go: (...a) => go(...a), renderRoute: (...a) => renderRoute(...a), renderPlan: () => renderPlan(),
-    renderCta: () => renderCta(), chosen: () => chosen(), toast: t => toast(t), syncGoalForm: () => syncGoalForm(),
+    renderCta: () => renderCta(), chosen: () => chosen(), toast: t => toast(t), syncGoalForm: () => syncGoalForm(), useCompany: co => useCompany(co),
     routeName: m => routeName(m), stepName: id => stepName(id), edgeD: id => edgeEl[id] ? edgeEl[id].getAttribute('d') : null,
     wrap(name, f) { const o = this._fn[name][0](); this._fn[name][1]((...a) => f(o, ...a)); },
     _fn: { %s },

@@ -11,6 +11,35 @@ from ..engine.goal_nb import T
 
 OKVED_TITLE = {"manufacturing": "Производство мебели", "cafe": "Кофейня · общепит", "retail": "Розничная торговля", "services": "Услуги",
                "construction": "Строительство", "transport": "Грузоперевозки"}
+OKVED_CODE = {"manufacturing": "10.89", "cafe": "56.10", "retail": "47.19", "services": "96.09", "construction": "41.20", "transport": "49.41"}
+
+# «Свой бизнес»: a business the jury describes in its own words. The language model places it in one of the industries the
+# models were trained on (app.llm.classify_business); the rest is the same synthetic profile any new INN gets, with the
+# revenue and the months with the bank the jury typed. Kept in memory and in the answers store, under INNs 98xxxxxxxx.
+CUSTOM: dict[str, dict] = {}
+
+
+def custom_inn(about: str, revenue: float, months: int) -> str:
+    h = hashlib.sha256(f"{' '.join(about.lower().split())}|{round(revenue, -4)}|{months}".encode()).hexdigest()
+    return "98" + str(int(h[:12], 16) % 10**8).zfill(8)
+
+
+def register_custom(inn: str, fields: dict) -> None:
+    CUSTOM[inn] = fields
+    from .. import llm
+    if llm.STORE:
+        llm.STORE.put("custom-company|" + inn, "company", "-", fields)
+
+
+def _custom(inn: str) -> dict | None:
+    if not inn.startswith("98") or len(inn) != 10:
+        return None
+    if inn not in CUSTOM:
+        from .. import llm
+        got = llm.STORE.get("custom-company|" + inn) if llm.STORE else None
+        if got:
+            CUSTOM[inn] = got
+    return CUSTOM.get(inn)
 
 DEMO = {
     "7700000007": {"demo_key": "ceh", "name": "ООО «Цех № 7»", "short": "Цех № 7", "legal_form": "ООО", "okved": "manufacturing", "okved_code": "31.01",
@@ -47,13 +76,18 @@ def company_profile(inn: str) -> dict:
         return d | {"inn": inn, "revenue_month": co["rev"], "tenure_months": co["months"], "no_fk": co["noFk"]}
     r = _rng(inn)
     sp = SPECIAL.get(inn, {})
+    cu = _custom(inn)
+    if cu:   # a business the jury described: its industry (by the language model), revenue and months with the bank are given
+        sp = {"name": cu["name"], "short": cu["short"], "okved": cu["okved"], "okved_code": OKVED_CODE[cu["okved"]]}
     ok = sp.get("okved") or r.choice(list(OKVED_TITLE))
     return {"inn": inn, "demo_key": None, "name": sp.get("name") or f"ООО «Компания {inn[-4:]}»", "short": sp.get("short") or f"Компания {inn[-4:]}",
             "legal_form": "ИП" if len(inn) == 12 else "ООО", "okved": ok, "okved_code": sp.get("okved_code") or "47.19", "region": r.choice(["Москва", "Казань", "Екатеринбург", "Новосибирск"]),
             "age_months": r.randint(14, 90), "is_client": False, "tenure_months": 0, "employees": r.randint(3, 40),
             "revenue_month": round(r.uniform(0.6, 3.5) * 1e6, -4), "revenue_cv": round(r.uniform(0.1, 0.35), 3), "revenue_trend": round(r.uniform(-0.05, 0.1), 3),
             "debt_load": round(r.uniform(0.1, 0.45), 3), "receivables_share": round(r.uniform(0.02, 0.4), 3), "has_real_estate": r.random() < 0.3,
-            "no_fk": False, "director": r.choice(["Иванов Сергей Олегович", "Ахмедова Лейла Рустамовна", "Ким Дмитрий Викторович"])}
+            "no_fk": False, "director": r.choice(["Иванов Сергей Олегович", "Ахмедова Лейла Рустамовна", "Ким Дмитрий Викторович"])} | ({
+            "custom": True, "okved_title": cu["title"], "revenue_month": float(cu["revenue_month"]), "is_client": cu["tenure_months"] > 0,
+            "tenure_months": int(cu["tenure_months"]), "age_months": max(r.randint(14, 90), int(cu["tenure_months"]))} if cu else {})
 
 
 def egrul(inn: str) -> dict:
@@ -61,7 +95,7 @@ def egrul(inn: str) -> dict:
     status = sp.get("egrul", "active")
     return {"source": "ЕГРЮЛ/ЕГРИП (симулятор)", "inn": inn, "name": p["name"], "status": status,
             "status_title": {"active": "Действующее", "liquidating": "В стадии ликвидации"}[status],
-            "registered_months_ago": p["age_months"], "okved": p["okved_code"], "okved_title": OKVED_TITLE[p["okved"]], "director": p["director"],
+            "registered_months_ago": p["age_months"], "okved": p["okved_code"], "okved_title": p.get("okved_title") or OKVED_TITLE[p["okved"]], "director": p["director"],
             "region": p["region"], "mass_address": False}
 
 

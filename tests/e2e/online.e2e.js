@@ -109,6 +109,35 @@ const ok = (c, msg) => { console.log((c ? '  ✓ ' : '  ✗ ') + msg); if (!c) f
       const inv = await page.evaluate(() => ({ page: __RP.ST.page, w: document.getElementById('pchipsW').textContent }));
       ok(inv.page === 1 && /не понял/.test(inv.w), `noise → «${inv.w.trim()}», the client stays on the goal`);
       await page.fill('#gWhat', 'Кресло барбера');
+      // a new direction: the model says the goal is not about this business — one click confirms it and the route is built
+      await page.evaluate(() => __RP.go(1));
+      await page.fill('#gWhat', 'Поле для гольфа');
+      await page.waitForFunction(() => __RP.GOAL_AI[__RP.goalKey()], null, { timeout: 60000 });
+      await page.waitForSelector('#pNewDir', { timeout: 10000 });
+      const reasons = await page.$$eval('#gWhy .chip', es => es.map(e => e.textContent));
+      ok(reasons.join() === 'Новое направление,Новый район', `the reasons are the model's for this goal: ${reasons.join(', ')}`);
+      await page.click('#goalForm button[type=submit]');
+      await page.waitForFunction(() => __RP.ST.page === 2 && __RP.lastPl && __RP.lastPl.unrelated, null, { timeout: 15000 });
+      await page.click('#ctaB');
+      await page.waitForFunction(() => __RP.lastPl && __RP.lastPl.red && !__RP.lastPl.pending, null, { timeout: 15000 });
+      ok(true, 'new direction: the question, one click «Да, это новое направление», then the route');
+      // «Свой бизнес»: the jury describes a business, the model places it, the server computes its models
+      await page.evaluate(() => __RP.go(1));
+      await page.click('#coOwn'); await page.fill('#coOwnA', 'Винодельня в Крыму'); await page.fill('#coOwnR', '1800000'); await page.click('#coOwnB');
+      await page.waitForFunction(() => __RP.CO.custom && __RP.CO.ml, null, { timeout: 30000 });
+      const own = await page.evaluate(() => ({ name: __RP.CO.name, inn: __RPO.synthetic && __RPO.synthetic.inn, sub: document.getElementById('coOwnS').textContent }));
+      ok(/^98\d{8}$/.test(own.inn) && /производство/.test(own.sub), `own business: ${own.name} · ${own.sub.slice(0, 80)}`);
+      await page.fill('#gWhat', 'Погреб для вина');
+      await page.waitForFunction(() => __RP.GOAL_AI[__RP.goalKey()], null, { timeout: 60000 });
+      await page.click('#goalForm button[type=submit]');
+      await page.waitForFunction(() => __RP.ST.page === 2 && __RP.lastPl && __RP.lastPl.red, null, { timeout: 30000 });
+      const r2 = await page.evaluate(async () => { const pl = __RP.lastPl, inn = __RPO.synthetic.inn;
+        const tk = (await (await fetch('/api/auth/client', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ inn }) })).json()).token;
+        const d = await (await fetch('/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
+        body: JSON.stringify({ inn: __RPO.synthetic.inn, goal: { type: __RP.G.type, what: __RP.G.what, amount: __RP.G.amount, deadline: __RP.G.deadline }, state: { prio: __RP.ST.prio, op: __RP.ST.op, xi: __RP.ST.xi || 0, ai: { goal: true, steps: !!__RP.STATION_TXT[__RP.goalKey()] } } }) })).json();
+        return { a: [pl.op, pl.red.key], b: d.decision ? [d.decision.op, d.decision.red && d.decision.red.key] : [d.detail] }; });
+      ok(JSON.stringify(r2.a) === JSON.stringify(r2.b), `own business: the same route on the screen and the server (${r2.a.join(' ')} / ${r2.b.join(' ')})`);
+      await page.evaluate(() => __RP.go(1)); await page.click('#coSw [data-co="ceh"]');
     }
   } else {
     await page.evaluate(() => { __RP.G.amount = 20000000; __RP.go(2); });

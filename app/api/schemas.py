@@ -17,6 +17,7 @@ class GoalIn(BaseModel):
     noLease: bool = False
     why: str | None = Field(None, description="Ради чего: orders, season, queue, …")
     over: dict[str, str] = Field(default_factory=dict, description="Свойства цели, поправленные клиентом")
+    newDir: bool = Field(False, description="Клиент подтвердил: цель — новое направление, не про нынешний бизнес (ИИ ответил related=false)")
 
 
 class AIUsed(BaseModel):
@@ -84,6 +85,12 @@ class AIGoalIn(BaseModel):
     type: GoalType = "equipment"
     what: str = Field("", max_length=60, examples=["Маникюрный стол"])
     why: str | None = None
+
+
+class CustomCompanyIn(BaseModel):
+    about: str = Field(min_length=3, max_length=80, description="Чем занимается бизнес — своими словами", examples=["Винодельня в Крыму"])
+    revenue_month: float = Field(ge=1e5, le=5e8, description="Выручка в месяц, ₽", examples=[1800000])
+    tenure_months: int = Field(12, ge=0, le=120, description="Сколько месяцев бизнес — клиент банка (0 — пока не клиент)")
 
 
 class ParseIn(BaseModel):

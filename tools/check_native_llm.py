@@ -1,0 +1,147 @@
+import json
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+import httpx
+from app import llm, settings
+
+cases = [
+    ("маникюрный салон", "expand", "cash", "services"),
+    ("поле для гольфа", "expand", "cash", "services"),
+    ("промышленные печи", "equipment", "asset", "manufacturing"),
+    ("плита для кухни", "equipment", "asset", "cafe"),
+    ("ремонт кабинета", "expand", "cash", "services"),
+    ("зарплата сотрудникам", "gap", "liq", "services"),
+    ("ткань для пошива", "working", "liq", "manufacturing"),
+    ("гарантия исполнения контракта", "tender", "guar", "construction"),
+    ("ветеринарный кабинет", "expand", "cash", "services"),
+    ("оборудование для лазерной резки", "equipment", "asset", "manufacturing"),
+]
+base = settings.LLM_URL.rstrip("/")
+try:
+    response = httpx.get(base + "/models", timeout=5)
+    response.raise_for_status()
+    models = [m.get("id") for m in response.json().get("data", [])]
+except Exception as exc:
+    raise SystemExit(f"Qwen недоступна из Docker: {type(exc).__name__}: {exc}. Сначала дождитесь server is listening в терминале 1.")
+if settings.LLM_MODEL not in models:
+    raise SystemExit(f"Ожидали модель {settings.LLM_MODEL}, сервер отдаёт {models}. Проверка остановлена.")
+print(f"Сервер: {base}\nМодель: {settings.LLM_MODEL}\n10 целей + 5 своих бизнесов по 2 цели; при обрыве допускается один повтор. Без кеша приложения.", flush=True)
+llm.STORE = None
+llm._mem.clear()
+traces = []
+original_post = httpx.post
+
+def traced_post(*args, **kwargs):
+    started = time.monotonic()
+    trace = {"case": current_case, "task": current_task, "max_tokens": (kwargs.get("json") or {}).get("max_tokens")}
+    try:
+        response = original_post(*args, **kwargs)
+        trace["http"] = response.status_code
+        trace["response"] = response.text
+        try:
+            body = response.json()
+            trace["finish_reason"] = (body.get("choices") or [{}])[0].get("finish_reason")
+            trace["usage"] = body.get("usage")
+            trace["timings"] = body.get("timings")
+            rate = (body.get("timings") or {}).get("predicted_per_second")
+            suffix = f" · {rate:.1f} ток/с" if isinstance(rate, (int, float)) else ""
+            print(f"    HTTP {response.status_code} · {time.monotonic()-started:.2f} с · finish={trace['finish_reason']}{suffix}", flush=True)
+        except (ValueError, TypeError, KeyError):
+            print(f"    HTTP {response.status_code}: ответ не разобран как JSON", flush=True)
+        return response
+    except Exception as exc:
+        trace["error"] = f"{type(exc).__name__}: {exc}"
+        raise
+    finally:
+        trace["seconds"] = round(time.monotonic() - started, 3)
+        traces.append(trace)
+
+httpx.post = traced_post
+answers = []
+started = time.monotonic()
+current_case, current_task = "", ""
+out = Path('/reports') / (settings.LLM_MODEL.replace('/', '_') + '_' + datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S_%f') + '.json')
+try:
+    for index, (text, category, form, industry) in enumerate(cases, 1):
+        current_case = text
+        company = {"inn": f"99{index:08d}", "name": "Тестовая компания", "okved": industry}
+        goal = {"type": category, "what": text, "why": None}
+        print(f"\n[{index}/10] {text} — ожидаем type={category}, form={form}", flush=True)
+        current_task = "goal"
+        try:
+            understood = llm.understand_goal(company, goal)
+        except Exception as exc:
+            understood = {"state": "error", "reason": f"{type(exc).__name__}: {exc}"}
+        print("    Категория модели:", understood.get("type_hint"), flush=True)
+        print("    Свойства:", json.dumps(understood.get("props"), ensure_ascii=False), flush=True)
+        print("    Понимание:", understood.get("reading") or understood.get("reason"), flush=True)
+        current_task = "steps"
+        # Do not queue a second 120-second timeout when the transport is down.
+        if understood.get("state") == "down":
+            steps = {"state": "skipped", "reason": "сервер не ответил на первую задачу"}
+        else:
+            try:
+                steps = llm.candidate_steps(company, goal)
+            except Exception as exc:
+                steps = {"state": "error", "reason": f"{type(exc).__name__}: {exc}"}
+        goal_ok = (understood.get("state") == "ok" and understood.get("valid") is True
+                   and understood.get("type_hint") == category and (understood.get("props") or {}).get("form") == form)
+        rows = steps.get("rows") or []
+        next_goals = steps.get("next") or []
+        steps_ok = (steps.get("state") == "ok" and 2 <= len(rows) <= 4
+                    and len(next_goals) == 3 and {r.get("slot") for r in next_goals} == {"now", "after6", "contract"})
+        passed = goal_ok and steps_ok
+        for row in rows:
+            print(f"    [{row.get('op')}] {row.get('what')} — {row.get('why')}", flush=True)
+        if not steps_ok:
+            print("    Шаги:", steps.get("reason") or f"получено {len(rows)} шагов и {len(next_goals)} следующих целей", flush=True)
+        print(f"    {'PASS' if passed else 'FAIL'} · понимание={'OK' if goal_ok else 'FAIL'} · структура шагов={'OK' if steps_ok else 'FAIL'}", flush=True)
+        answers.append({"text": text, "expected_type": category, "expected_form": form,
+                        "passed": passed, "goal": understood, "steps": steps})
+        if understood.get("state") == "down":
+            print("Сервер недоступен. Остальные запросы остановлены.", flush=True)
+            break
+    # «Свой бизнес»: five businesses the demos do not have. The model places each in an industry the models know, then reads
+    # one goal of that business (related) and one that is not about it (a new direction: related=false, a question to the client)
+    BUSINESSES = [
+        ("Винодельня в Крыму", "manufacturing", [("Дубовые бочки для выдержки", "equipment", True), ("Детский сад", "expand", False)]),
+        ("Ресторан грузинской кухни", "cafe", [("Тандырная печь", "equipment", True), ("Поле для гольфа", "expand", False)]),
+        ("Автосервис на окраине", "services", [("Подъёмник для машин", "equipment", True), ("Свиноферма", "expand", False)]),
+        ("Салон красоты", "services", [("Педикюрное кресло", "equipment", True), ("Экскаватор", "equipment", False)]),
+        ("Строительная бригада", "construction", [("Бетономешалка", "equipment", True), ("Маникюрный стол", "equipment", False)]),
+    ]
+    if not answers or answers[-1]["goal"].get("state") != "down":
+        print(f"\n— Свой бизнес: {len(BUSINESSES)} бизнесов, по две цели —", flush=True)
+        for bi, (about, okved, goals) in enumerate(BUSINESSES, 1):
+            current_case, current_task = about, "company"
+            placed = llm.classify_business(about)
+            biz_ok = placed.get("state") == "ok" and placed.get("valid") is True and placed.get("okved") == okved
+            print(f"\n[Б{bi}] {about} — ожидаем отрасль {okved}: ИИ → {placed.get('okved')} · «{placed.get('name')}» · {placed.get('title') or placed.get('reason')}", flush=True)
+            company = {"inn": f"98{bi:08d}", "name": placed.get("name") or about, "okved": placed.get("okved") or okved, "okved_title": placed.get("title") or about}
+            for what, gtype, related in goals:
+                current_case, current_task = about + " · " + what, "goal"
+                u = llm.understand_goal(company, {"type": gtype, "what": what, "why": None})
+                current_task = "steps"
+                st = llm.candidate_steps(company, {"type": gtype, "what": what, "why": None}) if u.get("state") == "ok" else {"state": "skipped"}
+                g_ok = u.get("state") == "ok" and u.get("valid") is True and u.get("related") is related
+                s_ok = st.get("state") == "ok" and 2 <= len(st.get("rows") or []) <= 4 and len(st.get("next") or []) == 3
+                print(f"    «{what}» — ожидаем {'про этот бизнес' if related else 'новое направление'}: related={u.get('related')} · "
+                      f"причины {u.get('reasons')} · {u.get('clarify') or u.get('reading') or u.get('reason')}", flush=True)
+                for row in st.get("rows") or []:
+                    print(f"      [{row.get('op')}] {row.get('what')}", flush=True)
+                passed = biz_ok and g_ok and s_ok
+                print(f"    {'PASS' if passed else 'FAIL'} · отрасль={'OK' if biz_ok else 'FAIL'} · связь с бизнесом={'OK' if g_ok else 'FAIL'} · шаги={'OK' if s_ok else 'FAIL'}", flush=True)
+                answers.append({"text": about + " · " + what, "expected_type": gtype, "expected_related": related, "expected_okved": okved,
+                                "passed": passed, "business": placed, "goal": u, "steps": st})
+finally:
+    report = {"model": settings.LLM_MODEL, "label": llm.label(), "prompt_version": llm.PROMPT_VERSION,
+              "server": base, "passed": sum(r['passed'] for r in answers), "planned": len(cases) + 10,
+              "completed": len(answers), "seconds": round(time.monotonic()-started, 2),
+              "scope": "category, form and action structure; semantic action quality needs review",
+              "answers": answers, "http_traces": traces}
+    out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
+    print(f"\nИтог: {report['passed']}/{report['planned']}. Время: {report['seconds']} с.", flush=True)
+    print(f"Отчёт: native-checks/{out.name}", flush=True)
+    print("PASS проверяет категорию, форму и структуру. Смысл предложенных шагов проверяем по тексту выше.", flush=True)
+raise SystemExit(0 if report['passed'] == len(cases) else 1)

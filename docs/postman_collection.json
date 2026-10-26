@@ -227,6 +227,45 @@
           ]
         },
         {
+          "name": "Свой бизнес: ИИ относит бизнес к отрасли моделей, сервер даёт ИНН 98… и свои модели",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/companies/custom",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "companies",
+                "custom"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"about\": \"Ресторан грузинской кухни\",\n  \"revenue_month\": 2500000\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Шаги маршрута: шансы и сроки M2",
           "request": {
             "method": "GET",

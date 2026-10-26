@@ -55,9 +55,10 @@ def test_m3_effects_diminish_and_band():
 
 
 def test_payment_floor():
-    assert pay_floor(3e5) == 2000, "never under 2 000 ₽"
-    assert pay_floor(3e6) == 7000 and pay_floor(2e7) > pay_floor(3e6)
+    """«Платёж до» is the whole monthly payment; the floor is the payment of the smallest credit step (100 тыс., seven years)."""
+    assert pay_floor(3e5) == pay_floor(2e7) == 3000
     co = T["COMPANIES"]["ceh"]
     e = RedEngine(Company("ceh", co["rev"], co["months"]), Goal("equipment", "Станок ЧПУ", 3e6, 45, maxPay=0.0))
-    e.plan()
-    assert e.g.maxPay == 7000, "0 ₽ is lifted to the floor, as the screen does"
+    d = e.plan()
+    assert e.g.maxPay == 3000, "0 ₽ is lifted to the floor, as the screen does"
+    assert d["red"] and d["red"]["pay"] <= 3000 + 1, "the route keeps the whole payment within the cap — a stage, never a refusal"

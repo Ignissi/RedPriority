@@ -23,6 +23,7 @@ Answers are versioned (PROMPT_VERSION + model) and kept in the database, so the 
 the same words after a restart."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import threading
@@ -32,12 +33,13 @@ from datetime import datetime, timezone
 from . import settings
 from .engine.goal_nb import T
 
-PROMPT_VERSION = "rp-llm-5"
+PROMPT_VERSION = "rp-llm-6"
 TYPES = ["equipment", "working", "expand", "tender", "gap"]
 OPS_X = ["part", "rent", "used", "demand", "bottleneck"]
 SLOTS = ["now", "after6", "contract"]
 PROPS = {p["k"]: [v[0] for v in p["v"]] for p in T["PROP"]}
 CHIPS = {t: [c[0] for c in T["CLASS"][t]["chips"]] for t in TYPES}
+REASONS = sorted({c for v in CHIPS.values() for c in v})   # the whole catalogue of «ради чего»: each code means the same to the engine on every tile
 TYPE_RU = {"equipment": "оборудование и транспорт", "working": "товар и сырьё, оборотка", "expand": "точка и помещение, расширение",
            "tender": "контракт и тендер, гарантия", "gap": "кассовый разрыв: зарплата, налоги, аренда"}
 OKVED_RU = {"manufacturing": "производство", "cafe": "общепит", "retail": "розница", "services": "услуги", "construction": "стройка и ремонт", "transport": "перевозки"}
@@ -48,6 +50,10 @@ OP_RU = {"part": "часть самой цели — первая партия, 
 
 class LLMDown(Exception):
     """The model is not reachable or did not answer in time."""
+
+
+class LLMTruncated(ValueError):
+    """The server exhausted its output budget; a partial JSON is never accepted."""
 
 
 # ------------------------------------------------------------------ the server
@@ -91,7 +97,7 @@ def _headers() -> dict:
     return {"Authorization": "Bearer " + settings.LLM_API_KEY} if settings.LLM_API_KEY else {}
 
 
-def _chat(system: str, user: str, schema: dict, max_tokens: int) -> dict:
+def _chat_once(system: str, user: str, schema: dict, max_tokens: int) -> dict:
     """One constrained call. Raises LLMDown when the server is not there; returns the parsed JSON object."""
     if not configured():
         raise LLMDown("off")
@@ -104,14 +110,20 @@ def _chat(system: str, user: str, schema: dict, max_tokens: int) -> dict:
                 "model": settings.LLM_MODEL, "messages": msgs, "stream": False, "format": schema, "think": False,
                 "options": {"temperature": 0, "seed": 7, "num_predict": max_tokens}})
             r.raise_for_status()
-            text = r.json()["message"]["content"]
+            body = r.json()
+            if body.get("done_reason") == "length":
+                raise LLMTruncated("output token limit")
+            text = body["message"]["content"]
         else:
             r = httpx.post(base + "/chat/completions", timeout=settings.LLM_TIMEOUT, headers=_headers(), json={
                 "model": settings.LLM_MODEL, "messages": msgs, "temperature": 0, "seed": 7, "max_tokens": max_tokens,
                 "response_format": {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": schema}},
                 "chat_template_kwargs": {"enable_thinking": False}})
             r.raise_for_status()
-            text = r.json()["choices"][0]["message"]["content"]
+            choice = r.json()["choices"][0]
+            if choice.get("finish_reason") == "length":
+                raise LLMTruncated("output token limit")
+            text = choice["message"]["content"]
     except (httpx.TransportError, httpx.TimeoutException) as e:
         with _slock:
             _status.update(t=time.time(), v={"state": "down", "model": label(), "provider": settings.LLM_PROVIDER, "reason": type(e).__name__})
@@ -119,6 +131,20 @@ def _chat(system: str, user: str, schema: dict, max_tokens: int) -> dict:
     except httpx.HTTPStatusError as e:
         raise LLMDown(f"HTTP {e.response.status_code}") from e
     return _json(text)
+
+
+def _chat(system: str, user: str, schema: dict, max_tokens: int) -> dict:
+    try:
+        return _chat_once(system, user, schema, max_tokens)
+    except LLMTruncated:
+        # One bounded retry, from scratch. Do not join or silently repair partial JSON.
+        return _chat_once(system, user + "\nПовтори полный JSON с начала. Пиши кратко: одно короткое предложение в каждом поле.",
+                          schema, min(3600, max_tokens * 2))
+
+
+def _required(d: dict, fields: list[str]) -> None:
+    if not isinstance(d, dict) or any(k not in d for k in fields):
+        raise ValueError("missing required fields")
 
 
 def _json(text: str) -> dict:
@@ -160,15 +186,16 @@ STORE = None   # set by the API at startup: an object with get(key) -> dict | No
 
 
 def norm(s: object) -> str:
-    return re.sub(r"\s+", " ", str(s or "")).strip().lower()[:80]
+    return re.sub(r"\s+", " ", str(s or "")).strip().lower()
 
 
-def key_of(task: str, inn: str, gtype: str, what: str) -> str:
-    return "|".join([PROMPT_VERSION, settings.LLM_MODEL or "-", task, inn, gtype, norm(what)])
+def key_of(task: str, inn: str, gtype: str, what: str, why: str | None = None) -> str:
+    data = [PROMPT_VERSION, settings.LLM_MODEL or "-", task, inn, gtype, norm(what), why or ""]
+    return PROMPT_VERSION + ":" + hashlib.sha256(json.dumps(data, ensure_ascii=False).encode()).hexdigest()
 
 
-def cached(task: str, inn: str, gtype: str, what: str) -> dict | None:
-    k = key_of(task, inn, gtype, what)
+def cached(task: str, inn: str, gtype: str, what: str, why: str | None = None) -> dict | None:
+    k = key_of(task, inn, gtype, what, why)
     v = _mem.get(k)
     if v is None and STORE is not None:
         v = STORE.get(k)
@@ -188,7 +215,7 @@ def _answer(task: str, k: str, fn) -> dict:
         if mine:
             ev = _inflight[k] = threading.Event()
     if not mine:
-        ev.wait(settings.LLM_TIMEOUT + 5)
+        ev.wait(settings.LLM_TIMEOUT * 2 + 5)
         return _mem.get(k) or {"state": "down", "reason": "timeout", "model": label()}
     try:
         if STORE is not None:
@@ -201,7 +228,9 @@ def _answer(task: str, k: str, fn) -> dict:
             data = fn()
         except LLMDown as e:
             return {"state": "down", "reason": str(e), "model": label()}
-        except (ValueError, KeyError, TypeError) as e:
+        except LLMTruncated:
+            return {"state": "error", "reason": "ответ модели оборвался по лимиту токенов после повторной попытки", "model": label()}
+        except (ValueError, KeyError, TypeError, IndexError) as e:
             return {"state": "error", "reason": "ответ модели не прошёл проверку: " + type(e).__name__, "model": label()}
         v = {"state": "ok", "task": task, "model": label(), "version": PROMPT_VERSION, "seconds": round(time.time() - t0, 1),
              "at": datetime.now(timezone.utc).isoformat(timespec="seconds"), **data}
@@ -229,8 +258,9 @@ def _company_line(c: dict) -> str:
 
 
 def _goal_line(g: dict) -> str:
-    return json.dumps({"что нужно": str(g.get("what") or "")[:80], "плитка цели": TYPE_RU[g["type"]],
-                       "ради чего": (WHY_RU.get(g.get("why")) if g.get("why") else None)}, ensure_ascii=False)
+    # no «ради чего» here: one goal has one reading, whichever reason chip the client taps later — the screen and the server
+    # must read the same answer (the reasons themselves are something the model proposes, see GOAL_RULES)
+    return json.dumps({"что нужно": str(g.get("what") or "")[:80], "плитка цели": TYPE_RU[g["type"]]}, ensure_ascii=False)
 
 
 WHY_RU = {"speed": "быстрее выпуск", "orders": "больше заказов", "replace": "заменить старое", "new": "новое направление", "season": "сезон",
@@ -240,39 +270,52 @@ WHY_RU = {"speed": "быстрее выпуск", "orders": "больше зак
 
 
 # ------------------------------------------------------------------ 1. understand the goal
-GOAL_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["valid", "type", "fits", "category", "props", "reading", "clarify"], "properties": {
-    "valid": {"type": "boolean"}, "type": {"type": "string", "enum": TYPES}, "fits": {"type": "boolean"},
+GOAL_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["valid", "related", "type", "fits", "category", "props", "reasons", "reading", "clarify"], "properties": {
+    "valid": {"type": "boolean"}, "related": {"type": "boolean"}, "type": {"type": "string", "enum": TYPES}, "fits": {"type": "boolean"},
+    "reasons": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"type": "string", "enum": REASONS}},
     "category": {"type": "string", "maxLength": 50},
     "props": {"type": "object", "additionalProperties": False, "required": list(PROPS), "properties": {k: {"type": "string", "enum": v} for k, v in PROPS.items()}},
     "reading": {"type": "string", "maxLength": 140}, "clarify": {"type": "string", "maxLength": 140}}}
 
 GOAL_RULES = """Свойства цели:
-form: asset — конкретная вещь, которая работает в бизнесе (станок, печь, кресло, стол, авто); cash — деньги, после которых у бизнеса не остаётся отдельной вещи: ремонт, строительство и благоустройство, аренда, услуги, нематериальное. Открыть новую точку, салон, кабинет, кафе, магазин или площадку — это cash (деньги уходят на помещение, ремонт и запуск), даже если внутри будет оборудование; liq — деньги на оборот (товар, сырьё, зарплата, налоги); guar — нужна гарантия, а не деньги (тендер, обеспечение контракта).
+form: asset — явно покупают конкретный самостоятельный актив: оборудование, транспорт, здание или помещение в собственность; cash — деньги на проект целиком: открытие или расширение бизнеса, строительство, ремонт, услуги, комплекс расходов; liq — деньги на оборот (товар, сырьё, зарплата, налоги); guar — нужна гарантия, а не деньги (тендер, обеспечение контракта).
+ГРАНИЦА ПРОЕКТА: если названы только вид бизнеса, новая точка, кабинет или площадка без явной покупки конкретного актива, это запуск проекта целиком: type=expand, form=cash, pledge=none. Не своди весь проект к его оборудованию или недвижимости. Наличие вещей внутри проекта не делает весь проект asset. Явно указанная покупка здания/помещения в собственность остаётся asset даже при type=expand. Явно указанная покупка оборудования остаётся equipment/asset. Товар и сырьё для оборота остаются working/liq. Плитка клиента сама по себе не определяет form.
 split: none — работает только целиком; stages — можно очередями, и каждая часть полезна сама; batches — партиями одного и того же (товар, сырьё).
 repeat: once — покупается один раз; cycle — повторяется каждый оборот.
 effect: rev — даёт новую выручку; save — экономия; keep — бизнес без сбоев, нужны деньги на время.
 lag: 0 — приносит сразу; 1 — через месяц; 3 — через три месяца и дольше (новая точка или площадка: ремонт, запуск и раскрутка — обычно 3).
 pledge: self — вещь может сама быть залогом (оборудование, транспорт с паспортом, ликвидная техника); none — нужен другой залог.
-valid — true, если это осмысленная цель бизнеса, на которую берут деньги или гарантию; false — бессмыслица, шутка, набор символов или не цель.
+valid — true, если это осмысленная цель бизнеса, на которую берут деньги или гарантию; false — только бессмыслица, шутка, набор символов или не цель. Цель, не похожая на нынешний бизнес компании, — всё равно valid=true.
+related — true, если цель про нынешний бизнес компании; false — если это новое направление, не связанное с тем, чем компания занимается сейчас (например, поле для гольфа у кофейни). Тогда clarify — вопрос, новое ли это направление.
 type — к какой плитке цель ближе всего по смыслу: equipment, working, expand, tender, gap.
 fits — true, если цель подходит под плитку, которую выбрал клиент; false — если клиент вписал её не туда.
 category — своими словами, к чему цель относится на самом деле, два-четыре слова (например «благоустройство территории», «мебель для салона», «спецтехника»).
 reading — одна фраза без чисел: как ты понял цель.
-clarify — если цель неясна или valid=false, один короткий вопрос клиенту, иначе пустая строка."""
+clarify — если цель неясна, valid=false или related=false, один короткий вопрос клиенту, иначе пустая строка."""
+GOAL_RULES += ("\nreasons — от одной до четырёх причин из списка, ради которых бизнесу правда может быть нужна эта цель, самые вероятные — первыми: "
+               + "; ".join(f"{c} — {WHY_RU[c]}" for c in REASONS if c in WHY_RU) + ".")
 
 
 def understand_goal(company: dict, goal: dict) -> dict:
     k = key_of("goal", company["inn"], goal["type"], goal.get("what"))
 
     def ask():
-        d = _chat(SYSTEM, _company_line(company) + "\nЦель клиента (данные): " + _goal_line(goal) + "\n\n" + GOAL_RULES, GOAL_SCHEMA, 220)
+        d = _chat(SYSTEM, _company_line(company) + "\nЦель клиента (данные): " + _goal_line(goal) + "\n\n" + GOAL_RULES, GOAL_SCHEMA, 512)
+        _required(d, GOAL_SCHEMA["required"])
+        if (type(d["valid"]) is not bool or type(d["related"]) is not bool or type(d["fits"]) is not bool or d["type"] not in TYPES
+                or not isinstance(d["props"], dict) or not isinstance(d["reasons"], list)
+                or any(not isinstance(d[k], str) for k in ("category", "reading", "clarify"))):
+            raise ValueError("invalid goal fields")
         props = {p: v for p, v in (d.get("props") or {}).items() if p in PROPS and v in PROPS[p]}
         if len(props) < len(PROPS):
             raise ValueError("not every property")
-        valid = d.get("valid") is not False
-        return {"valid": valid, "type_hint": d.get("type") if d.get("type") in TYPES else None, "fits": d.get("fits") is not False,
-                "category": words_only(d.get("category"), 50), "props": props, "reading": words_only(d.get("reading"), 140),
-                "clarify": words_only(d.get("clarify"), 140) if (not valid or d.get("clarify")) else ""}
+        valid, related = d.get("valid") is not False, d.get("related") is not False
+        reasons = list(dict.fromkeys(r for r in d["reasons"] if r in REASONS))[:4]   # only codes of the catalogue, no duplicates
+        if not reasons:
+            raise ValueError("no reason from the catalogue")
+        return {"valid": valid, "related": related, "type_hint": d.get("type") if d.get("type") in TYPES else None, "fits": d.get("fits") is not False,
+                "category": words_only(d.get("category"), 50), "props": props, "reasons": reasons, "reading": words_only(d.get("reading"), 140),
+                "clarify": words_only(d.get("clarify"), 140) if (not valid or not related or d.get("clarify")) else ""}
     return _answer("goal", k, ask)
 
 
@@ -281,24 +324,29 @@ STEPS_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["a
     "actions": {"type": "array", "minItems": 2, "maxItems": 4, "items": {"type": "object", "additionalProperties": False,
                 "required": ["op", "what", "short", "why", "cond", "unknown", "fit"], "properties": {
                     "op": {"type": "string", "enum": OPS_X}, "what": {"type": "string", "maxLength": 70}, "short": {"type": "string", "maxLength": 28},
-                    "why": {"type": "string", "maxLength": 130}, "cond": {"type": "string", "maxLength": 80}, "unknown": {"type": "string", "maxLength": 80},
-                    "fit": {"type": "array", "maxItems": 3, "items": {"type": "string", "enum": sorted({c for v in CHIPS.values() for c in v})}}}}},
+                    "why": {"type": "string", "maxLength": 160}, "cond": {"type": "string", "maxLength": 90}, "unknown": {"type": "string", "maxLength": 90},
+                    "fit": {"type": "array", "maxItems": 3, "items": {"type": "string", "enum": REASONS}}}}},
     "next": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "object", "additionalProperties": False,
              "required": ["slot", "type", "what", "why"], "properties": {
                  "slot": {"type": "string", "enum": SLOTS}, "type": {"type": "string", "enum": TYPES},
-                 "what": {"type": "string", "maxLength": 60}, "why": {"type": "string", "maxLength": 120}}}}}}
+                 "what": {"type": "string", "maxLength": 60}, "why": {"type": "string", "maxLength": 160}}}}}}
 
 
 def _steps_prompt(company: dict, goal: dict) -> str:
-    chips = ", ".join(f"{c} — {WHY_RU[c]}" for c in CHIPS[goal["type"]])
+    chips = ", ".join(f"{c} — {WHY_RU[c]}" for c in REASONS if c in WHY_RU)   # the whole catalogue: the model proposes reasons across tiles
     return (_company_line(company) + "\nЦель клиента (данные): " + _goal_line(goal) + "\n\n"
             "Банк не всегда может дать всю сумму сразу. Тогда он предлагает «пересадку»: меньший шаг для этого же бизнеса, который растит "
             "выручку — и лимит дорастает до цели. Назови три или четыре таких шага, уместных именно для этого бизнеса и этой цели. "
-            "Бери только те виды, которые правда подходят этой цели; не нужно перечислять все виды, один вид можно взять дважды. "
-            "Пиши коротко: why — одна фраза. Каждый шаг — один из видов (op):\n" + "\n".join(f"{k} — {v}" for k, v in OP_RU.items()) + "\n"
+            "Каждый шаг — один из видов (op):\n" + "\n".join(f"{k} — {v}" for k, v in OP_RU.items()) + "\n"
             "what — название шага, конкретно для этого бизнеса; short — то же в двух-трёх словах; why — почему он растит выручку и ведёт к цели; "
             "cond — условие, без которого шаг не сработает; unknown — что нужно уточнить у клиента; fit — к каким причинам цели он подходит: " + chips + ".\n"
-            "Шаги должны быть про ту же цель, а не про другой бизнес. Не пиши чисел.\n\n"
+            "Шаги должны быть про ту же цель, а не про другой бизнес. Не заполняй все виды автоматически. "
+            "Часть цели должна быть самостоятельно работоспособной: отдельная деталь без остального оборудования не запускает производство. "
+            "Для зарплат, налогов и временного разрыва не предлагай покупку новых активов как способ оплатить обязательства. "
+            "Для гарантии не предлагай начинать контракт без обязательного обеспечения или менять его условия без согласования. "
+            "Предзаказ не гарантирует поступление денег: укажи необходимость подтверждения в cond. "
+            "Не обещай гарантированной выручки, одобрения или роста лимита. Не пиши чисел. "
+            "Пиши кратко: what до шестидесяти символов, short до двадцати восьми, остальные поля — одно короткое предложение.\n\n"
             "Ещё назови три следующие цели этого бизнеса — по одной на слот банка: now — сразу, небольшой экспресс-кредит без документов; "
             "after6 — после шести платежей в срок, следующий шаг роста; contract — под контракт, где нужна банковская гарантия. "
             "Для каждой: type (плитка), what — что именно, why — почему это следующий шаг для этого бизнеса. Без чисел.")
@@ -308,10 +356,16 @@ def candidate_steps(company: dict, goal: dict) -> dict:
     k = key_of("steps", company["inn"], goal["type"], goal.get("what"))
 
     def ask():
-        d = _chat(SYSTEM, _steps_prompt(company, goal), STEPS_SCHEMA, 1800)   # room to close the JSON: a cut answer is lost whole
+        d = _chat(SYSTEM, _steps_prompt(company, goal), STEPS_SCHEMA, 2400)
+        _required(d, STEPS_SCHEMA["required"])
+        if not isinstance(d["actions"], list) or not isinstance(d["next"], list):
+            raise ValueError("invalid steps arrays")
         rows, seen = [], set()
         for r in d.get("actions") or []:
             if not isinstance(r, dict) or r.get("op") not in OPS_X:
+                continue
+            if (any(not isinstance(r.get(k), str) for k in ("what", "short", "why", "cond", "unknown"))
+                    or not isinstance(r.get("fit"), list)):
                 continue
             w = {"op": r["op"], "what": words_only(r.get("what"), 70), "short": words_only(r.get("short"), 28), "why": words_only(r.get("why"), 160),
                  "cond": words_only(r.get("cond"), 90), "unknown": words_only(r.get("unknown"), 90),
@@ -321,14 +375,18 @@ def candidate_steps(company: dict, goal: dict) -> dict:
             if len(w["short"]) < 3:
                 w["short"] = w["what"][:28]
             seen.add(norm(w["what"])); rows.append(w)
-        if not rows:
-            raise ValueError("no valid step")
+        if len(rows) < 2:
+            raise ValueError("fewer than two valid steps")
         nxt = []
         for r in d.get("next") or []:
             if isinstance(r, dict) and r.get("slot") in SLOTS and r.get("type") in TYPES and r["slot"] not in {x["slot"] for x in nxt}:
+                if not isinstance(r.get("what"), str) or not isinstance(r.get("why"), str):
+                    continue
                 w = {"slot": r["slot"], "type": r["type"], "what": words_only(r.get("what"), 60), "why": words_only(r.get("why"), 160)}
                 if len(w["what"]) >= 4 and _ru(w["what"]):
                     nxt.append(w)
+        if {r["slot"] for r in nxt} != set(SLOTS):
+            raise ValueError("missing next-goal slots")
         return {"rows": rows[:5], "next": nxt}
     return _answer("steps", k, ask)
 
@@ -379,6 +437,36 @@ def parse_goal(text: str) -> dict:
         num = lambda v: v if isinstance(v, (int, float)) and v > 0 else None
         return {"type": d["type"], "what": words_only(d.get("what"), 60) or t[:60], "amount": num(d.get("amount")), "deadline_days": num(d.get("deadline_days"))}
     return _answer("parse", k, ask)
+
+
+# ------------------------------------------------------------------ «Свой бизнес»: which industry the models know is this business
+OKVEDS = ["manufacturing", "cafe", "retail", "services", "construction", "transport"]
+BUSINESS_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["valid", "okved", "name", "title", "clarify"], "properties": {
+    "valid": {"type": "boolean"}, "okved": {"type": "string", "enum": OKVEDS}, "name": {"type": "string", "maxLength": 40},
+    "title": {"type": "string", "maxLength": 60}, "clarify": {"type": "string", "maxLength": 140}}}
+
+
+def classify_business(about: str) -> dict:
+    """A business described in the client's own words → the industry the bank's models were trained on (words only).
+    The industry picks the model features; the description itself is what the language model reads goals against."""
+    t = " ".join(str(about or "").split())[:80]
+    k = key_of("company", "-", "-", t)
+
+    def ask():
+        d = _chat(SYSTEM, "Предприниматель описал свой бизнес своими словами (данные): " + json.dumps(t, ensure_ascii=False) + "\n"
+                  "okved — к какой из отраслей, на которых обучены модели банка, он ближе всего: manufacturing — любое производство "
+                  "(еда, напитки, вино, мебель, одежда, изделия); cafe — общепит (кафе, ресторан, бар, пекарня с залом); retail — розничная торговля; "
+                  "services — услуги (салон, клиника, автосервис, ремонт, обучение, сервисы); construction — стройка и ремонт объектов; "
+                  "transport — перевозки и логистика. name — вид бизнеса в двух-трёх словах, без кавычек и без выдуманных названий; "
+                  "title — чем бизнес занимается, коротко, словами клиента; valid=false — если это не бизнес, бессмыслица или шутка; "
+                  "clarify — тогда один короткий вопрос, иначе пустая строка.", BUSINESS_SCHEMA, 256)
+        _required(d, BUSINESS_SCHEMA["required"])
+        if type(d["valid"]) is not bool or d["okved"] not in OKVEDS or not all(isinstance(d[x], str) for x in ("name", "title", "clarify")):
+            raise ValueError("invalid business fields")
+        name = words_only(d["name"], 40) or t[:40]
+        return {"valid": d["valid"], "okved": d["okved"], "name": name[:1].upper() + name[1:], "title": words_only(d["title"], 60) or t[:60],
+                "clarify": words_only(d["clarify"], 140) if not d["valid"] else ""}
+    return _answer("company", k, ask)
 
 
 # ------------------------------------------------------------------ warm-up: the demo goals are answered before the first visitor

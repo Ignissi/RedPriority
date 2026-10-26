@@ -94,7 +94,7 @@
     "type": "expand",
     "amount": 4000000,
     "deadline": 60,
-    "maxPay": 60000,
+    "maxPay": null,
     "why": "queue"
    }
   },
@@ -141,9 +141,9 @@
    },
    "def": {
     "type": "working",
-    "amount": 2500000,
+    "amount": 5000000,
     "deadline": 45,
-    "maxPay": 50000,
+    "maxPay": null,
     "why": "season"
    }
   }

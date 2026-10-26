@@ -51,7 +51,7 @@ def ensure_company(db: Session, inn: str) -> Company:
 def norm_goal(g: dict) -> dict:
     return {"type": g["type"], "what": (g.get("what") or "").strip()[:60], "amount": float(g["amount"]), "deadline": int(g.get("deadline", 45)),
             "maxPay": float(g["maxPay"]) if g.get("maxPay") else None, "noCol": bool(g.get("noCol")), "noLease": bool(g.get("noLease")),
-            "why": g.get("why") or None, "over": g.get("over") or {}}
+            "why": g.get("why") or None, "over": g.get("over") or {}, "newDir": bool(g.get("newDir"))}
 
 
 def score(inn: str, goal: dict, checks: dict | None = None) -> dict:
@@ -60,6 +60,12 @@ def score(inn: str, goal: dict, checks: dict | None = None) -> dict:
 
 _bundles: dict[str, dict] = {}
 _blk = threading.Lock()
+
+
+def forget_model(inn: str) -> None:
+    """A business re-described under the same INN: its models are computed again."""
+    with _blk:
+        _bundles.pop(inn, None)
 
 
 def model(inn: str) -> dict:
@@ -79,7 +85,7 @@ def model(inn: str) -> dict:
 # ------------------------------------------------------------------ the language model: words for this company and goal
 def ai_company(inn: str) -> dict:
     p = C.company_profile(inn)
-    return {"inn": inn, "name": p["name"], "okved": p["okved"], "okved_title": C.OKVED_TITLE.get(p["okved"], p["okved"])}
+    return {"inn": inn, "name": p["name"], "okved": p["okved"], "okved_title": p.get("okved_title") or C.OKVED_TITLE.get(p["okved"], p["okved"])}
 
 
 def ai_goal(inn: str, goal: dict) -> dict:
@@ -105,7 +111,7 @@ def _ai_used(inn: str, g: dict, ai: dict | None) -> dict:
 
 def _engine(inn: str, g: dict, st: dict, ml: dict | None, stmt: bool, client: bool | None, used: dict | None = None) -> RedEngine:
     p = C.company_profile(inn)
-    is_client = client if (client is not None and p["demo_key"]) else p["is_client"]
+    is_client = client if (client is not None and (p["demo_key"] or p.get("custom"))) else p["is_client"]
     used = used or {}
     return RedEngine(ECompany(p["demo_key"] or inn, p["revenue_month"], p["tenure_months"], is_client, stmt and not is_client, p["no_fk"]),
                      EGoal(g["type"], g["what"], g["amount"], g["deadline"], g["maxPay"], g["noCol"], g["noLease"], g["why"], g["over"]),
@@ -123,13 +129,15 @@ def plan(inn: str, goal: dict, state: dict | None = None, ml: dict | None = None
     used = _ai_used(inn, g, state.get("ai"))
     if used["goal"] and used["goal"].get("valid") is False and not demo_label(g["type"], g["what"]):
         raise HTTPException(422, "ИИ не понял цель: " + (used["goal"].get("clarify") or "напишите, что покупаете и для чего"))
+    if used["goal"] and used["goal"].get("related") is False and not g["newDir"] and not demo_label(g["type"], g["what"]):
+        raise HTTPException(422, "Новое направление: " + (used["goal"].get("clarify") or "это не про нынешний бизнес") + " Подтвердите его на экране (newDir).")
     try:
         eng = _engine(inn, g, state, ml, stmt, client, used)
     except GoalNotUnderstood:
         raise HTTPException(503, "Языковая модель ещё не прочитала цель — без неё RedEngine не строит путь для цели своими словами")
     out = eng.plan()
     out["props"] = dict(eng.gp)
-    out["ai"] = {"goal": None if not used["goal"] else {k: used["goal"].get(k) for k in ("model", "version", "at", "props", "type_hint", "reading", "valid", "fits", "category", "clarify")},
+    out["ai"] = {"goal": None if not used["goal"] else {k: used["goal"].get(k) for k in ("model", "version", "at", "props", "type_hint", "reading", "valid", "related", "fits", "category", "reasons", "clarify")},
                  "steps": None if not used["steps"] else {k: used["steps"].get(k) for k in ("model", "version", "at", "rows", "next")},
                  "words": eng.station_words()[0]}
     return out

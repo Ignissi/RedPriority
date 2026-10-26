@@ -46,7 +46,7 @@ def pocket_of(pay: float, gain: float) -> float:
 
 def pay_floor(A: float) -> float:
     """The lowest payment a route to this goal can have: a tenth of the payment on the longest term, never under 2 000 ₽."""
-    return max(2000, math.ceil(SELF_MIN * annuity(A, 0.21, 84)[0] / 1000) * 1000)
+    return max(2000, math.ceil(annuity(1e5, 0.21, 84)[0] / 1000) * 1000)   # «платёж до» is the whole payment: the smallest credit step for seven years
 
 
 def r_step(x: float) -> float:
@@ -82,6 +82,11 @@ def jround(x: float) -> float:
 
 def r1e5(v: float) -> float:
     return jround(v / 1e5) * 1e5
+
+
+def f1e5(v: float) -> float:
+    """Within the limit: never rounded up past it."""
+    return math.floor(v / 1e5 + 1e-9) * 1e5
 
 
 def annuity(P, rate, n):
@@ -133,7 +138,7 @@ class RedEngine:
         self.co, self.g, self.st = co, g, st or State()
         # the models for this company: {'steps': M2, 'appr': M1 as a formula per purpose, 'eff': M3 curves + peers}
         base = T["ML"].get(co.id) or T["ML"]["_default"]
-        self.ml = {k: (ml or {}).get(k) or base[k] for k in ("steps", "appr", "eff")}
+        self.ml = {k: (ml or {}).get(k) or base[k] for k in ("steps", "appr", "eff", "pd")}
         self.words = words or []                # the language model's candidate steps for this goal — words and a kind of step, nothing else
         self.MODE, self.XFER, self.SPLIT = "ok", None, None
         self.gp = goal_props({"type": g.type, "what": g.what, "why": g.why, "over": g.over}, ai_props)
@@ -147,6 +152,7 @@ class RedEngine:
     def gain_rate(self): return GAIN.get(self.gp["effect"], {}).get(self.gp["form"], 0)
     def lag(self): return int(self.gp["lag"])
     def leasable(self): return self.gp["form"] == "asset" and self.gp["pledge"] == "self"
+    def lease_ok(self): return self.leasable() and not self.g.noLease and not self.st.refused   # the client allows it, the bank has not refused
     def gap_like(self): return self.gp["form"] == "liq" and self.gp["effect"] == "keep"
     def guar_like(self): return self.gp["form"] == "guar"
     def tb(self): return min(0.15, 0.011 * self.co.months) if self.co.client else 0
@@ -216,7 +222,7 @@ class RedEngine:
         elif sid == "pm":
             d.update(days=X["eff"] + SEASON + X["growM"] * 30 if x else 60)
         elif sid == "c2":
-            d.update(days=14 if x else 3, rate=CREDIT_BASE - 0.02 if x else 0.21, term=(60 if self.leasable() else 84) if x else 36,
+            d.update(days=14 if x else 3, rate=CREDIT_BASE - 0.02 if x else 0.21, term=(60 if self.lease_ok() else 84) if x else 36,
                      money=(lambda A: A) if x else (lambda A: A - self.c1_half(A)),
                      cost=(lambda A: A * 0.03) if x and self.guar_like() else None,
                      fin=None if x and self.guar_like() else ((lambda A: A) if x else (lambda A: A - self.c1_half(A))))
@@ -274,8 +280,9 @@ class RedEngine:
             elif sid == "cr": p = self.appr("line" if self.MODE == "split" and self.SPLIT["kind"] == "cycle" else "credit", A, st, loan["term"])
             elif sid in ("ls", "c1"): p = self.appr(FIN_PRODUCT[sid], loan["amount"], st, loan["term"])
             elif sid == "c2":
-                prod = "guarantee" if self.guar_like() else "lease" if self.leasable() else "credit"
+                prod = "guarantee" if self.guar_like() else "lease" if self.lease_ok() else "credit"
                 p = self.appr(prod, loan["amount"] if loan else s["money"](A), st, loan["term"] if loan else 12)
+            if sid == "pm": p = self.pm_chance(A)   # «выручка растёт» / «2 платежа в срок»: from the models, not the table
             p = min(0.98, p)
             # what the step changes in the bank's view of the business
             if sid == "acc": st["client"] = 1
@@ -301,7 +308,7 @@ class RedEngine:
                 "cost": cost, "eff": eff, "pay": pay, "pocket": pocket, "disc": disc, "xr": xr, "termExt": TM, "selfPay": self_pay,
                 "firstDay": first_day if first_day is not None else t, "firstSum": first_sum, "onTime": t <= g.deadline,
                 "capOk": xr or A <= self.cap_of(ids),
-                "payOk": g.maxPay is None or self.gap_like() or ((pocket if (self_pay or xr) else pay) <= g.maxPay)}
+                "payOk": g.maxPay is None or self.gap_like() or pay <= g.maxPay}   # the whole payment: the goal's future revenue does not pass the cap
 
     def fit_route(self, ids):
         m = self.metrics(ids)
@@ -309,10 +316,6 @@ class RedEngine:
         for T_ in (48, 60, 84):
             k = self.metrics(ids, T_)
             if k["payOk"]: return k
-        if self.gain_rate() > 0:
-            for T_ in (None, 60, 84):
-                k = self.metrics(ids, T_, True)
-                if k["payOk"]: return k
         return self.metrics(ids, 84)
 
     @staticmethod
@@ -354,7 +357,7 @@ class RedEngine:
     # ---------------- the operators
     def liq_op(self):
         A, rev = self.g.amount, self.co.rev
-        now = min(A, r1e5(self.CAP())); parts = []; left = [A - now]
+        now = min(A, f1e5(self.CAP())); parts = []; left = [A - now]
 
         def push(what, a, eff, kind):
             a = min(r1e5(a), left[0])
@@ -373,7 +376,7 @@ class RedEngine:
 
     def cycle_op(self):
         A, rev = self.g.amount, self.co.rev
-        cap, turns = r1e5(self.CAP()), HORIZON // 30
+        cap, turns = f1e5(self.CAP()), HORIZON // 30
         Lb, Lo = min(cap, r1e5(rev)), min(cap, r1e5(1.3 * rev))
         L, ord_ = min(A, Lb), False
         if math.ceil(A / L) > turns and Lo > Lb:
@@ -385,10 +388,33 @@ class RedEngine:
         return {"kind": "cycle", "now": L, "L": L, "n": n, "ord": ord_, "covered": covered, "left": left, "interest": interest, "util": 0.6,
                 "rate": 0.22, "done": (n - 1) * 30 + 3, "payOk": self.g.maxPay is None or interest <= self.g.maxPay}
 
+    @staticmethod
+    def up_chance(u, lo, up, hi):
+        if u <= lo: F = 0.1 * max(0, 1 - (lo - u) / max(1e-6, up - lo))
+        elif u <= up: F = 0.1 + 0.4 * (u - lo) / max(1e-6, up - lo)
+        elif u <= hi: F = 0.5 + 0.4 * (u - up) / max(1e-6, hi - up)
+        else: F = 0.9 + 0.1 * min(1, (u - hi) / max(1e-6, hi - up))
+        return min(0.97, max(0.05, 1 - F))
+
+    def pd_at(self, A):
+        g = self.ml["pd"]
+        r, v = g["ratios"], g["by_type"].get(self.g.type) or g["by_type"]["equipment"]
+        x = math.log(max(r[0], min(r[-1], A / (12 * self.co.rev))))
+        i = 0
+        while i < len(r) - 2 and math.log(r[i + 1]) < x: i += 1
+        w = (x - math.log(r[i])) / (math.log(r[i + 1]) - math.log(r[i]))
+        return v[i] + (v[i + 1] - v[i]) * w
+
+    def pm_chance(self, A):
+        X = self.XFER
+        if self.MODE == "xfer" and X:
+            return self.up_chance(X["uNeed"] if X["cross"] else 0, X["lo"], X["up"], X["hi"])
+        return (1 - self.pd_at(A)) ** (2 / 12)
+
     def stage_op(self):
         A, rev, M, gr, lag = self.g.amount, self.co.rev, self.g.maxPay, self.gain_rate(), self.lag()
-        pocket = lambda S: pocket_of(annuity(S, 0.21, 84)[0], 0.5 * gr * S)
-        S1 = min(A, r1e5(self.CAP()))
+        pocket = lambda S: annuity(S, 0.21, 84)[0]   # the whole monthly payment of a stage (seven years)
+        S1 = min(A, f1e5(self.CAP()))
         if M is not None:
             while S1 > 0 and pocket(S1) > M: S1 -= 1e5 if S1 > 2e6 else 1e4
         o = {"kind": "stage", "now": S1, "S1": S1, "S2": A - S1, "d2": None, "room": 0, "full": False, "whole": S1 >= A}
@@ -420,7 +446,8 @@ class RedEngine:
     def stations(self, relax):
         g, co = self.g, self.co
         A, M, cap, L = g.amount, g.maxPay, self.CAP(), self.limit()
-        mult = 2 if self.guar_like() else 1.5 if self.leasable() else 1
+        mult = 2 if self.guar_like() else 1.5 if self.lease_ok() else 1
+        final_pay = 0 if self.guar_like() else annuity(A, CREDIT_BASE - 0.02, 60 if self.lease_ok() else 84)[0]   # the goal's own payment
         out = []
         for w in self.station_words()[1]:
             op = w.get("op") if w.get("op") in OPS_X else "part"
@@ -432,15 +459,16 @@ class RedEngine:
                 express = bool(L) and a <= L
                 rate, days1 = (0.22, 2) if express else (0.20, 7)
                 pay = annuity(a, rate, 36)[0]; s_gain = 0.5 * e["up"] * co.rev; pocket = pocket_of(pay, s_gain)
-                if M is not None and pocket > M and not relax: continue
-                over = max(0, pocket - M) if M is not None else 0
+                if M is not None and pay + final_pay > M and not relax: continue   # the step and then the goal: the whole payment
+                over = max(0, pay + final_pay - M) if M is not None else 0
                 cap_now = mult * (self.capK() + HIST) * co.rev * (1 + e["up"])
                 grow_max = max(0, math.floor((HORIZON - (days1 + e["days"] + SEASON + 14)) / 30))
                 need = 0 if cap_now >= A else math.ceil(math.log(A / cap_now) / math.log(1 + GROW))
                 cross = need <= grow_max; grow_m = min(need, grow_max)
                 cap_h = cap_now * (1 + GROW) ** grow_m
+                u_need = max(-0.99, A / (mult * (self.capK() + HIST) * co.rev * (1 + GROW) ** grow_max) - 1)   # the least uplift that still crosses
                 x = dict(w, op=op, fit=w.get("fit") or T["OP_FIT"][op], a=a, express=express, rate=rate, days1=days1, pocket=pocket, over=over,
-                         up=e["up"], lo=e["lo"], hi=e["hi"], eff=e["days"], cap2=cap_h, mult=mult, cross=cross, share=min(1, cap_h / A), growM=grow_m,
+                         up=e["up"], lo=e["lo"], hi=e["hi"], eff=e["days"], cap2=cap_h, mult=mult, cross=cross, share=min(1, cap_h / A), growM=grow_m, uNeed=u_need,
                          totalDays=days1 + e["days"] + SEASON + grow_m * 30 + 14 if cross else HORIZON)
                 if relax:
                     if best is None or x["over"] < best["over"]: best = x
@@ -505,16 +533,16 @@ class RedEngine:
             trace["xfer"] = "fail"            # within the express limit there is no limit to grow — unless the payment blocks
         elif g["effect"] != "keep":
             src, rows = self.station_words()
-            xs = (self.stations(False) or self.stations(True)) if rows else []
+            xs = self.stations(False) if rows else []
             if not rows:
                 trace["xfer"] = "na"          # nobody named a step for this goal: the engine does not invent one
             elif xs:
-                x0 = xs[min(self.st.xi or 0, len(xs) - 1)]; full = bool(x0["cross"] or xs[0]["cross"])
+                x0 = xs[min(self.st.xi or 0, len(xs) - 1)]; full = bool(x0["cross"])   # the card on the map decides
 
                 def run(x0=x0, xs=xs):
                     self.MODE, self.XFER = "xfer", dict(x0, list=xs)
                     p = self.base_plan(); p["mode"] = "xfer"; p["xs"] = xs
-                    p["red"] = next((m for m in p["all"] if m["key"] == "c1>pm>c2"), None)
+                    p["red"] = next((m for m in p["all"] if m["key"] == "c1>pm>c2" and m["payOk"]), None)
                     return p
                 cand["xfer"] = {"full": full, "share": 1 if full else x0["share"], "run": run}
             else:

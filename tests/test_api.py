@@ -171,3 +171,25 @@ def test_partial_goal_is_one_trajectory(c):
     a = wait(c, hb, a["id"], {"disbursed"}, bank=True)
     msg = a["events"][-1]["message"]
     assert "20 000 000" not in msg and "этап 2" in msg and "этой же заявке" in msg, msg
+
+
+def test_custom_business(c, monkeypatch):
+    """«Свой бизнес»: the model places a business described in words; it gets an INN, its own models and a plan."""
+    from app import llm, settings
+    monkeypatch.setattr(settings, "LLM_URL", "http://model.test/v1")
+    llm._mem.clear()
+    monkeypatch.setattr(llm, "_chat", lambda *a: {"valid": True, "okved": "manufacturing", "name": "винодельня",
+                                                   "title": "производство вина", "clarify": ""})
+    r = c.post("/api/companies/custom", json={"about": "Винодельня в Крыму", "revenue_month": 1800000})
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["inn"].startswith("98") and len(d["inn"]) == 10 and d["okved_key"] == "manufacturing"
+    assert d["name"] == "Винодельня" and d["okved_title"] == "производство вина" and d["revenue_month"] == 1800000 and d["tenure_months"] == 12
+    m = c.get(f"/api/companies/{d['inn']}/model").json()
+    assert m["steps"] and m["appr"] and m["eff"]["peers"]["okved"] == "manufacturing"
+    plan = c.post("/api/plan", headers=tok(c, d["inn"]), json={"inn": d["inn"], "goal": {"type": "equipment", "what": "Станок ЧПУ", "amount": 3e6}})
+    assert plan.status_code == 200 and plan.json()["decision"]["red"], plan.text
+    llm._mem.clear()
+    monkeypatch.setattr(llm, "_chat", lambda *a: {"valid": False, "okved": "services", "name": "", "title": "", "clarify": "Чем занимается бизнес?"})
+    bad = c.post("/api/companies/custom", json={"about": "ыыыыы ыыы", "revenue_month": 1800000})
+    assert bad.status_code == 422 and "Чем занимается" in bad.json()["detail"]

@@ -20,3 +20,18 @@ def test_standalone_untouched_and_served_offline_ready():
     assert out.count("window.__RP = {") == 1 and 'src="assets/online.js"' in out
     for f in ("online.js", "online.css", "fonts/fonts.css"):
         assert (ROOT / "frontend/assets" / f).exists()
+
+
+def test_page_script_parses():
+    """The screen's script is valid JavaScript (a stray comment once swallowed half a line) — checked with node when present."""
+    import re, shutil, subprocess, tempfile
+    node = shutil.which("node")
+    if not node:
+        import pytest
+        pytest.skip("node is not installed")
+    src = (Path(__file__).resolve().parents[1] / "frontend" / "src" / "app.html").read_text(encoding="utf-8")
+    for js in re.findall(r"<script>(.*?)</script>", src, re.S):
+        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
+            f.write(js)
+        r = subprocess.run([node, "--check", f.name], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr[-400:]

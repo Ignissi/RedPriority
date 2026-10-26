@@ -79,7 +79,7 @@ def startup():
     llm.warm([(svc.ai_company(inn), svc.norm_goal({"type": t, "what": what, "amount": 1e6})) for inn, t, first, what in sorted(demo, key=lambda x: not x[2])])
 
 
-app = FastAPI(title="RedPriority API", version="1.3.0", openapi_tags=TAGS, lifespan=lifespan,
+app = FastAPI(title="RedPriority API", version="1.4.0", openapi_tags=TAGS, lifespan=lifespan,
               description="Умный кредитный кабинет предпринимателя. Все данные синтетические, внешние сервисы — симуляторы.")
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
@@ -117,6 +117,23 @@ def demo_companies():
     rows = [{"inn": inn, "name": d["name"], "demo_key": d["demo_key"], "scenario": "демо-компания"} for inn, d in C.DEMO.items()]
     rows += [{"inn": inn, "name": d["name"], "demo_key": None, "scenario": "ручная проверка (долг ФНС, просрочки)" if inn == "7700000077" else "пауза по политике (ликвидация в ЕГРЮЛ)"} for inn, d in C.SPECIAL.items()]
     return rows
+
+
+@app.post("/api/companies/custom", tags=["client"])
+def company_custom(body: S.CustomCompanyIn):
+    """«Свой бизнес» for the jury: a business in the client's own words. The language model places it in one of the industries
+    the models were trained on; the company gets an INN (98…), its own M0–M3 numbers and goes through the same RedEngine
+    and conveyor as any client. Without the model there is no placing — 503, said plainly."""
+    a = llm.classify_business(body.about) if llm.configured() else {"state": "off"}
+    if a.get("state") != "ok":
+        raise HTTPException(503, "Языковая модель недоступна — бизнес своими словами читает только она")
+    if not a["valid"]:
+        raise HTTPException(422, "ИИ не понял, что это за бизнес: " + (a.get("clarify") or "опишите, чем он занимается"))
+    inn = C.custom_inn(body.about, body.revenue_month, body.tenure_months)
+    C.register_custom(inn, {"about": body.about, "name": a["name"], "short": a["name"], "okved": a["okved"], "title": a["title"],
+                            "revenue_month": round(body.revenue_month, -4), "tenure_months": body.tenure_months, "model": a.get("model")})
+    svc.forget_model(inn)
+    return company(inn) | {"about": body.about, "model": a.get("model")}
 
 
 @app.get("/api/companies/{inn}", tags=["client"])

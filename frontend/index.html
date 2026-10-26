@@ -8,7 +8,8 @@
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <style>
   /* RedPriority — client journey (Goal → Route → Steps → Money) + the bank's view.
-     Demo on stub data: every number comes from the small product table in the script. */
+     Numbers: bank tariffs and product rules in the script, the company's models M0–M3 (baked for the demos, from the server
+     for any other business) and RedEngine, which computes every route from them. */
   :root {
     --bg: #060609;
     --card: rgba(255, 255, 255, 0.028);
@@ -370,6 +371,7 @@
     padding: 9px 11px; border-radius: 10px; background: #1c1d22; border: 1px solid var(--line-3); box-shadow: 0 10px 30px rgba(0,0,0,.5); font: 400 12.5px/1.45 var(--f-b); color: var(--fg); letter-spacing: 0; text-transform: none; white-space: normal; pointer-events: none; }
   .pchip.pchip-s.low { border-style: dashed; }
   #pchipsW.warn { color: #f0b429; }
+  #pchipsW.ask { color: var(--fg); font-weight: 600; }
   #pchipsW.reading { color: var(--red); font-weight: 700; font-size: 15px; text-shadow: 0 0 18px rgba(239,49,36,.35); }
   .dots { font-style: normal; }
   .dots b { font-weight: inherit; animation: dotb 1.2s infinite both; }
@@ -513,6 +515,11 @@
   .demo-co .seg2 button small { display: block; font: 500 11px var(--f-b); color: var(--dim); margin-top: 1px; }
   .demo-co .seg2 button[aria-pressed="true"] { color: #fff; border-color: var(--red); background: var(--red-soft); }
   .demo-co + .who { margin-top: 18px; }
+  .co-own { display: grid; grid-template-columns: 1fr 150px auto; gap: 6px; align-items: center; }
+  .co-own .inp { font-size: 13px; padding: 8px 10px; border-radius: 10px; }
+  .co-own .btn { padding: 8px 14px; font-size: 13px; }
+  .co-own .fine { grid-column: 1 / -1; margin: 0; font-size: 11.5px; color: var(--dim); }
+  @media (max-width: 560px) { .co-own { grid-template-columns: 1fr; } }
   .gtile { display: grid; gap: 8px; justify-items: start; text-align: left; border: 1px solid var(--line-2); background: transparent; border-radius: 14px; padding: 12px 12px 11px; color: var(--mut); font: 600 12.5px/1.25 var(--f-b); transition: border-color .2s, background .2s, color .2s; }
   .gtile svg { color: var(--mut); }
   .gtile:hover { color: var(--fg); border-color: var(--line-3); }
@@ -857,6 +864,13 @@
               <button type="button" data-co="ceh" aria-pressed="true">Цех № 7<small>мебель · станок</small></button>
               <button type="button" data-co="zerno" aria-pressed="false">Кофейня «Зерно»<small>вторая точка</small></button>
               <button type="button" data-co="polka" aria-pressed="false">Магазин «Полка»<small>товар на сезон</small></button>
+              <button type="button" id="coOwn" aria-pressed="false">Свой бизнес<small>любой — опишите словами</small></button>
+            </div>
+            <div class="co-own" id="coOwnF" hidden>
+              <input class="inp" id="coOwnA" maxlength="80" autocomplete="off" placeholder="Чем занимается бизнес — например, винодельня" aria-label="Чем занимается бизнес">
+              <input class="inp" id="coOwnR" inputmode="numeric" autocomplete="off" placeholder="Выручка в месяц, ₽" aria-label="Выручка в месяц, рублей">
+              <button type="button" class="btn" id="coOwnB">Создать</button>
+              <p class="fine" id="coOwnS">ИИ определит отрасль, модели посчитают маршрут — как у демо.</p>
             </div>
           </div>
           <p class="eyebrow">Умный кредитный кабинет</p>
@@ -1179,11 +1193,11 @@
     zerno: { id: 'zerno', name: 'Кофейня «Зерно»', short: 'Зерно', ini: 'КЗ', okved: 'Кофейня · ИП Морозова', rev: 900000, months: 14,
            noFk: true,
            whats: { equipment: ['Кофемашина', 'Машина в зале', 'кофемашина', 1], working: ['Зерно и молоко на сезон', 'Запас на складе', 'оборот', 0], expand: ['Вторая точка', 'Точка открыта', 'точка', 1], tender: ['Кофе для бизнес-центра', 'Контракт ваш', 'контракт', 0], gap: ['Аренда и зарплата', 'Разрыв закрыт', 'поступления', 2] },
-           def: { type: 'expand', amount: 4000000, deadline: 60, maxPay: 60000, why: 'queue' } },
+           def: { type: 'expand', amount: 4000000, deadline: 60, maxPay: null, why: 'queue' } },
     polka: { id: 'polka', name: 'Магазин «Полка»', short: 'Полка', ini: 'П', okved: 'Детские товары · розница', rev: 1600000, months: 11,
            noFk: true,
            whats: { equipment: ['Кассы и стеллажи', 'Зал обновлён', 'техника', 1], working: ['Товар на сезон', 'Товар на полках', 'оборот', 0], expand: ['Второй магазин', 'Магазин открыт', 'магазин', 0], tender: ['Поставка в детские сады', 'Контракт ваш', 'контракт', 0], gap: ['Предоплата поставщику', 'Разрыв закрыт', 'поступления', 2] },
-           def: { type: 'working', amount: 2500000, deadline: 45, maxPay: 50000, why: 'season' } },
+           def: { type: 'working', amount: 5000000, deadline: 45, maxPay: null, why: 'season' } },
   };
   let CO = COMPANIES.ceh;
   // how the screen names the companies the effect model learned on (M3 peers): one · few · many
@@ -1305,7 +1319,10 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   const payer = () => CO.whats[G.type][2], pg = () => CO.whats[G.type][3];
   const paysSelf = () => ['платит сам ', 'платит сама ', 'платят сами '][pg()] + payer();
   const paysRest = () => (pg() === 2 ? 'платят ' : 'платит ') + payer();
-  const whyChip = () => (CLASS[G.type].chips.find(c => c[0] === G.why) || null);
+  const ALLCHIPS = Object.fromEntries(Object.values(CLASS).flatMap(c => c.chips).map(c => [c[0], c]));   // every «ради чего», each code means one thing to the engine
+  // the reason chips: the tile's own for the prepared demo goals; for a goal in the client's words — the reasons the model proposed for it
+  const chipsNow = () => { const ai = GOAL_AI[goalKey()]; return customWhat() && ai && ai.reasons && ai.reasons.length ? ai.reasons.map(c => ALLCHIPS[c]).filter(Boolean) : CLASS[G.type].chips; };
+  const whyChip = () => (chipsNow().find(c => c[0] === G.why) || ALLCHIPS[G.why] || null);
   const G = { type: 'equipment', what: 'Станок ЧПУ', amount: 8000000, deadline: 38, noCol: false, noLease: false, maxPay: null, client: true, stmt: false, why: null, termM: null, over: {}, touched: {} };
   // what the language model said, by goal: words only. AI.state: off — no server (this page alone) · none — the stand has no
   // model configured · wait — asking · ok · down — not reachable · error — its answer did not pass the checks
@@ -1313,7 +1330,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   const AI_SAY = { off: 'На этой странице модели нет — она работает на стенде с сервером.', none: 'На стенде языковая модель не подключена — шагов нет, и мы говорим это прямо.',
                    down: 'Модель сейчас недоступна — стенд показывает это честно, без подмены.', error: 'Ответ модели не прошёл проверку — непроверенные шаги RedEngine не берёт.',
                    loading: 'Модель ещё загружается на стенде — ход появится, как только она ответит.', ok: '', wait: '' };
-  const STATION_TXT = {}, GOAL_AI = {}, NEXT_AI = {};
+  const STATION_TXT = {}, GOAL_AI = {}, NEXT_AI = {}, NEWDIR = new Set();   // NEWDIR: goals the client confirmed as a new direction
   const aiReading = () => ['wait', 'ok', 'loading'].includes(AI.state);   // the model is there and will answer
   const READING = 'ИИ читает вашу цель<i class="dots"><b>.</b><b>.</b><b>.</b></i>';
   const goalKey = () => CO.id + '|' + G.type + '|' + String(G.what || '').trim().toLowerCase();
@@ -1325,19 +1342,22 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       r[p.k] = G.over[p.k] ?? a ?? d ?? null;
       r.src[p.k] = G.over[p.k] ? 'вы' : a ? 'ИИ' : d ? 'демо' : null;
     });
-    r.pending = PROP.some(p => r[p.k] == null);           // a goal in the client's own words the model has not read yet
+    r.pending = PROP.some(p => r[p.k] == null) || !!(CO.custom && !CO.ml);   // the model has not read the goal yet · a described business: its models are on the way
     r.invalid = !!(ai && ai.valid === false);             // the model read it: it is not something a business finances
+    r.unrelated = !!(ai && !r.invalid && ai.related === false && !NEWDIR.has(goalKey()));   // a real goal, but not this business: ask once
     return r;
   }
   const GAIN = { rev: { asset: 0.04, liq: 0.06, cash: 0.025, guar: 0.05 }, save: { asset: 0.02, liq: 0.02, cash: 0.015, guar: 0.02 } };
   const gainRate = () => { const g = GP(); return (GAIN[g.effect] || {})[g.form] || 0; };    // the client's monthly effect, as a share of the amount
   const lagM = () => +GP().lag;
   const leasable = () => { const g = GP(); return g.form === 'asset' && g.pledge === 'self'; };   // leasing: a thing that is its own pledge
+  const leaseOk = () => leasable() && !G.noLease && !ST.refused;   // …and the client allows it, and the bank has not refused it
   const gapLike = () => { const g = GP(); return g.form === 'liq' && g.effect === 'keep'; };       // money for a while, to keep the business running
   const guarLike = () => GP().form === 'guar';
   // the engine's mode for the current goal: ok | shift | self (the goal pays part of its own payment) | xfer (route with a transfer)
   let MODE = 'ok', XFER = null, SPLIT = null;   // ok | xfer (route with a transfer) | split (the goal in parts)
   const round1e5 = v => Math.round(v / 1e5) * 1e5;
+  const floor1e5 = v => Math.floor(v / 1e5 + 1e-9) * 1e5;   // within the limit: never rounded up past it
   // express limit: what the bank gives right away, in a day, without documents — from the turnover it sees
   const limitOf = () => G.client ? Math.min(1500000, round1e5(0.5 * CO.rev * (1 + tb()))) : G.stmt ? Math.min(1000000, round1e5(0.36 * CO.rev)) : null;
   const limit0 = () => G.client ? Math.min(1500000, round1e5(0.5 * CO.rev)) : limitOf();
@@ -1364,8 +1384,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   }
   const directP0 = () => appr('credit', G.amount, { ...st0(), ten: 0 }, 36);   // the same without the months with Alfa
 
-  // ================= stub product table =================
-  // days, step probability, effort; money and cost are functions of the goal amount A
+  // ================= the bank's product table =================
+  // tariffs, product rules and texts of every step; the chance and days of a step come from M2 (applyML), money and cost are functions of the goal amount A
   const annuity = (P, rate, n) => { const r = rate / 12; const pay = P * r / (1 - Math.pow(1 + r, -n)); return { pay, over: pay * n - P }; };
   const odAmt = A => gapLike() && A <= 0.35 * CO.rev ? A : Math.max(100000, Math.round(A * 0.1333 / 10000) * 10000);
   // ================= the models, as both engines see them =================
@@ -1392,9 +1412,9 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     const s = mlOf().steps || {};
     for (const id of Object.keys(s)) if (S[id]) { S[id].p = s[id].p; S[id].days = s[id].days; }
   }
-  const SELF_MIN = 0.1;   // the goal never pays all of its own payment: a tenth always comes from the client's pocket
-  // the lowest payment a route to this goal can have: a tenth of the payment on the longest term, and never under 2 000 ₽
-  const payFloor = (A = G.amount) => Math.max(2000, Math.ceil(SELF_MIN * annuity(A, 0.21, 84).pay / 1000) * 1000);
+  const SELF_MIN = 0.1;   // «из кармана» on the cards: the goal never pays all of its own payment — information only, never a pass for the cap
+  // «платёж до X» is the whole monthly payment. The floor: the payment of the smallest credit step (100 тыс. for seven years)
+  const payFloor = () => Math.max(2000, Math.ceil(annuity(1e5, 0.21, 84).pay / 1000) * 1000);
   const clampPay = () => { if (G.maxPay != null) G.maxPay = Math.max(G.maxPay, payFloor()); };
   const pocketOf = (pay, gain) => Math.max(SELF_MIN * pay, pay - gain);
   const c1Half = A => { const L = limitOf(); return L ? Math.min(A / 2, L) : A / 2; };
@@ -1450,7 +1470,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
           get docs() { return MODE === 'xfer' && !XFER.express ? [['Счёт поставщика', 0], ['Отчётность за год', 1, 'уже в банке']] : [['Ничего не нужно', 1, 'всё есть в банке']]; },
           money: A => MODE === 'xfer' ? XFER.a : isInstant() ? A : c1Half(A), fin: A => MODE === 'xfer' ? XFER.a : isInstant() ? A : c1Half(A),
           gives: A => MODE === 'xfer' ? `+${mln(XFER.a)} на «${XFER.short.toLowerCase()}» · ${XFER.express ? 'экспресс' : 'кредит'}` : isInstant() ? `+${mln(A)} сразу — вся сумма` : `+${mln(c1Half(A))} сразу`, },
-    pm: { kind: 'prep', p: 0.90, eff: 0,
+    pm: { kind: 'prep', p: 0.90, eff: 0,   // p is not used: pmChance() reads it from M3 (a transfer) or M0 (two payments on time)
           get days() { return MODE === 'xfer' ? XFER.eff + SEASON + XFER.growM * 30 : 60; },   // the effect arrives, then three months of turnover
           get label() { return MODE === 'xfer' ? `Выручка +${Math.round(XFER.up * 100)}%` : '2 платежа в срок'; },
           get title() { return MODE === 'xfer' ? `Выручка +${Math.round(XFER.up * 100)}% — три месяца в Альфе` : 'Два платежа в срок'; },
@@ -1459,10 +1479,10 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
           gives: () => MODE === 'xfer' ? `лимит банка растёт: ${mln(CAP() * XFER.mult)} → ${mln(XFER.cap2)}` : 'история в банке · лимит выше', },
     c2: { kind: 'fin', p: 0.90, eff: 1,
           get days() { return MODE === 'xfer' ? 14 : 3; },
-          get label() { return MODE === 'xfer' ? (leasable() ? 'Лизинг' : guarLike() ? 'Гарантия' : 'Кредит') : 'Докредитование'; },
-          get product() { return MODE === 'xfer' && leasable() ? 'Лизинг' : MODE === 'xfer' && guarLike() ? 'Гарантия' : 'Кредит'; },
+          get label() { return MODE === 'xfer' ? (leaseOk() ? 'Лизинг' : guarLike() ? 'Гарантия' : 'Кредит') : 'Докредитование'; },
+          get product() { return MODE === 'xfer' && leaseOk() ? 'Лизинг' : MODE === 'xfer' && guarLike() ? 'Гарантия' : 'Кредит'; },
           get cost() { return MODE === 'xfer' && guarLike() ? (A => A * 0.03) : null; },
-          get rate() { return MODE === 'xfer' ? CREDIT_BASE - 0.02 : 0.21; }, get term() { return MODE === 'xfer' ? (leasable() ? 60 : 84) : 36; },
+          get rate() { return MODE === 'xfer' ? CREDIT_BASE - 0.02 : 0.21; }, get term() { return MODE === 'xfer' ? (leaseOk() ? 60 : 84) : 36; },
           get title() { return MODE === 'xfer' ? `${this.label} ${mln(G.amount)} на цель` : 'Докредитование'; },
           get todo() { return MODE === 'xfer' ? 'Условия зафиксированы сегодня. Когда лимит дорастёт, подтвердите одной кнопкой — деньги уйдут поставщику.' : 'После двух платежей банк сам предложит вторую часть — подтвердите одной кнопкой.'; },
           get docs() { return MODE === 'xfer' ? [['Счёт поставщика', 0], ['Отчётность', 1, 'уже в банке']] : [['Ничего не нужно', 1, 'предложение придёт само']]; },
@@ -1481,7 +1501,6 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
           get docs() { return GP().form === 'asset' || guarLike() || (MODE === 'split' && SPLIT && SPLIT.kind === 'cycle') ? [['Письма или договоры с покупателями', 0]] : [['Выручка в эквайринге Альфы', 1, 'уже в банке']]; },
           gives: () => `${payer()} берёт часть платежа на себя`, },
   };
-  const S_BASE = Object.fromEntries(Object.keys(S).map(k => [k, S[k].p]));   // the product table before M2: an average company
   // the graph of the first version
   const POS_BASE = { start: [90, 320], od: [330, 180], fk: [550, 88], ls: [760, 180], gr: [330, 320], ob: [580, 320], cr: [830, 320],
                      zl: [470, 440], gg: [690, 440], c1: [330, 550], pm: [580, 550], c2: [830, 550], goal: [1090, 320] };
@@ -1512,7 +1531,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   };
   const ROLE = { speed: 'Быстрее всего', cost: 'Выгоднее всего', simple: 'Проще всего' };
 
-  // ================= route math (stub engine) =================
+  // ================= RedEngine: route math =================
   const ST = { prio: 'balance', pin: null, op: null, gain: null, accOpened: false, refused: false, chosen: null, done: new Set(), signed: false, page: 1, unlocked: 1, lens: 'client', lastClient: 1, intro: false };
   const amt = () => MODE === 'split' ? SPLIT.now : G.amount;   // the sum on the map: in «parts» mode — today's part
   // the transfer platforms on the map stay in place: card 1 → the top lane (c1), card 2 → x2, card 3 → x3.
@@ -1562,21 +1581,21 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     return res.map(ids => ids.filter(x => x !== 'goal'));
   }
   const allPaths = () => allIds().map(fitRoute);
-  // the engine fits a route to the client's payment by itself: first a longer term, then the goal's own revenue — never a question to the client
+  // the engine fits a route to the client's payment by itself — a longer term within the product's policy, never a question
   function fitRoute(ids) {
     let m = metrics(ids);
     if (m.payOk || G.maxPay == null || m.xr) return m;
     for (const T of [48, 60, 84]) { const k = metrics(ids, T); if (k.payOk) return k; }
-    if (gainRate() > 0) { for (const T of [null, 60, 84]) { const k = metrics(ids, T, true); if (k.payOk) return k; } }
     return metrics(ids, 84);
   }
   const FIN_PRODUCT = { od: 'overdraft', ls: 'lease', bg: 'guarantee', c1: 'credit' };
-  function metrics(ids, TM = null, selfPay = false) {
+  function metrics(ids, TM = null) {
+    const selfPay = false;   // the goal's future revenue never pays the cap (it is shown as «из кармана» on the cards only)
     const A = amt();
     const xr = MODE === 'xfer' && ids.join('>') === 'c1>pm>c2';
     let t = 0, P = 1, cost = 0, eff = 0, pay = 0, firstDay = null, firstSum = 0, cut = 0;
     const steps = [], loans = [], st = st0();
-    for (const id of [...(G.client ? [] : ['acc']), ...(selfPay || (MODE === 'split' && SPLIT.ord) ? ['ord'] : []), ...ids]) {
+    for (const id of [...(G.client ? [] : ['acc']), ...(MODE === 'split' && SPLIT.ord ? ['ord'] : []), ...ids]) {
       const s = S[id];
       if (CUT[id]) cut += CUT[id];
       let c = s.cost ? s.cost(A) : 0, loan = null;
@@ -1591,7 +1610,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       else if (id === 'bg') q = ['guarantee', A, 12];
       else if (id === 'cr') q = [MODE === 'split' && SPLIT.kind === 'cycle' ? 'line' : 'credit', A, loan.term];
       else if (id === 'ls' || id === 'c1') q = [FIN_PRODUCT[id], loan.amount, loan.term];
-      else if (id === 'c2') q = [guarLike() ? 'guarantee' : leasable() ? 'lease' : 'credit', loan ? loan.amount : s.money(A), loan ? loan.term : 12];
+      else if (id === 'c2') q = [guarLike() ? 'guarantee' : leaseOk() ? 'lease' : 'credit', loan ? loan.amount : s.money(A), loan ? loan.term : 12];
+      if (id === 'pm') p = pmChance(A);   // «выручка растёт» / «2 платежа в срок»: from the models, not the table
       if (q) { p = appr(q[0], q[1], st, q[2]); q = { product: q[0], amount: q[1], term: q[2], st: { ...st } }; }
       p = Math.min(0.98, p);
       // what the step changes in the bank's view of the business
@@ -1610,7 +1630,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     }
     const disc = selfPay ? 0.5 * gainOf() : 0, pocket = xr ? XFER.pocket : pocketOf(pay, disc);
     return { key: ids.join('>'), ids, all: steps.map(x => x.id), steps, loans, days: t, P, cost, eff, pay, pocket, disc, xr, termExt: TM, selfPay, firstDay: firstDay ?? t, firstSum,
-             onTime: t <= G.deadline, capOk: xr || A <= capOf(ids), payOk: G.maxPay == null || gapLike() || (selfPay || xr ? pocket : pay) <= G.maxPay };
+             onTime: t <= G.deadline, capOk: xr || A <= capOf(ids), payOk: G.maxPay == null || gapLike() || pay <= G.maxPay };   // the whole payment: the goal's future revenue does not pass the cap
   }
   const score = (m, w) => 2 * -Math.log(m.P) + w.wT * m.days / 10 + w.wC * (m.cost - 850000) / 100000 + w.wE * m.eff / 2;
   const pick = (ps, w) => ps.length ? ps.reduce((b, m) => (score(m, w) < score(b, w) ? m : b)) : null;
@@ -1670,7 +1690,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   }
   // the goal's own cash moves — no new scenario: a liquidity goal closes from sources that already exist
   function liqOp() {
-    const A = G.amount, rev = CO.rev, now = Math.min(A, round1e5(CAP()));
+    const A = G.amount, rev = CO.rev, now = Math.min(A, floor1e5(CAP()));
     const parts = []; let left = A - now;
     const push = (what, a, eff, why, kind) => { a = Math.min(round1e5(a), left); if (a <= 0) return; parts.push({ what, a, eff, why, kind }); left -= a; };
     push('Отсрочка у поставщика', Math.min(0.1 * A, 0.5 * rev), 3, 'Поставщик ждёт 30 дней — платёж уходит из поступлений.', 'free');
@@ -1685,7 +1705,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   }
   // CYCLE: a revolving line returned by the receipts of each batch — the line can't outrun what the receipts repay
   function cycleOp() {
-    const A = G.amount, rev = CO.rev, cap = round1e5(CAP()), turns = Math.floor(HORIZON / 30);
+    const A = G.amount, rev = CO.rev, cap = floor1e5(CAP()), turns = Math.floor(HORIZON / 30);
     const Lbase = Math.min(cap, round1e5(rev)), Lord = Math.min(cap, round1e5(1.3 * rev));   // one month of receipts; +30% confirmed by season orders
     let L = Math.min(A, Lbase), ord = false;
     if (Math.ceil(A / L) > turns && Lord > Lbase) { L = Math.min(A, Lord); ord = true; }
@@ -1700,8 +1720,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   // STAGE: stage 1 within today's limit and payment; stage 2 when the limit, net of what is still owed, has grown to it
   function stageOp() {
     const A = G.amount, rev = CO.rev, M = G.maxPay, gr = gainRate(), lag = lagM();
-    const pocket = S => pocketOf(annuity(S, 0.21, 84).pay, 0.5 * gr * S);
-    let S1 = Math.min(A, round1e5(CAP()));
+    const pocket = S => annuity(S, 0.21, 84).pay;   // the whole monthly payment of a stage (seven years)
+    let S1 = Math.min(A, floor1e5(CAP()));
     if (M != null) while (S1 > 0 && pocket(S1) > M) S1 -= S1 > 2e6 ? 1e5 : 1e4;
     const out = { kind: 'stage', now: S1, S1, S2: A - S1, whole: S1 >= A, lag, gr, pocket1: pocket(S1), d2: null, room: 0, owed: S1, capAt: CAP(), full: false, free: 0, rev: 0 };
     if (S1 < 0.25 * A) {   // less than a quarter of the goal fits today: still a stage 1 — the fallback when no move carries even a part
@@ -1730,7 +1750,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   }
   function plan() {
     MODE = 'ok'; XFER = null; SPLIT = null; TRACE = []; clampPay();
-    { const g0 = GP(); if (g0.pending || g0.invalid) return { pending: true, invalid: g0.invalid, op: null, red: null, all: [], rawAll: [], usable: [], ok: [], cands: {}, xs: null, mode: 'ok' }; }
+    { const g0 = GP(); if (g0.pending || g0.invalid || g0.unrelated) return { pending: true, invalid: g0.invalid, unrelated: g0.unrelated, op: null, red: null, all: [], rawAll: [], usable: [], ok: [], cands: {}, xs: null, mode: 'ok' }; }
     // one row per operator: what it checked and with which numbers; cap — the caption under its station;
     // vd — its own verdict under the station; why — the same verdict as a sentence on the station's card
     const T = (op, st, short, math, gate, cap, vd, why) => { const r = { op, name: OPS[op], st, short, math: math || '', gate: gate || '', cap: cap || short, vd: vd || '', why: why || '' }; TRACE.push(r); return r; };
@@ -1773,12 +1793,12 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
         cand.compose = { full: L.left <= 0, share: L.covered / A, run: () => runSplit(L), s1: `закрыто ${mln(L.covered)} без новой заявки`,
           row: T('compose', '', L.left <= 0 ? `${mln(L.now)} от банка + ${mln(L.covered - L.now)} без новой заявки` : `этап 1: ${mln(L.covered)} без новой заявки`, note, '', `${mS(L.now)} + без кредита`) };
       } else {
-        const inCap = pl.all.filter(m => m.capOk), best = inCap.length ? Math.min(...inCap.map(m => m.selfPay ? m.pocket : m.pay)) : 0;
-        T('compose', 'fail', b0.k === 'cap' ? 'срок и выручка цели не двигают лимит' : `из кармана ${th(best)} > ${th(M)}`,
-          b0.k === 'cap' ? `Собрать — растянуть срок (лизинг до 60 мес., кредит до 84), засчитать половину выручки самой цели, взять лизинг там, где вещь — сама себе залог. Это снижает платёж, но не лимит: <span class="f">${mln(b0.cap)} < ${mln(A)}</span>.`
-            : `Срок до 84 мес. и половина выручки цели: <span class="f">${th(best)}/мес > ваших ${th(M)}</span>.`, '', b0.k === 'cap' ? 'двигает платёж, не лимит' : `из кармана ${th(best).replace(' ₽', '')}`,
+        const inCap = pl.all.filter(m => m.capOk), best = inCap.length ? Math.min(...inCap.map(m => m.pay)) : 0;
+        T('compose', 'fail', b0.k === 'cap' ? 'срок не двигает лимит' : `платёж ${th(best)} > ${th(M)}`,
+          b0.k === 'cap' ? `Собрать — растянуть срок (лизинг до 60 мес., кредит до 84), взять лизинг там, где вещь — сама себе залог. Это снижает платёж, но не лимит: <span class="f">${mln(b0.cap)} < ${mln(A)}</span>.`
+            : `Срок до 84 мес.: <span class="f">${th(best)}/мес > ваших ${th(M)}</span>.`, '', b0.k === 'cap' ? 'двигает платёж, не лимит' : `платёж ${th(best).replace(' ₽', '')}`,
           b0.k === 'cap' ? 'лимит тот же → дальше' : 'платёж выше → дальше',
-          (b0.k === 'cap' ? `Долгий срок и выручка самой цели снижают платёж, но лимит остаётся ${mln(b0.cap)}.` : `Даже с долгим сроком и выручкой цели из кармана ${th(best)} — выше ваших ${th(M)}.`) + ' ' + on('cycle'));
+          (b0.k === 'cap' ? `Долгий срок снижает платёж, но лимит остаётся ${mln(b0.cap)}.` : `Даже на самом долгом сроке платёж ${th(best)} — выше ваших ${th(M)}.`) + ' ' + on('cycle'));
       }
     }
     // ---- 3 CYCLE: only where the goal repeats every turn and comes in batches
@@ -1796,7 +1816,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     if (g.split === 'stages') {
       const S2 = stageOp();
       const math = S2.small ? `Очередь 1 в лимит и платёж — только ${mln(S2.S1)}: меньше четверти цели, такая очередь ничего не даёт.`
-        : `Очередь 1 — <span class="f">${mln(S2.S1)}</span> (лимит ${mln(CAP())}${M != null ? `, из кармана ${th(S2.pocket1)} ≤ ${th(M)}` : ''}). ${S2.lag ? `Через ${S2.lag} мес.` : 'Сразу'} она приносит, банк считает половину: +${th(0.5 * S2.gr * S2.S1)}/мес к выручке. ${S2.full ? `К ${whenW(S2.d2).replace(/^к /, '')}` : 'За полгода'} лимит ${mln(S2.capAt)} − долг по очереди 1 ${mln(S2.owed)} = <span class="f">${mln(S2.room)} ${S2.full ? '≥' : '<'} очередь 2 ${mln(S2.S2)}</span>.`;
+        : `Очередь 1 — <span class="f">${mln(S2.S1)}</span> (лимит ${mln(CAP())}${M != null ? `, платёж ${th(S2.pocket1)} ≤ ${th(M)}` : ''}). ${S2.lag ? `Через ${S2.lag} мес.` : 'Сразу'} она приносит, банк считает половину: +${th(0.5 * S2.gr * S2.S1)}/мес к выручке. ${S2.full ? `К ${whenW(S2.d2).replace(/^к /, '')}` : 'За полгода'} лимит ${mln(S2.capAt)} − долг по очереди 1 ${mln(S2.owed)} = <span class="f">${mln(S2.room)} ${S2.full ? '≥' : '<'} очередь 2 ${mln(S2.S2)}</span>.`;
       if (S2.whole) T('stage', 'fail', 'цель входит в лимит целиком — очередь одна', `Очередь 1 — вся сумма ${mln(A)}: делить её не на что. Мешает не лимит, а ${b0.k === 'pay' ? 'платёж' : b0.k === 'time' ? 'срок' : 'условие пути'} — это решают другие ходы.`, '', 'очередь одна', 'делить не на что → дальше', `«${G.what}» целиком входит в лимит сегодня — очереди не нужны. ${on('xfer')}`);
       else if (S2.small) T('stage', 'fail', `очередь 1 — только ${mln(S2.S1)}`, math, '', `очередь 1 — ${mS(S2.S1)}`, 'очередь мала → дальше', `Первая очередь в лимит — ${mln(S2.S1)}: меньше четверти цели, сама по себе она не заработает. ${on('xfer')}`);
       else cand.stage = { full: S2.full, share: S2.covered / A, run: () => runSplit(S2), s1: `очередь 1 — ${mln(S2.S1)} в работе`,
@@ -1809,7 +1829,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     if (g.effect !== 'keep' && isInstant() && b0.k !== 'pay') T('xfer', 'fail', 'сумма в экспресс-лимите — растить лимит незачем', `${mln(A)} в пределах экспресс-лимита ${mln(limitOf())}: пересадка растит лимит, а он уже есть. Мешает ${b0.k === 'pay' ? 'платёж' : b0.k === 'time' ? 'срок' : 'условие пути'}.`, '', 'лимит уже есть', 'лимит есть → дальше', `Сумма в экспресс-лимите — растить лимит незачем. ${on('watch')}`);
     else if (g.effect !== 'keep') {
       const sw = stationWords();
-      let xs = sw.rows.length ? stationsFor(false) : []; if (sw.rows.length && !xs.length) xs = stationsFor(true);
+      const xs = sw.rows.length ? stationsFor(false) : [], xr0 = sw.rows.length && !xs.length && M != null ? stationsFor(true)[0] : null;   // none fits the payment: say by how much
       if (!sw.rows.length) {
         const wait = AI.state === 'wait' || AI.state === 'loading';
         T('xfer', 'na', AI.state === 'loading' ? 'ИИ загружается на стенде…' : wait ? 'ИИ подбирает шаги под цель…' : 'нужен ИИ: шаги под цель называет он',
@@ -1817,12 +1837,15 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
           wait ? 'ИИ подбирает шаги' : 'нужен ИИ', wait ? 'ИИ думает → ждём' : 'нужен ИИ → мимо',
           wait ? `Языковая модель читает «${G.what}» и называет шаги — RedEngine посчитает их, как только она ответит.` : `Шаги пересадки под «${G.what}» называет языковая модель, а сейчас её нет — проезжаем мимо, ничего не выдумывая.`);
       } else if (xs.length) {
-        const x0 = xs[Math.min(ST.xi || 0, xs.length - 1)], full = !!(x0.cross || xs[0].cross);
-        const run = () => { MODE = 'xfer'; XFER = x0; XFER.list = xs; const p = basePlan(); p.mode = 'xfer'; p.xs = xs; p.red = p.all.find(m => m.key === 'c1>pm>c2') || null; return p; };
+        const x0 = xs[Math.min(ST.xi || 0, xs.length - 1)], full = !!x0.cross;   // the card on the map decides: whole goal or stage 1
+        const run = () => { MODE = 'xfer'; XFER = x0; XFER.list = xs; const p = basePlan(); p.mode = 'xfer'; p.xs = xs; p.red = p.all.find(m => m.key === 'c1>pm>c2' && m.payOk) || null; return p; };
         const math = `Пересадка — шаг не к цели, а к лимиту. «${esc(x0.what)}»: смета до ${mln(x0.a)}, из кармана ${th(x0.pocket)}/мес → выручка +${Math.round(x0.up * 100)}% (M3: ${Math.round(x0.lo * 100)}–${Math.round(x0.hi * 100)}%, ${peersW(false)}) через ${dn(x0.days1 + x0.eff)} → 3 мес. оборотов в Альфе → лимит <span class="f">(${capK().toLocaleString('ru-RU', { maximumFractionDigits: 1 })} + 0,5 история) × ${mln(CO.rev * (1 + x0.up))}${x0.mult > 1 ? ` × ${String(x0.mult).replace('.', ',')}` : ''} = ${mln(x0.capNow)}${x0.cross ? ` → ${mln(x0.cap2)} ≥ ${mln(A)}` : ` → ${mln(x0.cap2)}`}</span> → ${loanW()} ${mln(A)} на «${esc(G.what)}»${x0.cross ? ' ' + whenW(x0.totalDays) : ', когда лимит дорастёт'}. Конечная та же — цель не подменяется.`;
         cand.xfer = { full, share: full ? 1 : x0.share, run, s1: `лимит вырастет до ${mln(x0.cap2)}`,
           row: T('xfer', '', full ? `${x0.short} → лимит ${mln(x0.cap2)}${x0.cross ? ' ' + chipW(x0.totalDays) : ''}` : `этап 1: лимит ${mln(CAP() * x0.mult)} → ${mln(x0.cap2)}`, math, '', full ? `${x0.short} → лимит` : `${x0.short} → лимит ${mS(x0.cap2)}`) };
-      } else T('xfer', 'fail', 'ни один шаг не прошёл проверку', `Шаги, которые назвал ${sw.src === 'ai' ? 'ИИ' : 'демо-ответ'}, RedEngine проверил: ни один не помещается в лимит${G.maxPay != null ? ' и платёж' : ''}.`, '', 'нет шага в лимит', 'нет шага → дальше', `Ни один названный шаг не помещается в лимит${G.maxPay != null ? ' и платёж' : ''}. ${on('watch')}`);
+      } else if (xr0) T('xfer', 'fail', `платёж ${th(Math.round(M + xr0.over))} > ${th(M)}`,
+          `Пересадка — шаг и потом цель. Платёж за шаг «${esc(xr0.short)}» и за ${mln(A)} на цель — <span class="f">${th(Math.round(M + xr0.over))}/мес > ваших ${th(M)}</span>. Пересадка не обходит потолок платежа.`, '', `платёж выше ${th(M).replace(' ₽', '')}`, 'платёж выше → дальше',
+          `Пересадка и цель вместе — ${th(Math.round(M + xr0.over))} в месяц, ваш потолок — ${th(M)}. ${on('watch')}`);
+      else T('xfer', 'fail', 'ни один шаг не прошёл проверку', `Шаги, которые назвал ${sw.src === 'ai' ? 'ИИ' : 'демо-ответ'}, RedEngine проверил: ни один не помещается в лимит${G.maxPay != null ? ' и платёж' : ''}.`, '', 'нет шага в лимит', 'нет шага → дальше', `Ни один названный шаг не помещается в лимит${G.maxPay != null ? ' и платёж' : ''}. ${on('watch')}`);
     } else T('xfer', 'na', 'разрыву нужны деньги на время, не рост',
       `Пересадка растит выручку, а с ней лимит. У этой цели эффект «${pv('effect')}» — ей нужна ликвидность, а не рост.`, 'Эффект',
       `эффект: ${pv('effect').toLowerCase()}`, 'нужен не рост → мимо', 'Цели нужны деньги на время, а не рост выручки — пересадка не про неё, проезжаем мимо.');
@@ -1956,7 +1979,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   }
   function stationsFor(relax) {
     const A = G.amount, M = G.maxPay, cap = CAP(), L = limitOf();
-    const mult = guarLike() ? 2 : leasable() ? 1.5 : 1;               // a guarantee covers twice the cash limit, a self-pledged lease one and a half
+    const mult = guarLike() ? 2 : leaseOk() ? 1.5 : 1;                // a guarantee covers twice the cash limit, a self-pledged lease one and a half
+    const finalPay = guarLike() ? 0 : annuity(A, CREDIT_BASE - 0.02, leaseOk() ? 60 : 84).pay;   // the goal's own payment once the limit has grown
     const directM = A > cap ? Math.ceil(Math.log(A / cap) / Math.log(1 + GROW)) : 0;   // months of natural growth until the limit reaches the goal without a transfer
     const out = [];
     for (const w of stationWords().rows) {
@@ -1967,15 +1991,16 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       for (const a of sizes) {   // the smallest step that carries the limit to the goal; if none does — the smallest that carries it (almost) as far as the largest
         const e = effAt(op, a), express = !!L && a <= L, rate = express ? 0.22 : 0.20, days1 = express ? 2 : 7;
         const pay = annuity(a, rate, 36).pay, sGain = 0.5 * e.up * CO.rev, pocket = pocketOf(pay, sGain);
-        if (M != null && pocket > M && !relax) continue;               // a step the client cannot pay never reaches the map
-        const over = M != null ? Math.max(0, pocket - M) : 0;
+        if (M != null && pay + finalPay > M && !relax) continue;      // the step and then the goal: the whole payment must fit the cap
+        const over = M != null ? Math.max(0, pay + finalPay - M) : 0;
         const capNow = mult * (capK() + HIST) * CO.rev * (1 + e.up);
         const growMax = Math.max(0, Math.floor((HORIZON - (days1 + e.days + SEASON + 14)) / 30));   // months of growth that fit the horizon
         const need = capNow >= A ? 0 : Math.ceil(Math.log(A / capNow) / Math.log(1 + GROW));
         const cross = need <= growMax, growM = Math.min(need, growMax);
         const capH = capNow * Math.pow(1 + GROW, growM), share = Math.min(1, capH / A);   // the limit at the horizon
+        const uNeed = Math.max(-0.99, A / (mult * (capK() + HIST) * CO.rev * Math.pow(1 + GROW, growMax)) - 1);   // the least uplift that still crosses
         const x = { ...w, op, fit: w.fit && w.fit.length ? w.fit : OP_FIT[op], a, express, rate, days1, pay, sGain, pocket, over, up: e.up, lo: e.lo, hi: e.hi, eff: e.days,
-                    cap2: capH, capNow, mult, cross, share, growM, totalDays: cross ? days1 + e.days + SEASON + growM * 30 + 14 : HORIZON, directM };
+                    cap2: capH, capNow, mult, cross, share, growM, uNeed, totalDays: cross ? days1 + e.days + SEASON + growM * 30 + 14 : HORIZON, directM };
         x.closer = Math.max(1, Math.round((directM * 30 + 14 - x.totalDays) / 30));   // how much sooner than waiting for the limit to grow by itself
         if (relax) { if (!best || x.over < best.over) best = x; continue; }
         if (cross) { best = x; break; }
@@ -2003,7 +2028,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   const pages = { 1: $('p1'), 2: $('p2'), 3: $('p3'), 4: $('p4'), B: $('pB') };
   function go(p) {
     closePop();
-    if ((p === 3 || p === 4) && GP().pending) { toast('ИИ ещё читает цель — маршрут появится через несколько секунд'); return; }
+    if ((p === 3 || p === 4) && (GP().pending || GP().unrelated)) { toast('ИИ ещё читает цель — маршрут появится через несколько секунд'); return; }
     ST.page = p;
     Object.entries(pages).forEach(([k, n]) => n.classList.toggle('on', String(k) === String(p)));
     if (p !== 'B') { ST.lastClient = p; ST.lens = 'client'; }
@@ -2090,23 +2115,28 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   }
   function flashMove() { setTimeout(() => { const li = document.querySelector('#engOps li.red'); if (li) { li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash'); } }, 450); }
   function syncWhyChips() {
-    $('gWhy').innerHTML = CLASS[G.type].chips.map(c => `<button type="button" class="chip" data-why="${c[0]}" aria-pressed="${c[0] === G.why}">${esc(c[1])}</button>`).join('');
+    $('gWhy').innerHTML = chipsNow().map(c => `<button type="button" class="chip" data-why="${c[0]}" aria-pressed="${c[0] === G.why}">${esc(c[1])}</button>`).join('');
     $('gWhy').querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => { ST.xi = 0; ST.op = null; const a = whySnap(plan()); G.why = G.why === b.dataset.why ? null : b.dataset.why; G.touched = { ...G.touched, why: true }; syncWhyChips(); syncProps(); toast(whyNote(a, whySnap(plan()))); }));
   }
   function syncCompany() {
     applyML();   // M2 into the step table for this company
-    document.querySelectorAll('#coSw button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.co === CO.id)));
+    document.querySelectorAll('#coSw button[data-co]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.co === CO.id)));
+    $('coOwn').setAttribute('aria-pressed', String(!!CO.custom));
     $('coIni').textContent = CO.ini; $('coName').textContent = CO.name;
     $('coSub').textContent = `${CO.okved} · клиент Альфы ${tenureM()} мес.`;
   }
-  document.querySelectorAll('#coSw button').forEach(b => b.addEventListener('click', () => {
-    CO = COMPANIES[b.dataset.co];
+  document.querySelectorAll('#coSw button[data-co]').forEach(b => b.addEventListener('click', () => { $('coOwnF').hidden = true; useCompany(COMPANIES[b.dataset.co]); }));
+  // «Свой бизнес»: the form opens here; the business is placed and computed on the stand (the online layer), not on this page
+  $('coOwn').addEventListener('click', () => { $('coOwnF').hidden = !$('coOwnF').hidden; if (!$('coOwnF').hidden) $('coOwnA').focus(); });
+  $('coOwnB').addEventListener('click', () => { if ($('coOwnB').dataset.online) return; $('coOwnS').textContent = 'Свой бизнес работает на стенде с сервером: ИИ определяет отрасль, модели считают маршрут. Здесь — три демо.'; });
+  function useCompany(co) {   // a demo business or one the jury described: its default goal, a clean route
+    CO = co;
     const d = CO.def;
     Object.assign(G, { type: d.type, what: CO.whats[d.type][0], amount: d.amount, deadline: d.deadline, maxPay: d.maxPay, why: d.why, client: true, stmt: false, noCol: false, noLease: false, termM: null, over: {}, touched: {} });
     whatEdited = false; ST.intro = false; ST.chosen = null; ST.done = new Set(); ST.signed = false; ST.pin = null; ST.gain = null; ST.xi = 0; ST.op = null; ST.preferSelf = false; ST.refused = false; ST.accOpened = false; ST.unlocked = 1;
     syncGoalForm(); renderSteps();
-    toast(`Демо: ${CO.name} — цель уже заполнена`);
-  }));
+    toast(CO.custom ? `${CO.name}: впишите цель — ИИ прочитает её под этот бизнес` : `Демо: ${CO.name} — цель уже заполнена`);
+  }
   function syncGoalForm() {
     syncCompany(); syncWho(); syncLimit(); syncWhyChips(); syncProps();
     document.querySelectorAll('.gtile').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.g === G.type)));
@@ -2159,7 +2189,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
         : `Платёж до ${money(v)} в месяц маршрут не ограничивает — RedEngine учтёт его, если путь упрётся в платёж.`;
       return;
     }
-    el.textContent = v != null && v < f ? `Меньше ${th(f)} в месяц к цели ${mln(G.amount)} не построить: даже на самом долгом сроке и с выручкой самой цели десятая часть платежа идёт из кармана. Считаем от ${th(f)}.` : `Минимум для этой цели — ${th(f)} в месяц. Пусто — без лимита.`;
+    el.textContent = v != null && v < f ? `Меньше ${th(f)} в месяц не выдержит ни один шаг: столько стоит самый малый кредит — 100 тыс. на семь лет. Считаем от ${th(f)}.` : `Платёж до — весь платёж в месяц по маршруту. Минимум — ${th(f)}. Пусто — без ограничения.`;
   }
   const readPay = raw => { const t = String(raw).trim(); if (!t) return null; const v = parseRub(t); return Number.isFinite(v) ? Math.max(v, payFloor()) : null; };
   $('gMaxPay').addEventListener('input', e => { const t = e.target.value.trim(); G.maxPay = readPay(t); payHint($('gPayHint'), t ? parseRub(t) || 0 : null); $('gLimWords').textContent = limWords(); });
@@ -2167,6 +2197,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
   $('goalForm').addEventListener('submit', e => {
     e.preventDefault();
     G.what = ($('gWhat').value.trim() || GOAL_TYPES[G.type].what);
+    if (!G.what) { toast('Впишите, что именно нужно бизнесу'); $('gWhat').focus(); return; }
     { const g0 = GP();
       if (g0.invalid) { syncProps(); toast('ИИ не понял цель — уточните «Что именно»'); $('gWhat').focus(); return; }
       if (g0.pending && !['wait', 'ok', 'loading'].includes(AI.state)) { syncProps(); toast('Цель своими словами читает языковая модель на стенде. Здесь — три демо-цели.'); return; } }
@@ -2216,7 +2247,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     for (const id of Object.keys(POS)) {
       const { x, y } = P(id), kind = id === 'start' ? 'start' : id === 'goal' ? 'goal' : 'step', alt = id === 'x2' || id === 'x3';
       const g = el('g', { class: 'node fade ' + kind + (S[id] ? ' hoverable' : '') + (alt ? ' alt' : ''), 'data-id': id, tabindex: S[id] ? '0' : '-1' }, gNodes);
-      if (LANES.includes(id)) g.addEventListener('click', () => { const x = laneX(id); if (x && x !== XFER) { ST.xi = XFER.list.indexOf(x); renderRoute(true); toast(`Пересадка: ${XFER.what}`); } });
+      if (LANES.includes(id)) g.addEventListener('click', () => { const x = laneX(id); if (x && x !== XFER) { ST.xi = XFER.list.indexOf(x); if (!x.cross) ST.op = 'xfer'; renderRoute(true); toast(`Пересадка: ${XFER.what}`); } });
       if (kind === 'start') { el('circle', { class: 'pulse', cx: x, cy: y, r: 10 }, g); el('circle', { class: 'pulse p2', cx: x, cy: y, r: 10 }, g); }
       if (kind === 'goal') el('circle', { cx: x, cy: y, r: 20, fill: 'none', stroke: 'var(--line-3)', 'stroke-width': 1, 'stroke-dasharray': '2 4' }, g);
       if (kind === 'step') el('circle', { class: 'xring', cx: x, cy: y, r: 12.5 }, g);
@@ -2507,7 +2538,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     $('xSave').innerHTML = `<b>Цель сохранена.</b> RedEngine пересчитывает лимит каждый месяц по вашим оборотам. Бот напишет: <q>${esc(shortGoal)}: лимит ${mln(capM).replace(' ₽', '')} → ${mln(x.cap2).replace(' ₽', '')}. ${x.cross ? `Порог ${mln(A).replace(' ₽', '')} пройден — деньги уходят поставщику.` : `До порога ${mln(A).replace(' ₽', '')} — ещё ${mln(A - x.cap2).replace(' ₽', '')}, пересчитаем через месяц.`}</q>`;
     $('xlineT').textContent = ch ? `Пересадка подобрана под «${ch[1].toLowerCase()}».` : '';
     $('xwhyB').textContent = ch ? 'Изменить' : 'Получить тот же результат раньше →';
-    $('xwhyC').innerHTML = (CLASS[G.type] || CLASS.equipment).chips.map(c => `<button type="button" class="chip" data-why="${c[0]}" aria-pressed="${c[0] === G.why}">${esc(c[1])}</button>`).join('');
+    $('xwhyC').innerHTML = chipsNow().map(c => `<button type="button" class="chip" data-why="${c[0]}" aria-pressed="${c[0] === G.why}">${esc(c[1])}</button>`).join('');
     $('xwhyC').querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
       const a = whySnap(lastPl);
       G.why = G.why === b.dataset.why ? null : b.dataset.why; G.touched = { ...G.touched, why: true }; ST.xi = 0; ST.op = null;
@@ -2536,15 +2567,23 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     // one status line, only when there is something to say: the model reads · did not understand · the goal belongs to another tile
     w.innerHTML = g.invalid ? `ИИ не понял цель: ${esc(ai.clarify || 'напишите, что покупаете и для чего')}`
       : g.pending ? (aiReading() ? READING : esc(AI_SAY[AI.state] || 'Цель своими словами читает языковая модель на стенде.') + ' Здесь работают три демо-цели.')
+      : g.unrelated ? `${esc(ai.clarify || 'Это не про ваш нынешний бизнес.')} <button type="button" class="lnk" id="pNewDir">Да, это новое направление</button>`
       : ai && ai.fits === false && ai.type_hint && ai.type_hint !== G.type && CLASS[ai.type_hint] ? `Похоже, это «${esc(CLASS[ai.type_hint].label)}» — <button type="button" class="lnk" id="pSwitch">переключить</button>`
       : '';
-    w.hidden = !w.innerHTML;
+    w.hidden = !w.innerHTML; w.classList.toggle('ask', g.unrelated);
+    if ($('pNewDir')) $('pNewDir').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); confirmNewDir(); });
+    syncWhyChips();   // a goal in own words: the reasons the model proposed
     if ($('pSwitch')) $('pSwitch').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); switchType(ai.type_hint); });
     if (typeof syncCat === 'function') syncCat();
   }
   function syncCat() {   // the category the client sees next to the goal: the tile, and what the model understood it to be
     const e = $('sCat'); if (!e) return; const g = GP(), ai = g.ai;
     e.innerHTML = `${esc(CLASS[G.type].label)}${ai && ai.category && !g.invalid ? ` · <b>ИИ: ${esc(ai.category)}</b>` : g.demo && !ai ? ' · демо-цель' : g.pending ? ' · ИИ читает…' : ''}`;
+  }
+  function confirmNewDir() {   // the client says: yes, a new direction — the model's question is answered, the route is built
+    NEWDIR.add(goalKey()); syncProps();
+    if (ST.page === 2) renderRoute(true);
+    toast('Новое направление — RedEngine прокладывает путь');
   }
   function switchType(t) {   // the model says the goal belongs to another tile: one click, the words stay
     const what = G.what; G.type = t; G.why = null; G.over = {}; G.touched = { ...G.touched, type: true };
@@ -2682,9 +2721,10 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     $('p2').classList.toggle('pending', !!pl.pending);
     if (pl.pending) {   // the language model reads the goal: the page says so and waits — no route from a guess, no map of the old goal
       const g = GP(), rd = aiReading();
-      $('p2Eye').textContent = g.invalid ? 'Нужно уточнить цель' : rd ? 'ИИ читает цель' : 'Цель своими словами';
-      $('p2Title').innerHTML = g.invalid ? `«${esc(G.what)}» — <em>уточните цель</em>` : rd ? `${esc(G.what)} — <em>${READING}</em>` : `${esc(G.what)} — <em>её прочитает ИИ на стенде</em>`;
+      $('p2Eye').textContent = g.invalid ? 'Нужно уточнить цель' : g.unrelated ? 'Новое направление' : rd ? 'ИИ читает цель' : 'Цель своими словами';
+      $('p2Title').innerHTML = g.invalid ? `«${esc(G.what)}» — <em>уточните цель</em>` : g.unrelated ? `${esc(G.what)} — <em>новое направление?</em>` : rd ? `${esc(G.what)} — <em>${READING}</em>` : `${esc(G.what)} — <em>её прочитает ИИ на стенде</em>`;
       $('p2Sub').textContent = g.invalid ? (g.ai.clarify || 'ИИ не понял, что нужно бизнесу. Напишите иначе — что покупаете и для чего.')
+        : g.unrelated ? `${g.ai.clarify || 'Это не про ваш нынешний бизнес.'} Подтвердите — и RedEngine проложит путь к новому направлению.`
         : rd ? 'Как только языковая модель прочитает цель, RedEngine проложит путь — обычно это несколько секунд.'
         : (AI_SAY[AI.state] || 'Языковой модели сейчас нет.') + ' Свою цель RedEngine строит только после того, как её прочитает ИИ. Здесь работают три демо-цели.';
       ['cmp', 'xfer', 'engp', 'lgGhost', 'why3'].forEach(id => { if ($(id)) $(id).hidden = true; });
@@ -2756,23 +2796,30 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     if (m && !xf && !sp) {
       const n = m.all.length;
       const inst = isInstant() && !single ? metrics(['c1']) : null, save = inst ? inst.cost - m.cost : 0;
+      // one regular credit and nothing else: the bank's check is the step — say which limit, how long, what the client does
+      const lone = !single && !inst && m.all.length === 1 && m.all[0] === 'cr', crs = lone ? m.steps[0] : null, chk = crs ? dn(crs.t1 - crs.t0) : '';
       let rows;
       if (single || inst) rows = [{ k: 'Сразу, за 1 день', d: 'экспресс', v: 1, fin: true }];
       else {
         const done = new Set();
-        rows = [{ k: 'Сегодня', v: dp, gray: true, ten: G.client ? dp - directP0() : 0 }].concat(m.steps.map((st, i) => { done.add(st.id); return { k: '+ ' + stepName(st.id), d: fmtS(st.t1), v: readyAt(m, done), fin: i === m.steps.length - 1 }; }));
+        rows = [{ k: 'Сегодня', v: dp, gray: true, ten: G.client ? dp - directP0() : 0 }].concat(m.steps.map((st, i) => { done.add(st.id); return { k: '+ ' + (lone ? 'Проверка банка' : stepName(st.id)), d: fmtS(st.t1), v: readyAt(m, done), fin: i === m.steps.length - 1 }; }));
       }
       paintLadder(rows, animate);
       $('mFoot').innerHTML = single ? `<b>Ждать не нужно</b> — сумма в пределах экспресс-лимита.`
         : inst ? (save > 0 ? `<b>Можно сразу.</b> Красный путь дешевле на ${mln(save)} — за ${dn(m.days)}.` : `<b>Можно сразу.</b> Красный путь — за ${dn(m.days)}.`)
-        : `<b>100% — банк одобряет всю сумму.</b> ` + (L ? `Без пути сразу — до ${mln(L).replace(' ', '&nbsp;')}.` : 'Экспресс-лимит — после выписки.');
+        : `<b>100% — банк одобряет всю сумму.</b> ` + (lone ? (L ? `Сразу — до ${mln(L).replace(' ', '&nbsp;')}, после проверки — до ${mln(CAP()).replace(' ', '&nbsp;')}.` : `После проверки — до ${mln(CAP()).replace(' ', '&nbsp;')}.`)
+          : L ? `Без пути сразу — до ${mln(L).replace(' ', '&nbsp;')}.` : 'Экспресс-лимит — после выписки.');
       $('cond').innerHTML = single ? `<b>Сумма в пределах экспресс-лимита</b> — банк выдаст ${mln(A)} сразу, решение за 1 день.`
+        : lone ? `<b>Билет до цели — сегодня.</b> Условия на ${mln(A)} зафиксированы: подтвердите заявку одной кнопкой — банк проверит компанию за ${chk}, и ${fmtL(m.days)} деньги на счёте.`
         : `<b>Билет до цели — сегодня.</b> Пройдёте ${n} ${plural(n, 'шаг', 'шага', 'шагов')} — и банк одобрит ${mln(A)} на этих условиях. Если шаг сорвётся, маршрут перестроится: запасной путь уже посчитан.`;
       const WHY = { bg: 'гарантия банка вместо живых денег', acc: 'счёт в Альфе', od: 'обороты через овердрафт', fk: 'живая дебиторка', ls: 'станок как залог', gr: 'поручитель', ob: 'обороты в Альфе', zl: 'залог помещения', gg: 'гарантия МСП', c1: 'история по первому кредиту', pm: 'платежи в срок' };
       const rs = [...new Set(m.all.map(id => WHY[id]).filter(Boolean))].slice(0, 3).join(', ');
       const cheaperPay = pl.ok.some(x => x.key !== m.key && x.pay < m.pay);
       if (!ST.pin) $('p2Sub').innerHTML = single ? `<b>Ждать не нужно:</b> сумма в пределах экспресс-лимита — решение за 1 день.${cheaperPay ? ' Другие пути — если важен платёж поменьше.' : ''}`
         : inst ? `<b>Можно и сразу:</b> ${mln(A)} в пределах экспресс-лимита. Красный путь займёт ${dn(m.days)}${save > 0 ? `, зато переплата меньше на ${mln(save)}` : ''}.`
+        : lone ? `<b>Почему не сразу:</b> ${L ? `сразу, без проверки, банк даёт до ${mln(L)}` : 'без проверки банк сразу не выдаёт — экспресс-лимит откроется после выписки'}. `
+          + `Ваш лимит по оборотам — ${mln(CAP())}, и ${mln(A)} в него входят: нужна только проверка банка, ${chk}. Документы уже у нас, от вас — одна кнопка. ${fmtL(m.days)} — деньги на счёте.`
+          + (m.termExt && G.maxPay != null ? ` Срок ${m.termExt} месяцев — чтобы платёж ${th(m.pay)} уложился в ваши ${th(G.maxPay)}.` : '')
         : `<b>Почему не сразу:</b> каждый шаг добавляет банку уверенности — ${esc(rs)}. Больше уверенности — вся сумма и ниже ставка.`;
       $('statusTxt').textContent = late ? `к ${fmtL(G.deadline)} не успевает ни один путь · красный — самый быстрый` : `${pl.ok.length} из ${pl.all.length} ${plural(pl.all.length, 'пути', 'путей', 'путей')} успевают · красный — лучший под «${PRESETS[ST.prio].name}»`;
     } else if (xf) {
@@ -2806,7 +2853,8 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
         // hover: the red line jumps to that platform on the map, nothing else moves
         card.addEventListener('mouseenter', () => { if (x !== XFER) previewPlatform(LANES[i]); });
         card.addEventListener('mouseleave', () => previewPlatform(null));
-        card.addEventListener('click', () => { if (x === XFER) return; ST.xi = i; renderRoute(true); toast(`Пересадка: ${x.what} — маршрут перестроен`); });
+        card.addEventListener('click', () => { if (x === XFER) return; ST.xi = i; if (!x.cross) ST.op = 'xfer';   // a card short of the goal is the client's own pick: stage 1, RedPriority stays one click away
+ renderRoute(true); toast(`Пересадка: ${x.what} — маршрут перестроен`); });
         wrap.appendChild(card);
       });
     }
@@ -3019,6 +3067,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
       if (m && MODE === 'xfer') { $('ctaT').textContent = `Пересадка: ${XFER.short} → ${G.what}`; $('ctaS').textContent = `первый шаг ${XFER.express ? 'завтра' : fmtL(XFER.days1)} · из кармана ${th(XFER.pocket)}/мес · ${loanW()} ${mln(G.amount)} ${XFER.cross ? 'одобрен условно' : '— этап 2, при пороге'}`; b.disabled = false; b.innerHTML = 'Начать с пересадки <span class="arr">→</span>'; b.onclick = choosePath; }
       else if (m && MODE === 'split') { $('ctaT').textContent = SPLIT.kind === 'cycle' ? `Линия ${mln(SPLIT.now)} · ${SPLIT.n} ${plural(SPLIT.n, 'оборот', 'оборота', 'оборотов')} за полгода` : SPLIT.kind === 'stage' ? `${SPLIT.fallback ? 'Этап 1' : 'Очередь 1'} — ${mln(SPLIT.now)}${SPLIT.full ? `, ${SPLIT.fallback ? 'этап 2' : 'очередь 2'} — ${chipW(SPLIT.d2)}` : ''}` : `${mln(SPLIT.now)} сегодня + остальное по частям`; $('ctaS').textContent = routeName(m); b.disabled = false; b.innerHTML = 'Начать <span class="arr">→</span>'; b.onclick = choosePath; }
       else if (m) { $('ctaT').textContent = routeName(m); $('ctaS').textContent = m.ids.includes('bg') && !m.loans.length ? `гарантия ${fmtL(m.days)} · комиссия ${th(m.cost)} разово · деньги из оборота не выводятся` : `цель ${fmtL(m.days)} · ${m.selfPay ? 'из кармана ' + th(m.pocket) : th(m.pay)}/мес · условное решение`; b.disabled = false; b.innerHTML = 'Выбрать этот путь <span class="arr">→</span>'; b.onclick = choosePath; }
+      else if (lastPl.pending && lastPl.unrelated) { $('ctaT').textContent = 'Новое направление?'; $('ctaS').textContent = 'подтвердите — и маршрут построится'; b.disabled = false; b.textContent = 'Да, это новое направление'; b.onclick = confirmNewDir; }
       else if (lastPl.pending) { const rd = !lastPl.invalid && aiReading(); $('ctaT').textContent = lastPl.invalid ? 'Уточните цель' : rd ? 'ИИ читает цель…' : 'Свою цель читает ИИ на стенде'; $('ctaS').textContent = lastPl.invalid ? 'напишите, что покупаете и для чего' : rd ? 'маршрут появится через несколько секунд' : 'здесь — три демо-цели'; b.disabled = rd; b.textContent = 'Изменить цель'; b.onclick = () => go(1); }
       else { $('ctaT').textContent = 'Измените сумму или срок'; $('ctaS').textContent = 'и маршрут загорится'; b.disabled = false; b.textContent = 'Изменить цель'; b.onclick = () => go(1); }
     } else if (ST.page === 3 && chosen()) {
@@ -3035,7 +3084,7 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     }
     bar.classList.toggle('on', on);
   }
-  const loanW = () => leasable() ? 'лизинг' : guarLike() ? 'гарантия' : 'кредит';
+  const loanW = () => leaseOk() ? 'лизинг' : guarLike() ? 'гарантия' : 'кредит';
   function chosen() {
     if (!ST.chosen) return null;
     const m = allPaths().find(x => x.key === ST.chosen);
@@ -3433,7 +3482,19 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     drawKpi(); drawPipe(m); drawFunnel(); drawStuck(); drawTable(m);
   }
   // the bank's page is computed: RedEngine and the models on a synthetic portfolio (tools/bank_portfolio.py, baked with the models)
-  const BANK = /*bank-baked*/{"n":240,"at":"2026-10-25","model":"rp-20261025-1220","kpi":{"carried":0.583,"carried_part":0.417,"fail":84,"products":1.6,"products_direct":1.3,"money":116.1,"money_n":49,"conf":3.8,"pd":0.0549},"funnel":[["Не дали бы «напрямую»",84],["Получили маршрут к цели",84],["Пройдут шаги · ожидание моделей",39.8],["Получат деньги за месяц · ожидание",30.9]],"stuck":[["Получить кредит",61],["Докредитование",15],["Экспресс-кредит",15],["Открыть счёт в Альфе",4],["Два платежа в срок",3]],"pipe":[183.8,0.0,0.0,4.0,5.9,37.4],"table":[["ИП Ахмедова Л. Р.","Летняя обувь",9000000.0,"Получить кредит","Получить кредит",5,0.866],["ИП Соколова А. В.","Сиропы и десерты",5100000.0,"Открыть счёт в Альфе → Получить кредит","Открыть счёт в Альфе",7,0.814],["ИП Зайцев К. М.","Игрушки к праздникам",7200000.0,"Получить кредит","Получить кредит",5,0.798],["ИП Ахмедова Л. Р.","Ремонт торгового зала",6700000.0,"Экспресс-кредит → Два платежа в срок → Докредитование","Экспресс-кредит",173,0.784],["ИП Орлова М. В.","Мячи и клюшки в прокат",2700000.0,"Получить кредит","Получить кредит",5,0.776]]}/*/bank-baked*/;
+  const BANK = /*bank-baked*/{"n":240,"at":"2026-10-26","model":"rp-20261025-1220","kpi":{"carried":0.583,"carried_part":0.417,"fail":84,"products":1.6,"products_direct":1.3,"money":116.2,"money_n":49,"conf":3.8,"pd":0.0549},"funnel":[["Не дали бы «напрямую»",84],["Получили маршрут к цели",84],["Пройдут шаги · ожидание моделей",40.4],["Получат деньги за месяц · ожидание",30.9]],"stuck":[["Получить кредит",61],["Докредитование",16],["Экспресс-кредит",15],["Открыть счёт в Альфе",4],["Банковская гарантия под контракт",2]],"pipe":[183.7,0.0,0.0,4.3,6.3,40.2],"table":[["ИП Ахмедова Л. Р.","Летняя обувь",9000000.0,"Получить кредит","Получить кредит",5,0.866],["ИП Ахмедова Л. Р.","Ремонт торгового зала",6700000.0,"Экспресс-кредит → Два платежа в срок → Докредитование","Экспресс-кредит",173,0.845],["ИП Соколова А. В.","Сиропы и десерты",5100000.0,"Открыть счёт в Альфе → Получить кредит","Открыть счёт в Альфе",7,0.814],["ИП Зайцев К. М.","Игрушки к праздникам",7200000.0,"Получить кредит","Получить кредит",5,0.798],["ИП Орлова М. В.","Мячи и клюшки в прокат",2700000.0,"Получить кредит","Получить кредит",5,0.776]]}/*/bank-baked*/;
+  // the chance that the uplift is at least u, read from M3's quantiles (q10 · q50 · q90), linear between them
+  function upChance(u, lo, up, hi) {
+    const F = u <= lo ? 0.1 * Math.max(0, 1 - (lo - u) / Math.max(1e-6, up - lo)) : u <= up ? 0.1 + 0.4 * (u - lo) / Math.max(1e-6, up - lo)
+      : u <= hi ? 0.5 + 0.4 * (u - up) / Math.max(1e-6, hi - up) : 0.9 + 0.1 * Math.min(1, (u - hi) / Math.max(1e-6, hi - up));
+    return Math.min(0.97, Math.max(0.05, 1 - F));
+  }
+  // «Выручка растёт» on a transfer: the chance the step's effect is at least what carries the limit to the goal (M3);
+  // «2 платежа в срок» off a transfer: the chance of no default in two months for this request (M0)
+  function pmChance(A) {
+    if (MODE === 'xfer' && XFER) return upChance(XFER.cross ? XFER.uNeed : 0, XFER.lo, XFER.up, XFER.hi);
+    return Math.pow(1 - pdAt(G.type, A), 2 / 12);
+  }
   function pdAt(type, A) {   // M0 for this company: the PD of a request of this sum, read from its grid
     const g = mlOf().pd || (ML_BAKED[CO.id] || ML_BAKED._default).pd, r = g.ratios, v = g.by_type[type] || g.by_type.equipment, x = Math.log(Math.max(r[0], Math.min(r[r.length - 1], A / (12 * CO.rev))));
     let i = 0; while (i < r.length - 2 && Math.log(r[i + 1]) < x) i++;
@@ -3499,14 +3560,14 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
 
   // ================= online hook (served build only — tools/build_frontend.py) =================
   window.__RP = {
-    G, ST, S, COMPANIES, OPS, STATION_TXT, GOAL_AI, NEXT_AI, AI, ML_BAKED, customWhat: () => customWhat(),
+    G, ST, S, COMPANIES, OPS, STATION_TXT, GOAL_AI, NEXT_AI, NEWDIR, AI, ML_BAKED, customWhat: () => customWhat(),
     goalKey: () => goalKey(), mlOf: () => mlOf(), applyML: () => applyML(), stationWords: () => stationWords(), nextSlots: () => nextSlots(),
     payFloor: () => payFloor(), syncProps: () => syncProps(), renderNext: () => renderNext(), appr: (...a) => appr(...a), st0: () => st0(),
     GP: () => GP(), get TRACE() { return TRACE; }, directP: () => directP(), CAP: () => CAP(), limitOf: () => limitOf(), PROP,
     get CO() { return CO; }, set CO(v) { CO = v; },
     get MODE() { return MODE; }, get XFER() { return XFER; }, get SPLIT() { return SPLIT; }, get lastPl() { return lastPl; },
     plan: (...a) => plan(...a), go: (...a) => go(...a), renderRoute: (...a) => renderRoute(...a), renderPlan: () => renderPlan(),
-    renderCta: () => renderCta(), chosen: () => chosen(), toast: t => toast(t), syncGoalForm: () => syncGoalForm(),
+    renderCta: () => renderCta(), chosen: () => chosen(), toast: t => toast(t), syncGoalForm: () => syncGoalForm(), useCompany: co => useCompany(co),
     routeName: m => routeName(m), stepName: id => stepName(id), edgeD: id => edgeEl[id] ? edgeEl[id].getAttribute('d') : null,
     wrap(name, f) { const o = this._fn[name][0](); this._fn[name][1]((...a) => f(o, ...a)); },
     _fn: { choosePath: [() => choosePath, v => { choosePath = v; }], markDone: [() => markDone, v => { markDone = v; }], sign: [() => sign, v => { sign = v; }], renderPlan: [() => renderPlan, v => { renderPlan = v; }], renderBank: [() => renderBank, v => { renderBank = v; }], go: [() => go, v => { go = v; }], renderRoute: [() => renderRoute, v => { renderRoute = v; }] },
