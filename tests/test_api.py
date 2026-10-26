@@ -45,6 +45,18 @@ def test_health(c):
     assert r["status"] == "ok" and r["model_version"].startswith("rp-")
 
 
+def test_screen_delivery(c):
+    h = c.get('/health')
+    page = c.get('/')
+    assert h.json()['app_version'] == '1.4.9'
+    assert h.headers['cache-control'] == 'no-store'
+    assert page.headers['cache-control'] == 'no-cache, must-revalidate'
+    assert 'id="rp-online-code"' in page.text
+    assert f'data-rp-build="{h.json()["ui_build"]}"' in page.text
+    assert 'src="assets/online.js' not in page.text
+    assert c.get('/assets/online.js').headers['cache-control'] == 'no-cache, must-revalidate'
+
+
 def test_plan_matches_screen_engine(c):
     h = tok(c, "7700000007")
     r = c.post("/api/plan", headers=h, json={"inn": "7700000007", "goal": {"type": "working", "what": "Плита и фурнитура на сезон", "amount": 20000000, "deadline": 45}}).json()

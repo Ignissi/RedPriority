@@ -17,7 +17,9 @@ def test_standalone_untouched_and_served_offline_ready():
     out = (ROOT / "frontend/index.html").read_text(encoding="utf-8")
     assert "__RP" not in src and "online.js" not in src            # the published screen knows nothing about the server
     assert "fonts.googleapis.com" not in out                         # the stand works without internet
-    assert out.count("window.__RP = {") == 1 and 'src="assets/online.js"' in out
+    assert out.count("window.__RP = {") == 1 and 'id="rp-online-code"' in out
+    assert 'src="assets/online.js' not in out
+    assert 'data-rp-served="1"' in out
     for f in ("online.js", "online.css", "fonts/fonts.css"):
         assert (ROOT / "frontend/assets" / f).exists()
 

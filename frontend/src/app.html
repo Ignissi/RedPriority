@@ -2116,19 +2116,26 @@ gap|supplier|оплата поставщику до отгрузки|liq batches
     $('gWhy').innerHTML = chipsNow().map(c => `<button type="button" class="chip" data-why="${c[0]}" aria-pressed="${c[0] === G.why}">${esc(c[1])}</button>`).join('');
     $('gWhy').querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => { ST.xi = 0; ST.op = null; const a = whySnap(plan()); G.why = G.why === b.dataset.why ? null : b.dataset.why; G.touched = { ...G.touched, why: true }; syncWhyChips(); syncProps(); toast(whyNote(a, whySnap(plan()))); }));
   }
+  let ownEditing = false;
   function syncCompany() {
     applyML();   // M2 into the step table for this company
-    document.querySelectorAll('#coSw button[data-co]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.co === CO.id)));
-    $('coOwn').setAttribute('aria-pressed', String(!!CO.custom));
+    document.querySelectorAll('#coSw button[data-co]').forEach(b => b.setAttribute('aria-pressed', String(!ownEditing && b.dataset.co === CO.id)));
+    $('coOwn').setAttribute('aria-pressed', String(ownEditing || !!CO.custom));
     $('coIni').textContent = CO.ini; $('coName').textContent = CO.name;
     $('coSub').textContent = `${CO.okved} · клиент Альфы ${tenureM()} мес.`;
   }
   document.querySelectorAll('#coSw button[data-co]').forEach(b => b.addEventListener('click', () => { $('coOwnF').hidden = true; useCompany(COMPANIES[b.dataset.co]); }));
   // «Свой бизнес»: the form opens here; the business is placed and computed on the stand (the online layer), not on this page
-  $('coOwn').addEventListener('click', () => { $('coOwnF').hidden = !$('coOwnF').hidden; if (!$('coOwnF').hidden) $('coOwnA').focus(); });
-  $('coOwnB').addEventListener('click', () => { if ($('coOwnB').dataset.online) return; $('coOwnS').textContent = 'Свой бизнес работает на стенде с сервером: ИИ определяет отрасль, модели считают маршрут. Здесь — три демо.'; });
+  $('coOwn').addEventListener('click', () => { $('coOwnF').hidden = !$('coOwnF').hidden; ownEditing = !$('coOwnF').hidden; syncCompany(); if (ownEditing) $('coOwnA').focus(); });
+  $('coOwnB').addEventListener('click', () => {
+    if ($('coOwnB').dataset.online) return;
+    if (document.documentElement.dataset.rpServed) {
+      $('coOwnS').textContent = 'Подключаем страницу к серверу. Если сообщение осталось — в консоли браузера есть причина ошибки загрузки.';
+      document.dispatchEvent(new Event('rp:connect'));
+    } else $('coOwnS').textContent = 'Свой бизнес работает на стенде с сервером: ИИ определяет отрасль, модели считают маршрут. Здесь — три демо.';
+  });
   function useCompany(co) {   // a demo business or one the jury described: its default goal, a clean route
-    CO = co;
+    CO = co; ownEditing = !!co.custom;
     const d = CO.def;
     Object.assign(G, { type: d.type, what: CO.whats[d.type][0], amount: d.amount, deadline: d.deadline, maxPay: d.maxPay, why: d.why, client: true, stmt: false, noCol: false, noLease: false, termM: null, over: {}, touched: {} });
     whatEdited = false; ST.intro = false; ST.chosen = null; ST.done = new Set(); ST.signed = false; ST.pin = null; ST.gain = null; ST.xi = 0; ST.op = null; ST.preferSelf = false; ST.refused = false; ST.accOpened = false; ST.unlocked = 1;

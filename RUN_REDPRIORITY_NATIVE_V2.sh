@@ -2,8 +2,9 @@
 # RedPriority native GPU launcher (llama-server on the host + the app in Docker). No changes to UI, ML weights or Docker installation.
 set -euo pipefail
 rp_mode="${1:-help}"
-rp_root="$PWD"
-rp_project="redpriority-v24"
+rp_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+cd "$rp_root"
+rp_project="${RP_COMPOSE_PROJECT:-redpriority-v249}"
 rp_image="$(sed -n 's/^ *image: *\(redpriority:[^ ]*\) *$/\1/p' "$rp_root/docker-compose.yml" | head -n 1)"   # the tag compose builds
 [[ -n "$rp_image" ]] || { printf 'Не найден образ приложения в docker-compose.yml\n' >&2; exit 1; }
 rp_log_dir="$rp_root/native-checks"
@@ -23,7 +24,7 @@ case "$rp_mode" in
        '  bash RUN_REDPRIORITY_NATIVE_V2.sh model38    — Qwen3.8 27B на GPU в терминале 1 (основная)' \
        '  bash RUN_REDPRIORITY_NATIVE_V2.sh model      — прежняя Qwen3.5 27B на GPU (только для сравнения)' \
        '  bash RUN_REDPRIORITY_NATIVE_V2.sh check      — 40 случаев, без кеша, в терминале 2 (проверяет ту модель, что запущена в терминале 1)' \
-       '  bash RUN_REDPRIORITY_NATIVE_V2.sh app        — собрать и открыть стенд на localhost:8002'
+       '  bash RUN_REDPRIORITY_NATIVE_V2.sh app        — собрать и открыть стенд на localhost:8004'
      exit 0 ;;
 esac
 for rp_file in docker-compose.yml Dockerfile app/llm.py tools/check_native_llm.py; do
@@ -77,7 +78,7 @@ if ! docker info >/dev/null 2>&1; then rp_sudo=(sudo); fi
 "${rp_sudo[@]}" docker info >/dev/null
 
 rp_compose() {
-  "${rp_sudo[@]}" env PORT=127.0.0.1:8002 \
+  "${rp_sudo[@]}" env PORT=127.0.0.1:8004 \
     LLM_URL="$rp_url" LLM_MODEL="$rp_model_name" LLM_LABEL="$rp_label" \
     LLM_PROVIDER=openai LLM_REQUIRED=1 LLM_TIMEOUT=120 LLM_START_WAIT=60 \
     docker compose -p "$rp_project" -f "$rp_root/docker-compose.yml" "$@"
@@ -164,13 +165,22 @@ rp_compose build app
 rp_detect
 rp_compose up -d --wait db
 rp_compose up -d --force-recreate --no-deps --wait --wait-timeout 120 app
-printf '\nСайт: http://localhost:8002\nМодель: %s. Терминал модели оставить открытым.\n' "$rp_label"
+printf '\nСайт: http://localhost:8004\nМодель: %s. Терминал модели оставить открытым.\n' "$rp_label"
 rp_compose exec -T app python - <<'PY'
 import json, urllib.request
+health = None
 for path in ['/health', '/api/ai/status']:
     with urllib.request.urlopen('http://127.0.0.1:8000'+path, timeout=8) as response:
         result=json.load(response)
     print(path, json.dumps(result, ensure_ascii=False))
+    if path == '/health': health = result
     if path.endswith('/status') and result.get('state') != 'ok':
         raise SystemExit('Связь приложения с Qwen не подтверждена.')
+with urllib.request.urlopen('http://127.0.0.1:8000/', timeout=8) as response:
+    page = response.read().decode('utf-8')
+if not health or health.get('app_version') != '1.4.9' or 'id="rp-online-code"' not in page:
+    raise SystemExit('Версия страницы не совпала: ожидается 1.4.9 со встроенным кодом подключения.')
+if f'data-rp-build="{health.get("ui_build")}"' not in page:
+    raise SystemExit('Отпечаток страницы не совпал с сервером.')
+print('Страница 1.4.9 проверена: код подключения встроен, сборка', health['ui_build'])
 PY

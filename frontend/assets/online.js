@@ -7,7 +7,12 @@
 (() => {
   'use strict';
   const R = window.__RP;
-  if (!R) return;
+  if (!R) {
+    const s = document.getElementById('coOwnS');
+    if (s) s.textContent = 'Не загрузился код страницы. Обновите страницу; подробность ошибки — в консоли браузера.';
+    console.error('[RedPriority] Page initialization failed: window.__RP is missing');
+    return;
+  }
 
   // ------------------------------------------------------------------ basics
   const $ = id => document.getElementById(id);
@@ -38,23 +43,32 @@
   const GOAL_W = { equipment: 'Оборудование', working: 'Оборотка', expand: 'Расширение', tender: 'Тендер', gap: 'Кассовый разрыв' };
 
   const O = window.__RPO = {
-    on: false, model: null, mlInn: null, tok: {}, synthetic: null, lastDemo: 'ceh',
+    on: false, connection: 'connecting', connectionError: null, model: null, mlInn: null, tok: {}, synthetic: null, lastDemo: 'ceh',
     app: null, sig: null, chain: Promise.resolve(), timer: null, drawer: false,
     staff: null, queue: [], sel: null, card: null, filter: 'all', qTimer: null, info: '',
   };
   try { O.staff = JSON.parse(store.get('rp.staff') || 'null'); } catch { O.staff = null; }
 
-  async function api(path, { method = 'GET', body, tok } = {}) {
+  async function api(path, { method = 'GET', body, tok, timeout = 600000 } = {}) {
     const h = { Accept: 'application/json' };
     if (body) h['Content-Type'] = 'application/json';
     if (tok) h.Authorization = 'Bearer ' + tok;
-    const r = await fetch(path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      const e = new Error(typeof d.detail === 'string' ? d.detail : Array.isArray(d.detail) ? d.detail.map(x => x.msg).join('; ') : r.statusText);
-      e.status = r.status; throw e;
+    const abort = new AbortController(), timer = setTimeout(() => abort.abort(), timeout);
+    try {
+      const r = await fetch(path, { method, headers: h, cache: 'no-store', signal: abort.signal, body: body ? JSON.stringify(body) : undefined });
+      const json = (r.headers.get('content-type') || '').includes('application/json');
+      const d = json ? await r.json() : null;
+      if (!r.ok || !d) {
+        const e = new Error(d && typeof d.detail === 'string' ? d.detail : d && Array.isArray(d.detail) ? d.detail.map(x => x.msg).join('; ') : `${path}: ${!json ? 'сервер вернул страницу вместо данных' : 'HTTP ' + r.status}`);
+        e.status = r.status; throw e;
+      }
+      return d;
+    } catch (e) {
+      if (e.name === 'AbortError') throw new Error(`${path}: сервер не ответил вовремя`);
+      throw e;
+    } finally {
+      clearTimeout(timer);
     }
-    return d;
   }
   const innNow = () => (O.synthetic ? O.synthetic.inn : DEMO_INN[R.CO.id]);
   async function clientTok(inn) {
@@ -112,12 +126,14 @@
   // «Свой бизнес»: the language model places the business in an industry the models know; the server gives it an INN and its
   // own M0–M3; from here it is a company like any other — the same RedEngine on the screen and on the server
   const ownB = $('coOwnB');
+  // Claim the served form immediately: a temporary API failure is not a standalone preview.
+  if (ownB) ownB.dataset.online = '1';
   if (ownB) ownB.addEventListener('click', async () => {
-    if (!O.on) return;
     const s = $('coOwnS'), about = $('coOwnA').value.trim(), rev = Number(String($('coOwnR').value).replace(/\D/g, ''));
     if (about.length < 3 || !(rev >= 1e5)) { s.textContent = 'Опишите бизнес словами и выручку в месяц — от 100 000 ₽.'; return; }
     s.textContent = 'ИИ читает, чем занимается бизнес…'; ownB.disabled = true;
     try {
+      if (!O.on && !await connect()) throw new Error(O.connectionError || 'Сервер пока недоступен. Повторите «Создать».');
       const c = await api('/api/companies/custom', { method: 'POST', body: { about, revenue_month: rev, tenure_months: 12 } });
       const blank = Object.fromEntries(['equipment', 'working', 'expand', 'tender', 'gap'].map(t => [t, ['', 'Цель достигнута', 'бизнес', 0]]));
       O.synthetic = { ...c, custom: true };
@@ -128,6 +144,9 @@
       companyChanged(); $('gWhat').focus();
     } catch (e) { s.textContent = e.message; }
     finally { ownB.disabled = false; }
+  });
+  for (const id of ['coOwnA', 'coOwnR']) if ($(id)) $(id).addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); ownB.click(); }
   });
   function testInnChips() {   // the INNs the conveyor scenarios run on, right where a new client types theirs
     const card = $('coNew'); if (!card || $('rpInn')) return;
@@ -238,10 +257,10 @@
         else { R.STATION_TXT[key] = { rows: d.rows, model: d.model }; R.NEXT_AI[key] = { rows: d.next || [], model: d.model }; }
         R.AI.model = d.model;
       } catch (e) { fail = { state: 'down', reason: e.message }; O.aiFail[task + key] = 'down'; }
-      finally { if (fail) delete O.aiWait[task + key]; }
+      finally { delete O.aiWait[task + key]; }
     }));
-    setAI(fail ? (fail.state === 'error' ? 'error' : 'down') : 'ok');
     if (key !== R.goalKey()) return;
+    setAI(fail ? (fail.state === 'error' ? 'error' : 'down') : 'ok');
     if (!fail) {
       const g = R.GOAL_AI[key], n = (R.STATION_TXT[key] && R.STATION_TXT[key].rows.length) || 0;
       if (g && maybeSwitchType(g)) return;
@@ -267,17 +286,22 @@
     f.className = 'rp-ai ' + st;
     f.innerHTML = `<i></i>ИИ${m ? ' · ' + esc(m) : ''} · ${{ ok: 'на связи', wait: 'думает…', loading: 'загружается…', down: 'недоступен', error: 'ответ не прошёл проверку', none: 'не подключён на стенде', off: 'нет' }[st] || st}`;
   }
+  let aiStatusTimer;
   async function aiStatusLoop() {
+    clearTimeout(aiStatusTimer);
+    if (!O.on) { connect(); return; }
     try {
-      const s = await api('/api/ai/status'); O.llm = s;
+      const s = await api('/api/ai/status', { timeout: 8000 }); O.llm = s;
       if (R.AI.state !== 'wait') {
         const was = R.AI.state;
         setAI(s.state === 'off' ? 'none' : s.state === 'ok' ? (was === 'error' ? 'error' : 'ok') : s.state === 'loading' ? 'loading' : 'down', s.model);
         if (s.state === 'ok' && was !== 'ok') { for (const k of Object.keys(O.aiFail)) if (O.aiFail[k] === 'down') delete O.aiFail[k]; aiSoon(0); rerender(); }
         if (s.state !== 'ok' && was === 'ok') rerender();
       }
-    } catch { /* the next tick */ }
-    setTimeout(aiStatusLoop, R.AI.state === 'ok' ? 15000 : 5000);   // waiting for the model: look more often
+    } catch (e) {
+      connectionLost(e); connect(); return;
+    }
+    aiStatusTimer = setTimeout(aiStatusLoop, R.AI.state === 'ok' ? 15000 : 5000);
   }
 
   // wrap the screen's own actions: they do exactly what they did, the server follows
@@ -365,7 +389,7 @@
   function footer() {
     const f = document.querySelector('footer .wrap span:last-child'); if (!f) return;
     if (!f.dataset.base) f.dataset.base = f.textContent;
-    f.innerHTML = `${esc(f.dataset.base)} · <span class="rp-on"><i></i>сервер подключён${O.model ? ' · модели ' + esc(O.model) : ''}</span> · <span id="rpAi" class="rp-ai"></span> · <a href="docs" target="_blank" rel="noopener">API</a>`;
+    f.innerHTML = `${esc(f.dataset.base)} · <span class="rp-on"><i></i>${O.on ? 'сервер подключён' : 'переподключение к серверу'}${O.model ? ' · модели ' + esc(O.model) : ''}</span> · <span id="rpAi" class="rp-ai"></span> · <a href="docs" target="_blank" rel="noopener">API</a>`;
     aiFooter();
   }
   function paint() { pill(); drawer(); if (R.ST.page === 3) tagSteps(); }
@@ -518,20 +542,48 @@
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('#rpq tr[data-id]')) e.target.click(); });
 
   // ------------------------------------------------------------------ start: the API is there or it is not
-  (async () => {
+  let connectionPromise = null, reconnectTimer;
+  function connectionLost(e) {
+    O.on = false; O.connection = 'retrying'; O.connectionError = e.message;
+    setAI('down'); footer();
+    const s = $('coOwnS');
+    if (s && !ownB.disabled) {
+      s.dataset.connectionError = '1';
+      s.textContent = `Подключение к серверу восстанавливается: ${e.message}. Поля можно заполнить; «Создать» повторит подключение.`;
+    }
+    console.warn('[RedPriority] Connection:', e.message);
+  }
+  function connect() {
+    if (O.on) return Promise.resolve(true);
+    if (connectionPromise) return connectionPromise;
+    clearTimeout(reconnectTimer);
+    connectionPromise = (async () => {
     try {
-      // a page opened while the stand restarts would stay a plain demo page for good: knock a little longer (a minute)
-      let h = null;
-      // a network error is retried; an HTTP answer without the API (a page hosted elsewhere) or a file means: no stand here
-      for (let i = 0; i < 20 && !h; i++) { try { h = await api('/health'); } catch (e) { if (location.protocol === 'file:' || e.status) throw e; await new Promise(r => setTimeout(r, 3000)); } }
-      if (!h) throw new Error('no API');
+      const h = await api('/health', { timeout: 8000 });
+      if (h.status !== 'ok' || !h.llm) throw new Error('/health: ответ не от сервера RedPriority');
       O.on = true; O.model = h.model_version; O.llm = h.llm || { state: 'off' };
-      if ($('coOwnB')) $('coOwnB').dataset.online = '1';   // «Свой бизнес» is handled here, on the stand
+      O.connection = 'online'; O.connectionError = null;
       R.AI.state = O.llm.state === 'off' ? 'none' : O.llm.state === 'ok' ? 'ok' : O.llm.state === 'loading' ? 'loading' : 'down'; R.AI.model = O.llm.model;
       footer(); testInnChips();
-      await loadModel(innNow());
-      aiSync(); setTimeout(aiStatusLoop, 15000);
+      if ($('coOwnS') && $('coOwnS').dataset.connectionError) {
+        delete $('coOwnS').dataset.connectionError;
+        $('coOwnS').textContent = 'Сервер подключён. Нажмите «Создать» — ИИ прочитает ваш бизнес.';
+      }
+      for (const k of Object.keys(O.aiFail)) if (O.aiFail[k] === 'down') delete O.aiFail[k];
+      loadModel(innNow());
+      aiSoon(0); clearTimeout(aiStatusTimer); aiStatusTimer = setTimeout(aiStatusLoop, 15000);
       if (R.ST.page === 'B') bank();
-    } catch { O.on = false; }
-  })();
+      return true;
+    } catch (e) {
+      connectionLost(e);
+      if (location.protocol !== 'file:') reconnectTimer = setTimeout(connect, 3000);
+      return false;
+    } finally { connectionPromise = null; }
+    })();
+    return connectionPromise;
+  }
+  O.reconnect = connect;
+  window.addEventListener('online', () => { if (!O.on) connect(); });
+  document.addEventListener('rp:connect', () => connect());
+  connect();
 })();

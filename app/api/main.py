@@ -4,6 +4,7 @@ Swagger: /docs · OpenAPI: /openapi.json · the screen: /"""
 from __future__ import annotations
 
 import re
+import json
 from contextlib import asynccontextmanager
 from collections import Counter
 from pathlib import Path
@@ -79,16 +80,32 @@ def startup():
     llm.warm([(svc.ai_company(inn), svc.norm_goal({"type": t, "what": what, "amount": 1e6})) for inn, t, first, what in sorted(demo, key=lambda x: not x[2])])
 
 
-app = FastAPI(title="RedPriority API", version="1.4.7", openapi_tags=TAGS, lifespan=lifespan,
+app = FastAPI(title="RedPriority API", version="1.4.9", openapi_tags=TAGS, lifespan=lifespan,
               description="Умный кредитный кабинет предпринимателя. Все данные синтетические, внешние сервисы — симуляторы.")
 app.add_middleware(GZipMiddleware, minimum_size=1000)
+
+
+@app.middleware("http")
+async def revalidate_screen(request, call_next):
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/assets/"):
+        response.headers["Cache-Control"] = "no-cache, must-revalidate"
+    if request.url.path in ("/health", "/api/ai/status"):
+        response.headers["Cache-Control"] = "no-store"
+    response.headers["X-RedPriority-Version"] = app.version
+    return response
 
 
 # ------------------------------------------------------------------ service
 @app.get("/health", tags=["engine"])
 def health(db: Session = Depends(get_db)):
     db.execute(text("select 1"))
-    return {"status": "ok", "db": settings.DATABASE_URL.split(":")[0], "model_version": scorer().version, "llm": llm.status()}
+    try:
+        ui_build = json.loads((settings.FRONTEND / "build.json").read_text(encoding="utf-8")).get("build")
+    except (OSError, ValueError):
+        ui_build = None
+    return {"status": "ok", "app_version": app.version, "ui_build": ui_build,
+            "db": settings.DATABASE_URL.split(":")[0], "model_version": scorer().version, "llm": llm.status()}
 
 
 @app.get("/api/ml/metrics", tags=["engine"])
